@@ -5,6 +5,19 @@
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 
+**This session (Swagger UI API grouping):**
+
+- [x] Added OpenAPI/Swagger grouping from `app/api/**` directory chains and JSDoc
+      `@tag` / `@group` / `@subgroup` annotations. Directory tags use ` / ` for
+      nested groups (e.g. `admin/users` → `Admin / Users`), ignore dynamic
+      segments, and JSDoc tags override or extend them. `vesk inspect` can now
+      filter by tag and prints tags on operations.
+- [x] Extended `packages/docs/src/intelligence.test.ts` with directory, JSDoc,
+      subgroup, spec, YAML, HTML, and inspection regressions, and documented the
+      annotations in the `@vesk/docs` guide.
+- [x] Added `packages/docs/README.md` with install/config, route documentation,
+      grouping, auth, inspection, artifact, and programmatic API docs.
+
 **This session (generic JSON request/response types + typed API routes):**
 
 - [x] Added native `json<T>()` request/response generics to framework runtime and

@@ -72,6 +72,7 @@ export interface OperationRecord {
   id: string;
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
   handler: string;
+  tags: string[];
   summary: string | null;
   description: string | null;
   parameters: ParameterRecord[];

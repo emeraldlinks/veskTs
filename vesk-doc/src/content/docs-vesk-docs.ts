@@ -133,6 +133,7 @@ type UpdateUser = {
 /**
  * @summary Update a user
  * @description Updates one user by id.
+ * @tag Users / Profiles
  * @security bearerAuth
  */
 export async function PATCH(req: VeskRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -154,6 +155,9 @@ export async function GET() {
         rows: [
           ["@summary <text>", "Sets the operation summary shown in Swagger UI."],
           ["@description <text>", "Sets the operation description."],
+          ["@tag <group[/subgroup]>", "Places the operation in a Swagger UI group; use `/` for nested labels, e.g. `@tag Accounts / Profiles`."],
+          ["@group <text>", "Alias for @tag."],
+          ["@subgroup <text>", "Adds a subgroup to the directory tag or to @tag/@group."],
           ["@security <scheme>", "Marks the handler as protected by a named scheme such as bearerAuth, apiKey, or sessionCookie."],
           ["@security none", "Explicitly marks the handler public."],
           ["@public", "Short form for a public operation; emits `security: []`."],
@@ -165,6 +169,11 @@ export async function GET() {
         kind: "note",
         tone: "info",
         text: "Put JSDoc directly above the exported handler. A plain cookie or header read does not by itself mark a route protected; auth is inferred only from explicit security tags, authenticated/guarded user locals, and middleware scoped to that route.",
+      },
+      {
+        kind: "note",
+        tone: "info",
+        text: "Swagger UI groups operations by OpenAPI tag. Vesk tags each operation from its app/api directory chain by default (app/api/admin/users/route.ts becomes Admin / Users); dynamic folders such as [id] are ignored. JSDoc @tag or @group overrides the directory tag, and @subgroup appends a subgroup to it, so @tag Accounts with @subgroup Lookup appears under Accounts / Lookup. Repeated @tag/@group lines build one nested path (they are not separate tags).",
       },
       { kind: "h2", text: "Schemas, parameters, and statuses" },
       {

@@ -55,6 +55,7 @@ export interface User {
 /**
  * @summary Create a user
  * @description Creates a typed user from a JSON body.
+ * @tag Accounts / Creation
  * @security bearerAuth
  */
 export async function POST(req: RequestLike) {
@@ -65,6 +66,10 @@ export async function POST(req: RequestLike) {
   return VeskResponse.json<User>(user).setStatus(201).setCookie('session', 'super-secret', { httpOnly: true });
 }
 
+/**
+ * @tag Accounts
+ * @subgroup Lookup
+ */
 export async function GET(req: RequestLike) {
   const id = Number(req.params.id);
   const token = req.headers.get('authorization');
@@ -141,6 +146,20 @@ export async function GET(req: Request) {
   return VeskResponse.json({ ok: true });
 }
 `);
+const adminDir = join(root, 'app', 'api', 'admin', 'users');
+mkdirSync(adminDir, { recursive: true });
+writeFileSync(join(adminDir, 'route.ts'), `
+declare const VeskResponse: { json<T>(value: T): unknown };
+
+export async function GET() {
+  return VeskResponse.json({ ok: true });
+}
+
+/** @group Administration / Reports */
+export async function POST() {
+  return VeskResponse.json({ ok: true });
+}
+`);
 const pageDir = join(root, 'app', 'dashboard');
 mkdirSync(pageDir, { recursive: true });
 writeFileSync(join(pageDir, 'page.tsx'), `export async function GET() {
@@ -154,9 +173,9 @@ export default function Page() {
 
 const intelligence = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), disableCache: true });
 const cached = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), cacheDir: '.test-intelligence-cache' });
-assert.equal(cached.routes.length, 3);
+assert.equal(cached.routes.length, 4);
 assert.ok(existsSync(join(root, '.test-intelligence-cache', 'analysis.json')));
-assert.equal(intelligence.routes.length, 3);
+assert.equal(intelligence.routes.length, 4);
 assert.ok(intelligence.routes.every((item) => item.sourceFile.split('\\').join('/').includes('/api/')));
 assert.ok(!intelligence.routes.some((item) => item.path.includes('dashboard')));
 assert.ok(intelligence.securitySchemes.some((scheme) => scheme.id === 'bearerAuth'));
@@ -196,6 +215,14 @@ assert.ok(statusRoute, 'expected /status route');
 const statusGet = statusRoute.operations.find((operation) => operation.method === 'GET');
 assert.ok(statusGet, 'expected GET /status operation');
 assert.deepEqual(statusGet.responses.map((response) => response.status).sort((a, b) => Number(a) - Number(b)), [200, 301, 307, 308, 404]);
+assert.deepEqual(sessionGet.tags, ['Session']);
+assert.deepEqual(statusGet.tags, ['Status']);
+assert.deepEqual(post.tags, ['Accounts / Creation']);
+assert.deepEqual(get.tags, ['Accounts / Lookup']);
+const adminRoute = intelligence.routes.find((item) => item.path === '/admin/users');
+assert.ok(adminRoute, 'expected /admin/users route');
+assert.deepEqual(adminRoute.operations.find((operation) => operation.method === 'GET')?.tags, ['Admin / Users']);
+assert.deepEqual(adminRoute.operations.find((operation) => operation.method === 'POST')?.tags, ['Administration / Reports']);
 
 assert.deepEqual(get.security, [], 'root middleware cookie reads must not secure unrelated routes');
 
@@ -204,15 +231,28 @@ assert.ok(intelligence.schemas.some((schema) => schema.name === 'User'));
 
 const openApiJson = generateOpenApiJson(intelligence, { title: 'Fixture API', version: '2.0.0' });
 interface ParsedOperation {
+  tags?: string[];
   security?: Array<Record<string, string[]>>;
   responses: Record<string, unknown>;
 }
 const parsed = JSON.parse(openApiJson) as {
   openapi: string;
+  tags?: Array<{ name: string }>;
   paths: Record<string, Record<string, ParsedOperation>>;
   components: { schemas?: Record<string, unknown>; securitySchemes?: Record<string, unknown> };
 };
 assert.equal(parsed.openapi, '3.1.0');
+assert.deepEqual(parsed.tags?.map((tag) => tag.name), [
+  'Accounts / Creation',
+  'Accounts / Lookup',
+  'Admin / Users',
+  'Administration / Reports',
+  'Session',
+  'Status',
+]);
+assert.deepEqual(parsed.paths['/api/users/{id}'].post.tags, ['Accounts / Creation']);
+assert.deepEqual(parsed.paths['/api/users/{id}'].get.tags, ['Accounts / Lookup']);
+assert.deepEqual(parsed.paths['/api/admin/users'].get.tags, ['Admin / Users']);
 assert.ok(parsed.paths['/api/users/{id}']);
 assert.ok(!parsed.paths['/dashboard']);
 assert.ok(parsed.components.schemas && Object.keys(parsed.components.schemas).length > 0);
@@ -232,6 +272,7 @@ assert.deepEqual(Object.keys(parsed.paths['/api/status'].get.responses).sort(), 
 const openApiYaml = generateOpenApiYaml(intelligence);
 assert.ok(openApiYaml.includes('"info":'));
 assert.ok(openApiYaml.includes('"openapi": "3.1.0"'));
+assert.ok(openApiYaml.includes('"Accounts / Creation"'));
 
 const docsHtml = generateDocsHtml(intelligence, {
   title: 'Fixture API',
@@ -249,6 +290,7 @@ assert.ok(docsHtml.includes('requestInterceptor'));
 assert.ok(docsHtml.includes('request.credentials = "same-origin"'));
 assert.ok(docsHtml.includes('persistAuthorization: true'));
 assert.ok(docsHtml.includes('/api/users/{id}'));
+assert.ok(docsHtml.includes('"Accounts / Creation"'));
 assert.ok(!docsHtml.includes('/dashboard'));
 assert.ok(!docsHtml.includes('cdn.'));
 
@@ -261,6 +303,7 @@ const offlineDocsHtml = generateDocsHtml(intelligence, {
 });
 assert.ok(offlineDocsHtml.includes('spec: window.__VESK_SPEC__'));
 assert.ok(offlineDocsHtml.includes('tryItOutEnabled: false'));
+assert.ok(offlineDocsHtml.includes('"Admin / Users"'));
 
 const escapedDocsHtml = generateDocsHtml(intelligence, {
   title: 'Fixture API',
@@ -272,8 +315,9 @@ assert.ok(!escapedDocsHtml.includes('<script>alert(1)</script>'));
 assert.ok(escapedDocsHtml.includes('&quot;&gt;&lt;script&gt;'));
 
 const summary = formatInspection(inspect(intelligence), false);
-assert.ok(summary.includes('Routes: 3'));
-assert.ok(summary.includes('Operations: 5'));
+assert.ok(summary.includes('Routes: 4'));
+assert.ok(summary.includes('Operations: 7'));
+assert.ok(formatInspection(inspect(intelligence, 'Creation'), false).includes('tags=Accounts / Creation'));
 const jsonInspect = formatInspection(inspect(intelligence, 'POST'), true);
 assert.ok(JSON.parse(jsonInspect).length >= 1);
 
@@ -439,7 +483,7 @@ assert.equal(assetCollision.docsAssets.length, 0);
 
 // Windows route discovery: absolute directory paths must never reach OpenAPI.
 const winRoot = mkdirSync(join(tmpdir(), `vesk-docs-win-${Date.now()}-${Math.random()}`), { recursive: true });
-const winFixtureRoutes = ['app/api/echo/[msg]/route.ts', 'app/api/health/db/route.ts', 'app/api/hello/route.ts', 'app/api/posts/route.ts'];
+const winFixtureRoutes = ['app/api/echo/[msg]/route.ts', 'app/api/health/db/route.ts', 'app/api/hello/route.ts', 'app/api/posts/route.ts', 'app/api/user-profiles/route.ts'];
 for (const relativePath of winFixtureRoutes) {
 	const target = join(winRoot, ...relativePath.split('/'));
 	mkdirSync(join(target, '..'), { recursive: true });
@@ -451,13 +495,18 @@ assert.deepEqual(winIntelligence.routes.map((item) => item.openApiPath).sort(), 
 	'/api/health/db',
 	'/api/hello',
 	'/api/posts',
+	'/api/user-profiles',
 ]);
 assert.ok(winIntelligence.routes.every((item) => !item.openApiPath.includes('\\') && !item.openApiPath.includes(':')));
+assert.deepEqual(
+	winIntelligence.routes.map((item) => item.operations[0].tags[0]).sort(),
+	['Echo', 'Health / Db', 'Hello', 'Posts', 'User Profiles'],
+);
 const winEcho = winIntelligence.routes.find((item) => item.openApiPath === '/api/echo/{msg}');
 assert.ok(winEcho, 'expected /api/echo/{msg} route');
 assert.ok(winEcho.operations.some((operation) => operation.parameters.some((parameter) => parameter.name === 'msg' && parameter.location === 'path')));
 const winSpec = JSON.parse(generateOpenApiJson(winIntelligence)) as { paths: Record<string, unknown> };
-assert.deepEqual(Object.keys(winSpec.paths).sort(), ['/api/echo/{msg}', '/api/health/db', '/api/hello', '/api/posts']);
+assert.deepEqual(Object.keys(winSpec.paths).sort(), ['/api/echo/{msg}', '/api/health/db', '/api/hello', '/api/posts', '/api/user-profiles']);
 
 rmSync(root, { recursive: true, force: true });
 rmSync(winRoot, { recursive: true, force: true });

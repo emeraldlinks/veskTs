@@ -17,6 +17,7 @@ import { dedupeSecurityRequirements, detectSecurity } from '@vesk/docs/src/auth'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 type HttpMethod = (typeof HTTP_METHODS)[number];
+const TAG_SEPARATOR = ' / ';
 
 interface HandlerInfo {
   method: HttpMethod;
@@ -33,6 +34,7 @@ interface OperationContext {
   projectRoot: string;
   diagnostics: IntelligenceDiagnostic[];
   handler: HandlerInfo;
+  routeTags: string[];
   inheritedSecurity: SecurityRequirementRecord[];
   defaultSecurityScheme: string;
 }
@@ -102,6 +104,51 @@ function jsdocInfo(node: ts.Node): { summary: string | null; description: string
     }
   }
   return { summary, description, tags };
+}
+
+function splitTagPath(text: string): string[] {
+  return text
+    .split('/')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+function humanizeTagSegment(segment: string): string {
+  let out = '';
+  let upper = true;
+  for (const ch of segment) {
+    if (ch === '-' || ch === '_' || ch === '.') {
+      if (out.length > 0 && out[out.length - 1] !== ' ') out += ' ';
+      upper = true;
+      continue;
+    }
+    out += upper ? ch.toUpperCase() : ch;
+    upper = false;
+  }
+  return out || segment;
+}
+
+function routeDirectoryTags(path: string): string[] {
+  const segments: string[] = [];
+  for (const segment of path.split('/')) {
+    if (!segment || segment[0] === ':') continue;
+    if (segment[0] === '(' && segment[segment.length - 1] === ')') continue;
+    segments.push(humanizeTagSegment(segment));
+  }
+  return segments.length > 0 ? segments : ['API'];
+}
+
+function operationTags(tags: ts.JSDocTag[], routeTags: string[]): string[] {
+  const primary: string[] = [];
+  const subgroup: string[] = [];
+  for (const tag of tags) {
+    const parts = splitTagPath(jsdocComment(tag.comment));
+    if (parts.length === 0) continue;
+    if (tag.tagName.text === 'tag' || tag.tagName.text === 'group') primary.push(...parts);
+    else if (tag.tagName.text === 'subgroup') subgroup.push(...parts);
+  }
+  const path = primary.length > 0 ? [...primary, ...subgroup] : [...routeTags, ...subgroup];
+  return [path.join(TAG_SEPARATOR)];
 }
 
 function forEachDescendant(node: ts.Node, visit: (child: ts.Node) => void): void {
@@ -594,6 +641,7 @@ function analyzeHandler(context: OperationContext): OperationRecord {
     id: operationId,
     method: context.handler.method,
     handler: context.handler.name,
+    tags: operationTags(info.tags, context.routeTags),
     summary: info.summary,
     description: info.description,
     parameters: params,
@@ -623,8 +671,9 @@ export function analyzeApiRoute(
   const handlers = exportedHandlers(sourceFile);
   if (handlers.length === 0) return null;
   const source = sourceLocationFromNode(sourceFile) ?? { file: route.filePath, line: 1, column: 1 };
+  const routeTags = routeDirectoryTags(route.fullPath);
   const operations = handlers.map((handler) =>
-    analyzeHandler({ checker, registry, route, sourceFile, projectRoot, diagnostics, handler, inheritedSecurity, defaultSecurityScheme }),
+    analyzeHandler({ checker, registry, route, sourceFile, projectRoot, diagnostics, handler, routeTags, inheritedSecurity, defaultSecurityScheme }),
   );
   return {
     id: sanitizeId(route.fullPath),

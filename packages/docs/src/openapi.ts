@@ -3,6 +3,8 @@ import type { OperationRecord, ProjectIntelligence, ResponseRecord, SchemaNode }
 import { securitySchemesFromRequirements } from '@vesk/docs/src/auth';
 import { resolveDocsSessionAuth, sessionSecurityScheme } from '@vesk/docs/src/auth-session';
 
+const TAG_SEPARATOR = ' / ';
+
 export interface OpenApiOptions {
   title?: string;
   version?: string;
@@ -11,6 +13,20 @@ export interface OpenApiOptions {
   securitySchemes?: Record<string, VeskDocsSecuritySchemeConfig>;
   security?: Array<Record<string, string[]>>;
   auth?: VeskDocsAuthConfig;
+}
+
+function tagParts(name: string): string[] {
+  return name.split(TAG_SEPARATOR).map((part) => part.trim()).filter((part) => part.length > 0);
+}
+
+function compareTagNames(a: string, b: string): number {
+  const left = tagParts(a);
+  const right = tagParts(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const result = left[i].localeCompare(right[i]);
+    if (result !== 0) return result;
+  }
+  return left.length - right.length;
 }
 
 function schemaValue(record: { schema: SchemaNode | null; schemaRef: string | null }): SchemaNode | null {
@@ -74,6 +90,7 @@ function operationObject(
   }
   return {
     operationId: operation.id,
+    ...(operation.tags.length > 0 ? { tags: operation.tags } : {}),
     ...(operation.summary ? { summary: operation.summary } : {}),
     ...(operation.description ? { description: operation.description } : {}),
     ...(operation.parameters.length > 0
@@ -116,6 +133,7 @@ export function generateOpenApi(intelligence: ProjectIntelligence, options: Open
   const knownSchemes = new Set(Object.keys(securitySchemes));
   const globalSecurity = (options.security ?? []).filter((entry) => Object.keys(entry).every((scheme) => knownSchemes.has(scheme)));
 
+  const tagNames = [...new Set(intelligence.routes.flatMap((route) => route.operations.flatMap((operation) => operation.tags)))].sort(compareTagNames);
   const paths: Record<string, Record<string, unknown>> = {};
   for (const route of [...intelligence.routes].sort((a, b) => a.openApiPath.localeCompare(b.openApiPath))) {
     const methods: Record<string, unknown> = {};
@@ -138,6 +156,7 @@ export function generateOpenApi(intelligence: ProjectIntelligence, options: Open
     },
     ...(options.servers && options.servers.length > 0 ? { servers: options.servers } : {}),
     ...(globalSecurity.length > 0 ? { security: globalSecurity } : {}),
+    ...(tagNames.length > 0 ? { tags: tagNames.map((name) => ({ name })) } : {}),
     paths,
     components: {
       ...(Object.keys(schemas).length > 0 ? { schemas } : {}),

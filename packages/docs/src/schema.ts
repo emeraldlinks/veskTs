@@ -185,5 +185,5 @@ export function provenanceSchema<T>(value: T | null | undefined, certainty: Inte
 }
 
 export function generatorVersion(): string {
-  return `vesk-docs@${'1'}`;
+  return `vesk-docs@${'2'}`;
 }

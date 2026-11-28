@@ -12,7 +12,7 @@ function matches(value: string, query: string | null): boolean {
 }
 
 function operationMatches(operation: OperationRecord, query: string): boolean {
-  return matches(`${operation.method} ${operation.id} ${operation.handler}`, query)
+  return matches(`${operation.method} ${operation.id} ${operation.handler} ${operation.tags.join(' ')}`, query)
     || operation.parameters.some((parameter) => matches(parameter.name, query))
     || operation.responses.some((response) => matches(String(response.status), query));
 }
@@ -81,7 +81,8 @@ function formatOperation(operation: OperationRecord): string {
   const params = operation.parameters.length > 0 ? ` params=${operation.parameters.length}` : '';
   const body = operation.requestBody ? ' body' : '';
   const responses = operation.responses.map((response) => String(response.status)).join(',');
-  return `  ${operation.method.padEnd(6)} ${operation.id}${params}${body} -> ${responses || 'none'}`;
+  const tags = operation.tags.length > 0 ? ` tags=${operation.tags.join(', ')}` : '';
+  return `  ${operation.method.padEnd(6)} ${operation.id}${tags}${params}${body} -> ${responses || 'none'}`;
 }
 
 function formatRoute(route: RouteRecord): string {
