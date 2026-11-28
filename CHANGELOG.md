@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.5.0 — 2026-11-28
+
+_No breaking changes._
+
+### Features
+
+- **docs:** group Swagger operations by directory and JSDoc
+
+### Fixes
+
+- **runtime:** add generic JSON request and response types
+
 ## 0.4.5 — 2026-11-27
 
 _No breaking changes._
