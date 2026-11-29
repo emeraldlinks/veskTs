@@ -18,6 +18,15 @@ const multipartBody = spec.paths['/api/docs-upload'].post.requestBody.content['m
 assert.equal(multipartBody.schema.properties.avatar.format, 'binary');
 assert.equal(multipartBody.encoding.avatar.contentType, 'application/octet-stream');
 
+const directFileBody = spec.paths['/api/docs-files'].post.requestBody.content['multipart/form-data'];
+assert.equal(directFileBody.schema.properties.avatar.format, 'binary');
+assert.deepEqual(directFileBody.schema.required, ['avatar']);
+assert.equal(directFileBody.encoding.avatar.contentType, 'application/octet-stream');
+const directFilesBody = spec.paths['/api/docs-files'].put.requestBody.content['multipart/form-data'];
+assert.equal(directFilesBody.schema.properties.photos.items.format, 'binary');
+assert.equal(directFilesBody.schema.properties.photos.maxItems, 3);
+assert.deepEqual(directFilesBody.schema.required, []);
+
 const child = spawn(process.execPath, [join(appDir, 'node_modules/vesk/dist/cli.js'), 'start', '--port', String(port)], {
 	cwd: appDir,
 	stdio: ['ignore', 'pipe', 'pipe'],
@@ -67,6 +76,28 @@ try {
 	assert.deepEqual(uploadJson.tags, ['docs', 'upload']);
 	assert.deepEqual(uploadJson.file, { name: 'avatar.txt', size: 5, type: 'text/plain' });
 
+	const directUpload = new FormData();
+	directUpload.set('avatar', new Blob(['abc'], { type: 'text/plain' }), 'dx.txt');
+	const directFileResponse = await fetch(`${base}/api/docs-files`, { method: 'POST', body: directUpload });
+	assert.equal(directFileResponse.status, 200);
+	const directFileJson = await directFileResponse.json();
+	assert.equal(directFileJson.avatar.name, 'dx.txt');
+	assert.equal(directFileJson.bytes, 3);
+
+	const missingFileResponse = await fetch(`${base}/api/docs-files`, { method: 'POST', body: new FormData() });
+	assert.equal(missingFileResponse.status, 400);
+	assert.equal((await missingFileResponse.json()).code, 'MISSING_FILE');
+
+	const multiUpload = new FormData();
+	multiUpload.append('photos', new Blob(['ONE'], { type: 'text/plain' }), 'one.txt');
+	multiUpload.append('photos', new Blob(['TWO'], { type: 'text/plain' }), 'two.txt');
+	const directFilesResponse = await fetch(`${base}/api/docs-files`, { method: 'PUT', body: multiUpload });
+	assert.equal(directFilesResponse.status, 200);
+	assert.deepEqual((await directFilesResponse.json()).photos, [
+		{ name: 'one.txt', size: 3 },
+		{ name: 'two.txt', size: 3 },
+	]);
+
 	const pageResponse = await fetch(`${base}/docs-forms`);
 	const html = await pageResponse.text();
 	assert.equal(pageResponse.status, 200);
@@ -74,7 +105,7 @@ try {
 	assert.ok(html.includes('enctype="multipart/form-data"'), 'multipart demo form is rendered');
 	assert.ok(html.includes('action="/api/docs-upload"'), 'upload demo form is rendered');
 
-	console.log('docs swagger: 6 passed');
+	console.log('docs swagger: 9 passed');
 } finally {
 	child.kill('SIGTERM');
 }

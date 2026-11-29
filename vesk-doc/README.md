@@ -27,10 +27,17 @@ installation.
 | Method | Default type | Runtime source |
 | --- | --- | --- |
 | `formDataAs<T>()` | `FormDataRecord` | Parsed `application/x-www-form-urlencoded` or `multipart/form-data` fields; repeated names collect into arrays. |
+| `file(name, options?)` | `VeskFile \| Response` | Exactly one upload for a field; returning the `Response` preserves 400/413/415 rejections. |
+| `files(name?, options?)` | `VeskFile[] \| Response` | All uploads for a field, or every upload when no name is passed. |
 | `queryAs<T>()` | `Partial<Record<string, string>>` | Flattened search params. |
 | `headersAs<T>()` | `Record<string, string \| undefined>` | Headers as a plain object. |
 | `cookiesAs<T>()` | `Record<string, string \| undefined>` | Parsed, percent-decoded cookie values. |
 | `paramsAs<T>()` | `Record<string, string>` | Matched dynamic or catch-all route segments. |
+
+`file()`/`files()` return `VeskFile` objects with `field`, `name`, `size`, `type`,
+`bytes()`, `arrayBuffer()`, and `text()`. Limits are checked after parsing;
+`@vesk/plugin-multipart` enforces the same limits while streaming for larger
+uploads.
 
 These helpers are casts, not validators. The installed request also exposes
 `query`, `params`, and `cookies` directly. `params` is cloned from caller-owned
@@ -90,6 +97,10 @@ and cookie reads are `inferred`; and an unresolvable request-body schema is
 `unknown`. An `as` cast on the call is also `explicit`, and typed parameter calls
 with no resolvable type are skipped. Form fields must be flat primitives, enums,
 arrays of those, or binary files; nested objects emit a `VESK-DOCS-004` warning.
+`req.file('avatar')` is documented as a single binary multipart field, while
+`req.files('photos', { maxFiles: 3 })` becomes a binary array with `maxItems: 3`
+and Swagger `encoding` metadata. `required: false` makes the field optional;
+dynamic field names become binary `additionalProperties`.
 
 ## Project structure
 

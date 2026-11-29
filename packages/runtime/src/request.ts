@@ -1,4 +1,13 @@
-import type { FormDataRecord, PreviousRouteInfo, RequestWithTypedHelpers, VeskHeaders, VeskLocals } from '@vesk/types';
+import type {
+	FormDataRecord,
+	PreviousRouteInfo,
+	RequestWithTypedHelpers,
+	VeskFile,
+	VeskHeaders,
+	VeskLocals,
+	VeskSingleUploadOptions,
+	VeskUploadOptions,
+} from '@vesk/types';
 import { setSecurityOverride, getSecurityOverrides } from './security-overrides.js';
 import { resolvePreviousRoute } from './previous-route.js';
 
@@ -29,6 +38,136 @@ export function formDataToRecord(data: FormData): FormDataRecord {
 		else out[key] = [previous, value];
 	}
 	return out;
+}
+
+function uploadResponse(status: number, code: string, message: string): Response {
+	return new Response(JSON.stringify({ error: message, code }), {
+		status,
+		headers: { 'Content-Type': 'application/json' },
+	});
+}
+
+const RESERVED_UPLOAD_NAMES = new Set([
+	'CON', 'PRN', 'AUX', 'NUL',
+	'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
+	'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
+]);
+
+function safeUploadName(name: string): string {
+	let start = 0;
+	for (let i = 0; i < name.length; i++) {
+		if (name[i] === '/' || name[i] === '\\') start = i + 1;
+	}
+	let out = '';
+	for (let i = start; i < name.length; i++) {
+		const char = name[i];
+		if (char === '/' || char === '\\' || char === '\0') continue;
+		const code = char.charCodeAt(0);
+		if (code < 32 || code === 127) continue;
+		out += char;
+	}
+	let end = out.length;
+	while (end > 0) {
+		const last = out[end - 1];
+		if (last === '.' || last === ' ') end--;
+		else break;
+	}
+	out = out.slice(0, end);
+	const stem = out.split('.', 1)[0].trim().toUpperCase();
+	if (!out || out === '.' || out === '..' || RESERVED_UPLOAD_NAMES.has(stem)) return 'upload';
+	return out;
+}
+
+function mimeAllowed(type: string, list: string[]): boolean {
+	const value = type.toLowerCase();
+	for (const raw of list) {
+		const entry = raw.trim().toLowerCase();
+		if (!entry) continue;
+		if (entry.endsWith('/*')) {
+			if (value.startsWith(entry.slice(0, entry.length - 1))) return true;
+		} else if (entry === value) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function makeVeskFile(field: string, value: File): VeskFile {
+	const name = safeUploadName(value.name);
+	return {
+		field,
+		name,
+		size: value.size,
+		type: value.type || 'application/octet-stream',
+		bytes: async () => new Uint8Array(await value.arrayBuffer()),
+		arrayBuffer: () => value.arrayBuffer(),
+		text: () => value.text(),
+	};
+}
+
+function checkUploadLimits(files: VeskFile[], options: VeskUploadOptions): Response | null {
+	const maxFiles = options.maxFiles ?? Infinity;
+	const maxFileSize = options.maxFileSize ?? Infinity;
+	const maxTotalSize = options.maxTotalSize ?? Infinity;
+	if (files.length > maxFiles) return uploadResponse(413, 'TOO_MANY_FILES', `Too many files (max ${maxFiles})`);
+	let total = 0;
+	for (const file of files) {
+		total += file.size;
+		if (file.size > maxFileSize) {
+			return uploadResponse(413, 'FILE_TOO_LARGE', `File "${file.name}" exceeds maxFileSize (${maxFileSize} bytes)`);
+		}
+		if (options.allowedMimeTypes && !mimeAllowed(file.type, options.allowedMimeTypes)) {
+			return uploadResponse(415, 'FILE_TYPE_NOT_ALLOWED', `File type not allowed: ${file.type}`);
+		}
+		if (options.allowedExtensions?.length) {
+			const dot = file.name.lastIndexOf('.');
+			const ext = dot === -1 ? '' : file.name.slice(dot).toLowerCase();
+			const allowed = options.allowedExtensions.some((entry) => {
+				const normalized = entry.trim().toLowerCase();
+				return normalized === ext || normalized === ext.slice(1);
+			});
+			if (!allowed) return uploadResponse(415, 'FILE_TYPE_NOT_ALLOWED', `File extension not allowed: ${ext || '(none)'}`);
+		}
+	}
+	if (total > maxTotalSize) return uploadResponse(413, 'UPLOAD_TOO_LARGE', `Upload exceeds maxTotalSize (${maxTotalSize} bytes)`);
+	return null;
+}
+
+async function filesFromFormData(
+	read: () => Promise<FormData>,
+	name?: string,
+	options: VeskUploadOptions = {},
+): Promise<VeskFile[] | Response> {
+	let form: FormData;
+	try {
+		form = await read();
+	} catch (error) {
+		if (error instanceof PayloadTooLargeError || (error as { status?: number } | null)?.status === 413) throw error;
+		return uploadResponse(415, 'NOT_MULTIPART', 'Request body is not multipart/form-data');
+	}
+	const files: VeskFile[] = [];
+	for (const [field, value] of form.entries()) {
+		if (typeof value === 'string') continue;
+		if (name !== undefined && field !== name) continue;
+		files.push(makeVeskFile(field, value));
+	}
+	if (options.required && files.length === 0) {
+		return uploadResponse(400, 'MISSING_FILE', `Upload field "${name ?? 'files'}" is required`);
+	}
+	return checkUploadLimits(files, options) ?? files;
+}
+
+async function fileFromFormData(
+	read: () => Promise<FormData>,
+	name: string,
+	options: VeskSingleUploadOptions = {},
+): Promise<VeskFile | Response> {
+	const files = await filesFromFormData(read, name, { ...options, required: true });
+	if (files instanceof Response) return files;
+	if (files.length > 1) {
+		return uploadResponse(400, 'MULTIPLE_FILES', `Upload field "${name}" has ${files.length} files; use req.files("${name}") instead`);
+	}
+	return files[0];
 }
 
 export function defineHook(name: string, fn: Function): void {
@@ -454,6 +593,14 @@ export class ServerRequest extends Request {
 		return formDataToRecord(await this.formData()) as T;
 	}
 
+	file(name: string, options: VeskSingleUploadOptions = {}): Promise<VeskFile | Response> {
+		return fileFromFormData(() => this.formData(), name, options);
+	}
+
+	files(name?: string, options: VeskUploadOptions = {}): Promise<VeskFile[] | Response> {
+		return filesFromFormData(() => this.formData(), name, options);
+	}
+
 	queryAs<T extends object = Partial<Record<string, string>>>(): T {
 		const out: Record<string, string> = {};
 		for (const [key, value] of new URL(this.url).searchParams) out[key] = value;
@@ -583,7 +730,27 @@ export function installTypedRequestHelpers<T extends Request>(
 	const installed = request as T & RequestWithTypedHelpers & { [TYPED_REQUEST_STATE]?: TypedRequestState };
 	if (installed[TYPED_REQUEST_STATE]) return installed;
 
-	if (typeof installed.formDataAs === 'function' && typeof installed.queryAs === 'function' && typeof installed.paramsAs === 'function') {
+	if (
+		typeof installed.formDataAs === 'function' &&
+		typeof installed.queryAs === 'function' &&
+		typeof installed.paramsAs === 'function'
+	) {
+		if (typeof installed.file !== 'function') {
+			Object.defineProperty(installed, 'file', {
+				value: (name: string, options: VeskSingleUploadOptions = {}): Promise<VeskFile | Response> =>
+					fileFromFormData(() => request.formData(), name, options),
+				writable: true,
+				configurable: true,
+			});
+		}
+		if (typeof installed.files !== 'function') {
+			Object.defineProperty(installed, 'files', {
+				value: (name?: string, options: VeskUploadOptions = {}): Promise<VeskFile[] | Response> =>
+					filesFromFormData(() => request.formData(), name, options),
+				writable: true,
+				configurable: true,
+			});
+		}
 		Object.defineProperty(request, TYPED_REQUEST_STATE, {
 			value: { params: {}, query: {}, cookies: {} } as TypedRequestState,
 			configurable: false,
@@ -724,6 +891,18 @@ export function installTypedRequestHelpers<T extends Request>(
 		formDataAs: {
 			value: async <T extends object = FormDataRecord>(): Promise<T> =>
 				formDataToRecord(await request.formData()) as T,
+			writable: true,
+			configurable: true,
+		},
+		file: {
+			value: (name: string, options: VeskSingleUploadOptions = {}): Promise<VeskFile | Response> =>
+				fileFromFormData(() => request.formData(), name, options),
+			writable: true,
+			configurable: true,
+		},
+		files: {
+			value: (name?: string, options: VeskUploadOptions = {}): Promise<VeskFile[] | Response> =>
+				filesFromFormData(() => request.formData(), name, options),
 			writable: true,
 			configurable: true,
 		},

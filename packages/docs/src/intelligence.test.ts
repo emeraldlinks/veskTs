@@ -206,6 +206,33 @@ export async function PUT(req: Request) {
   return Response.json({ ok: upload.title });
 }
 `);
+const directUploadsDir = join(root, 'app', 'api', 'direct-uploads');
+mkdirSync(directUploadsDir, { recursive: true });
+writeFileSync(join(directUploadsDir, 'route.ts'), `
+interface FileRequestLike {
+  file(name: string, options?: Record<string, unknown>): Promise<File | Response>;
+  files(name?: string, options?: Record<string, unknown>): Promise<File[] | Response>;
+}
+
+export async function POST(req: FileRequestLike) {
+  const avatar = await req.file('avatar');
+  if (avatar instanceof Response) return avatar;
+  return Response.json({ ok: true });
+}
+
+export async function PUT(req: FileRequestLike) {
+  const photos = await req.files('photos', { maxFiles: 3, required: false });
+  if (photos instanceof Response) return photos;
+  return Response.json({ ok: true });
+}
+
+export async function PATCH(webReq: FileRequestLike) {
+  const field = 'dynamic';
+  const uploads = await webReq.files(field, { maxFiles: 2 });
+  if (uploads instanceof Response) return uploads;
+  return Response.json({ ok: true });
+}
+`);
 const searchDir = join(root, 'app', 'api', 'search');
 mkdirSync(searchDir, { recursive: true });
 writeFileSync(join(searchDir, 'route.ts'), `
@@ -280,9 +307,9 @@ export default function Page() {
 
 const intelligence = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), disableCache: true });
 const cached = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), cacheDir: '.test-intelligence-cache' });
-assert.equal(cached.routes.length, 8);
+assert.equal(cached.routes.length, 9);
 assert.ok(existsSync(join(root, '.test-intelligence-cache', 'analysis.json')));
-assert.equal(intelligence.routes.length, 8);
+assert.equal(intelligence.routes.length, 9);
 assert.ok(intelligence.routes.every((item) => item.sourceFile.split('\\').join('/').includes('/api/')));
 assert.ok(!intelligence.routes.some((item) => item.path.includes('dashboard')));
 assert.ok(intelligence.securitySchemes.some((scheme) => scheme.id === 'bearerAuth'));
@@ -355,6 +382,25 @@ const uploadsPut = uploadsRoute.operations.find((operation) => operation.method 
 assert.ok(uploadsPut, 'expected PUT /uploads operation');
 assert.equal(uploadsPut.requestBody?.contentType, 'multipart/form-data');
 
+const directUploadsRoute = intelligence.routes.find((item) => item.path === '/direct-uploads');
+assert.ok(directUploadsRoute, 'expected /direct-uploads route');
+const directFilePost = directUploadsRoute.operations.find((operation) => operation.method === 'POST');
+assert.ok(directFilePost, 'expected POST /direct-uploads operation');
+assert.equal(directFilePost.requestBody?.contentType, 'multipart/form-data');
+assert.equal((directFilePost.requestBody?.schema.properties as Record<string, { format?: string }> | undefined)?.avatar.format, 'binary');
+const directFilesPut = directUploadsRoute.operations.find((operation) => operation.method === 'PUT');
+assert.ok(directFilesPut, 'expected PUT /direct-uploads operation');
+const photosSchema = (directFilesPut.requestBody?.schema.properties as Record<string, { items?: { format?: string }; maxItems?: number }> | undefined)?.photos;
+assert.equal(photosSchema?.items?.format, 'binary');
+assert.equal(photosSchema?.maxItems, 3);
+assert.deepEqual(directFilesPut.requestBody?.schema.required, []);
+const directFilesPatch = directUploadsRoute.operations.find((operation) => operation.method === 'PATCH');
+assert.ok(directFilesPatch, 'expected PATCH /direct-uploads operation');
+assert.equal(directFilesPatch.requestBody?.contentType, 'multipart/form-data');
+const dynamicUploadSchema = directFilesPatch.requestBody?.schema.additionalProperties as { items?: { format?: string }; maxItems?: number } | undefined;
+assert.equal(dynamicUploadSchema?.items?.format, 'binary');
+assert.equal(dynamicUploadSchema?.maxItems, 2);
+
 const searchRoute = intelligence.routes.find((item) => item.path === '/search');
 assert.ok(searchRoute, 'expected /search route');
 const searchGet = searchRoute.operations.find((operation) => operation.method === 'GET');
@@ -379,7 +425,9 @@ interface ParsedSchema {
   type?: string;
   format?: string;
   enum?: unknown[];
+  required?: string[];
   properties?: Record<string, ParsedSchema>;
+  additionalProperties?: ParsedSchema;
   items?: ParsedSchema;
 }
 
@@ -407,6 +455,7 @@ assert.deepEqual(parsed.tags?.map((tag) => tag.name), [
   'Accounts / Lookup',
   'Admin / Users',
   'Administration / Reports',
+  'Direct Uploads',
   'Login',
   'Nested Form',
   'Search',
@@ -436,6 +485,9 @@ assert.equal(parsed.paths['/api/login'].post.requestBody?.content['application/x
 assert.equal(parsed.paths['/api/uploads'].post.requestBody?.content['multipart/form-data']?.schema.properties?.avatar.format, 'binary');
 assert.equal(parsed.paths['/api/uploads'].post.requestBody?.content['multipart/form-data']?.encoding?.avatar.contentType, 'application/octet-stream');
 assert.ok(parsed.paths['/api/uploads'].put.requestBody?.content['multipart/form-data']?.schema.properties?.title);
+assert.deepEqual(parsed.paths['/api/direct-uploads'].post.requestBody?.content['multipart/form-data']?.schema.required, ['avatar']);
+assert.deepEqual(parsed.paths['/api/direct-uploads'].put.requestBody?.content['multipart/form-data']?.schema.required, []);
+assert.equal(parsed.paths['/api/direct-uploads'].patch.requestBody?.content['multipart/form-data']?.schema.additionalProperties?.items?.format, 'binary');
 assert.ok(parsed.paths['/api/search'].get.parameters?.some((parameter) => parameter.in === 'query' && parameter.name === 'page' && parameter.schema.type === 'number'));
 
 const openApiYaml = generateOpenApiYaml(intelligence);
@@ -488,8 +540,8 @@ assert.ok(!escapedDocsHtml.includes('<script>alert(1)</script>'));
 assert.ok(escapedDocsHtml.includes('&quot;&gt;&lt;script&gt;'));
 
 const summary = formatInspection(inspect(intelligence), false);
-assert.ok(summary.includes('Routes: 8'));
-assert.ok(summary.includes('Operations: 12'));
+assert.ok(summary.includes('Routes: 9'));
+assert.ok(summary.includes('Operations: 15'));
 assert.ok(formatInspection(inspect(intelligence, 'Creation'), false).includes('tags=Accounts / Creation'));
 const jsonInspect = formatInspection(inspect(intelligence, 'POST'), true);
 assert.ok(JSON.parse(jsonInspect).length >= 1);

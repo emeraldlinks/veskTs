@@ -40,6 +40,18 @@ Install `vesk-vscode-*.vsix` from the repo's
 [`extension/vsk-vscode/`](extension/vsk-vscode) directory (packaged via
 `node scripts/package-vsix.js`).
 
+## AI Agent Skill
+
+Install the Vesk skill for coding agents (opencode, Claude Code, Copilot, Codex,
+Gemini, Cursor, Windsurf, Pi, and Kilo Code):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/emeraldlinks/veskTs/main/scripts/install-skills.sh | bash
+```
+
+Re-run the same command to update installed skills. See
+[`skills/vesk/README.md`](skills/vesk/README.md) for platform paths and options.
+
 ## Documentation
 
 - [docu/](docu/) — language, compiler, runtime, and CLI reference

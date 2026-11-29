@@ -19,9 +19,9 @@ import { dedupeSecurityRequirements, detectSecurity } from '@vesk/docs/src/auth'
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 type HttpMethod = (typeof HTTP_METHODS)[number];
 const TAG_SEPARATOR = ' / ';
-const REQUEST_BODY_METHODS = new Set(['json', 'formData', 'formDataAs', 'text', 'parseForm', 'toRecord']);
-const FORM_BODY_METHODS = new Set(['formData', 'formDataAs', 'parseForm', 'toRecord']);
-const MULTIPART_BODY_METHODS = new Set(['parseForm', 'toRecord']);
+const REQUEST_BODY_METHODS = new Set(['json', 'formData', 'formDataAs', 'text', 'parseForm', 'toRecord', 'file', 'files']);
+const FORM_BODY_METHODS = new Set(['formData', 'formDataAs', 'parseForm', 'toRecord', 'file', 'files']);
+const MULTIPART_BODY_METHODS = new Set(['parseForm', 'toRecord', 'file', 'files']);
 const TYPED_PARAM_METHODS = new Map<string, ParameterRecord['location']>([
   ['queryAs', 'query'],
   ['headersAs', 'header'],
@@ -132,6 +132,63 @@ function callTypeInfo(call: ts.CallExpression): { typeNode?: ts.TypeNode; certai
     return { typeNode: current.parent.type, certainty: 'resolved' };
   }
   return {};
+}
+
+function isUploadCall(call: ts.CallExpression): boolean {
+  const method = callMethodName(call);
+  return method === 'file' || method === 'files';
+}
+
+function uploadOptionsObject(call: ts.CallExpression): ts.ObjectLiteralExpression | null {
+  for (const raw of [call.arguments[1], call.arguments[0]]) {
+    if (!raw) continue;
+    const node = unwrap(raw);
+    if (ts.isObjectLiteralExpression(node)) return node;
+  }
+  return null;
+}
+
+function uploadMaxItems(call: ts.CallExpression): number | undefined {
+  const options = uploadOptionsObject(call);
+  if (!options) return undefined;
+  for (const property of options.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    if (identifierText(property.name) !== 'maxFiles') continue;
+    const initializer = unwrap(property.initializer);
+    if (ts.isNumericLiteral(initializer)) return Number(initializer.text);
+  }
+  return undefined;
+}
+
+function uploadRequired(call: ts.CallExpression): boolean {
+  if (callMethodName(call) === 'file') return true;
+  const options = uploadOptionsObject(call);
+  if (!options) return true;
+  for (const property of options.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    if (identifierText(property.name) !== 'required') continue;
+    if (unwrap(property.initializer).kind === ts.SyntaxKind.FalseKeyword) return false;
+  }
+  return true;
+}
+
+function uploadFieldSchema(call: ts.CallExpression): SchemaNode | null {
+  if (!isUploadCall(call)) return null;
+  const binary: SchemaNode = { type: 'string', format: 'binary' };
+  const property: SchemaNode = callMethodName(call) === 'files' ? { type: 'array', items: binary } : binary;
+  if (callMethodName(call) === 'files') {
+    const maxItems = uploadMaxItems(call);
+    if (maxItems !== undefined) property.maxItems = maxItems;
+  }
+  const field = call.arguments[0];
+  if (field && ts.isStringLiteral(field) && field.text) {
+    return {
+      type: 'object',
+      properties: { [field.text]: property },
+      required: uploadRequired(call) ? [field.text] : [],
+    };
+  }
+  return { type: 'object', additionalProperties: property };
 }
 
 function schemaObject(schema: SchemaNode | null | undefined): Record<string, unknown> | null {
@@ -506,10 +563,14 @@ function requestBodies(context: OperationContext): RequestBodyRecord[] {
     if (!isRequestBodyCall(node)) return;
     const methodName = callMethodName(node);
     const source = sourceFor(node, context);
-    const { typeNode, certainty = 'unknown' } = callTypeInfo(node);
-    let schema: SchemaNode = {};
+    const { typeNode, certainty: inferredCertainty = 'unknown' } = callTypeInfo(node);
+    const directUploadSchema = uploadFieldSchema(node);
+    let certainty = directUploadSchema ? 'explicit' : inferredCertainty;
+    let schema: SchemaNode = directUploadSchema ?? {};
     let ref: string | null = null;
-    if (typeNode) {
+    if (directUploadSchema) {
+      certainty = 'explicit';
+    } else if (typeNode) {
       const type = context.checker.getTypeFromTypeNode(typeNode);
       const result = resolveSchema(type, 'RequestBody', typeNode, context, certainty, identifierText(typeNode) || 'RequestBody');
       schema = result.schema;
@@ -526,7 +587,7 @@ function requestBodies(context: OperationContext): RequestBodyRecord[] {
     let inline = false;
     let encoding: Record<string, RequestBodyEncoding> | undefined;
     if (FORM_BODY_METHODS.has(methodName)) {
-      validateFormSchema(schema, context, source);
+      if (!isUploadCall(node)) validateFormSchema(schema, context, source);
       schema = inlineFormSchema(schema, context) ?? {};
       contentType = MULTIPART_BODY_METHODS.has(methodName) || isBinarySchema(schema, context)
         ? 'multipart/form-data'

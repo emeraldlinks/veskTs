@@ -442,7 +442,7 @@ tracked path switch propagates (supply `key` when the URL is dynamic). `into` is
 `Tracked<string>`; the `Resource` also exposes `.into` for `Md`'s `streamCellFrom`.
 
 ### Server-only (index-server.ts)
-Request: `cookies`, `headers`, `locals`, `ServerRequest` (`json<T = unknown>(): Promise<T>`, `formDataAs<T>()`, `queryAs<T>()`, `headersAs<T>()`, `cookiesAs<T>()`, `paramsAs<T>()`), `VeskRequest`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`, `installTypedRequestHelpers(request, params?, maxBodyBytes?)`.
+Request: `cookies`, `headers`, `locals`, `ServerRequest` (`json<T = unknown>(): Promise<T>`, `formDataAs<T>()`, `file()`, `files()`, `queryAs<T>()`, `headersAs<T>()`, `cookiesAs<T>()`, `paramsAs<T>()`), `VeskRequest`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`, `installTypedRequestHelpers(request, params?, maxBodyBytes?)`.
 `locals<L>()` defaults to the application-augmentable `VeskLocals` interface from
 `@vesk/types`; augment it once with `declare module '@vesk/types'` to make
 unparameterized `locals()` and `MiddlewareContext` reads globally typed while
@@ -458,6 +458,8 @@ methods are compile-time casts with no runtime validation:
 | Method | Default type | Runtime source |
 | --- | --- | --- |
 | `formDataAs<T>()` | `FormDataRecord` | Parsed `application/x-www-form-urlencoded` or `multipart/form-data` fields; repeated names collect into arrays. |
+| `file(name, options?)` | `VeskFile \| Response` | Exactly one upload for a field; missing/repeated fields return a JSON `Response`. |
+| `files(name?, options?)` | `VeskFile[] \| Response` | All uploads for one field, or every upload when no name is given. |
 | `queryAs<T>()` | `Partial<Record<string, string>>` | The request's flattened search params. |
 | `headersAs<T>()` | `Record<string, string \| undefined>` | The request headers as a plain object. |
 | `cookiesAs<T>()` | `Record<string, string \| undefined>` | The parsed cookie jar, including percent-decoded values. |
@@ -468,6 +470,26 @@ it throws `TypeError`, matching the native `Request.formData()` contract; it no
 longer returns an empty `FormData`. Route params are cloned from caller-owned
 objects, so mutating the object passed to a request shim does not change the
 request's params.
+
+`file()` and `files()` read the same parsed form and return `VeskFile` objects with
+`field`, `name`, `size`, `type`, `bytes()`, `arrayBuffer()`, and `text()`. They
+enforce `maxFileSize`, `maxTotalSize`, `maxFiles`, `allowedMimeTypes`, and
+`allowedExtensions` after parsing; `files()` also accepts `required: false`.
+`VeskFile.name` is a sanitized basename: directory segments, control characters,
+and trailing dots/spaces are removed, and Windows device names become `upload`.
+`@vesk/plugin-multipart` enforces those limits while streaming and remains the
+choice for uploads over the body cap. Rejections are JSON `Response`s (`400`,
+`413`, `415`), except a body-cap breach, which propagates `PayloadTooLargeError`
+(`status = 413`), so a handler can `return` response rejections directly:
+
+```ts
+const avatar = await req.file('avatar', { maxFileSize: 1024 });
+if (avatar instanceof Response) return avatar;
+const bytes = await avatar.bytes();
+
+const photos = await req.files('photos', { maxFiles: 5 });
+if (photos instanceof Response) return photos;
+```
 
 Body-cap behavior depends on the request implementation. For bare platform
 `Request`s prepared by `installTypedRequestHelpers()`, buffered readers enforce

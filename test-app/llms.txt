@@ -47,6 +47,7 @@
 | `/api/posts` | `app/api/posts/route.ts` | api |
 | `/api/docs-form` | `app/api/docs-form/route.ts` | api (`formDataAs<T>()` flat fields → urlencoded OpenAPI body) |
 | `/api/docs-upload` | `app/api/docs-upload/route.ts` | api (`formDataAs<T>()` with `File` → multipart OpenAPI body) |
+| `/api/docs-files` | `app/api/docs-files/route.ts` | api (`req.file()`/`req.files()` DX → multipart OpenAPI bodies) |
 | `/api/events` | `app/api/events/route.ts` | api (reads server events context) |
 | `/api/previous-route` | `app/api/previous-route/route.ts` | api (reads previousRoute request API) |
 | `/api/fail` | `app/api/fail/route.ts` | api (401 failure demo) |
@@ -95,7 +96,7 @@ export default defineConfig({
 });
 ```
 
-Docs artifacts: `/openapi.json` is served from the generated spec, `/docs` is the dev-only Swagger UI, and `dist/intelligence/project.json` contains the typed-source provenance. `/api/docs-form` demonstrates `application/x-www-form-urlencoded` bodies from flat `formDataAs<T>()` fields; `/api/docs-upload` demonstrates `multipart/form-data` bodies with a binary `File` field.
+Docs artifacts: `/openapi.json` is served from the generated spec, `/docs` is the dev-only Swagger UI, and `dist/intelligence/project.json` contains the typed-source provenance. `/api/docs-form` demonstrates `application/x-www-form-urlencoded` bodies from flat `formDataAs<T>()` fields; `/api/docs-upload` demonstrates `multipart/form-data` bodies with a binary `File` field; `/api/docs-files` demonstrates the `req.file()` and `req.files()` upload helpers.
 
 ## Cross-module coupling
 

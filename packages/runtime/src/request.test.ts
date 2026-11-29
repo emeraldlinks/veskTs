@@ -29,6 +29,19 @@ async function expectRejects(promise: Promise<unknown>, expected?: string) {
 	throw new Error('Expected promise to reject');
 }
 
+function uploadForm(): FormData {
+	const form = new FormData();
+	form.append('title', 'Holiday');
+	form.append('avatar', new File(['PNG'], 'a.png', { type: 'image/png' }));
+	form.append('photos', new File(['ONE'], 'one.jpg', { type: 'image/jpeg' }));
+	form.append('photos', new File(['TWO'], 'two.jpg', { type: 'image/jpeg' }));
+	return form;
+}
+
+function uploadRequest(): Request {
+	return new Request('http://test/', { method: 'POST', body: uploadForm() });
+}
+
 function expect(actual) {
 	return {
 		toBe(expected) {
@@ -657,6 +670,108 @@ describe('VeskRequest', () => {
 		} finally {
 			delete globalThis.__vesk_request;
 		}
+	});
+
+	it('req.file returns one typed file with metadata and bytes', async () => {
+		const req = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const file = await req.file('avatar');
+		expect(file instanceof Response).toBe(false);
+		if (file instanceof Response) return;
+		expect(file.field).toBe('avatar');
+		expect(file.name).toBe('a.png');
+		expect(file.type).toBe('image/png');
+		expect(file.size).toBe(3);
+		expect(new TextDecoder().decode(await file.bytes())).toBe('PNG');
+		expect(await file.text()).toBe('PNG');
+	});
+
+	it('req.files returns named or all uploads', async () => {
+		const first = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const photos = await first.files('photos');
+		expect(photos instanceof Response).toBe(false);
+		if (photos instanceof Response) return;
+		expect(photos.length).toBe(2);
+		expect(photos.map(file => file.name)).toEqual(['one.jpg', 'two.jpg']);
+
+		const second = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const all = await second.files();
+		expect(all instanceof Response).toBe(false);
+		if (all instanceof Response) return;
+		expect(all.length).toBe(3);
+	});
+
+	it('req.file rejects missing and repeated fields', async () => {
+		const missing = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const missingResult = await missing.file('missing');
+		expect(missingResult instanceof Response).toBe(true);
+		if (missingResult instanceof Response) expect(missingResult.status).toBe(400);
+
+		const repeated = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const repeatedResult = await repeated.file('photos');
+		expect(repeatedResult instanceof Response).toBe(true);
+		if (repeatedResult instanceof Response) expect(repeatedResult.status).toBe(400);
+	});
+
+	it('req.files enforces upload limits', async () => {
+		const tooLarge = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const largeResult = await tooLarge.files('avatar', { maxFileSize: 2 });
+		expect(largeResult instanceof Response).toBe(true);
+		if (largeResult instanceof Response) expect(largeResult.status).toBe(413);
+
+		const wrongType = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const typeResult = await wrongType.files('avatar', { allowedMimeTypes: ['image/jpeg'] });
+		expect(typeResult instanceof Response).toBe(true);
+		if (typeResult instanceof Response) expect(typeResult.status).toBe(415);
+
+		const tooMany = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const countResult = await tooMany.files('photos', { maxFiles: 1 });
+		expect(countResult instanceof Response).toBe(true);
+		if (countResult instanceof Response) expect(countResult.status).toBe(413);
+	});
+
+	it('req.files enforces total size, extensions, and required', async () => {
+		const tooLarge = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const totalResult = await tooLarge.files(undefined, { maxTotalSize: 8 });
+		expect(totalResult instanceof Response).toBe(true);
+		if (totalResult instanceof Response) expect(totalResult.status).toBe(413);
+
+		const rightExtension = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const extensionResult = await rightExtension.files('avatar', { allowedExtensions: ['PNG'] });
+		expect(extensionResult instanceof Response).toBe(false);
+
+		const wrongExtension = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const wrongResult = await wrongExtension.files('avatar', { allowedExtensions: ['.jpg'] });
+		expect(wrongResult instanceof Response).toBe(true);
+		if (wrongResult instanceof Response) expect(wrongResult.status).toBe(415);
+
+		const optional = new VeskRequest('http://test/', { method: 'POST', body: uploadForm() });
+		const optionalResult = await optional.files('missing', { required: false });
+		expect(optionalResult instanceof Response).toBe(false);
+		if (!(optionalResult instanceof Response)) expect(optionalResult.length).toBe(0);
+	});
+
+	it('req.files rejects non-multipart bodies with 415', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'content-type': 'text/plain' },
+			body: 'a=1',
+		});
+		const result = await req.files('avatar');
+		expect(result instanceof Response).toBe(true);
+		if (result instanceof Response) expect(result.status).toBe(415);
+	});
+
+	it('upload names are sanitized to safe basenames', async () => {
+		const form = new FormData();
+		form.append('avatar', new File(['x'], '../../CON.txt ', { type: 'text/plain' }));
+		form.append('doc', new File(['x'], 'C:\\temp\\report.pdf', { type: 'application/pdf' }));
+		const req = new VeskRequest('http://test/', { method: 'POST', body: form });
+		const avatar = await req.file('avatar');
+		expect(avatar instanceof Response).toBe(false);
+		if (!(avatar instanceof Response)) expect(avatar.name).toBe('upload');
+		const doc = await req.file('doc');
+		expect(doc instanceof Response).toBe(false);
+		if (!(doc instanceof Response)) expect(doc.name).toBe('report.pdf');
 	});
 
 	it('ip falls back to unknown', () => {
@@ -1530,6 +1645,46 @@ describe('installTypedRequestHelpers', () => {
 		const typedInvalid = installTypedRequestHelpers(invalid);
 		const error = await expectRejects(typedInvalid.formData());
 		expect(error instanceof TypeError).toBe(true);
+	});
+
+	it('installs file and files helpers on a bare Request', async () => {
+		const typed = installTypedRequestHelpers(uploadRequest());
+		const file = await typed.file('avatar');
+		expect(file instanceof Response).toBe(false);
+		if (file instanceof Response) return;
+		expect(file.name).toBe('a.png');
+		const files = await typed.files('photos');
+		expect(files instanceof Response).toBe(false);
+		if (files instanceof Response) return;
+		expect(files.length).toBe(2);
+	});
+
+	it('backfills upload helpers without replacing existing request shim methods', async () => {
+		const request = new Request('http://localhost/api/upload');
+		const originalFormData = async () => uploadForm();
+		const originalCookies = { get: () => undefined };
+		Object.defineProperties(request, {
+			formData: { value: originalFormData, configurable: true, writable: true },
+			cookies: { value: originalCookies, configurable: true, writable: true },
+			formDataAs: { value: async () => ({}), configurable: true, writable: true },
+			queryAs: { value: () => ({}), configurable: true, writable: true },
+			paramsAs: { value: () => ({}), configurable: true, writable: true },
+		});
+		let cloneCalls = 0;
+		request.clone = () => { cloneCalls++; return request; };
+		const typed = installTypedRequestHelpers(request);
+
+		expect((request as unknown as { formData: unknown }).formData).toBe(originalFormData);
+		expect((request as unknown as { cookies: unknown }).cookies).toBe(originalCookies);
+		expect(cloneCalls).toBe(0);
+		const file = await typed.file('avatar');
+		expect(file instanceof Response).toBe(false);
+	});
+
+	it('propagates the body cap through upload helpers', async () => {
+		const typed = installTypedRequestHelpers(uploadRequest(), {}, 8);
+		const error = await expectRejects(typed.file('avatar'));
+		expect(error instanceof PayloadTooLargeError).toBe(true);
 	});
 
 	it('enforces body cap through buffered readers', async () => {

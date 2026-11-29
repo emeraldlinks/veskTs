@@ -164,7 +164,12 @@ Swagger UI itself displays a flat list of tag sections.
   a `File` or `Blob` field becomes `multipart/form-data` with binary file parts
   and `encoding` metadata. `await parseForm<T>(req, options)` and `toRecord<T>()`
   from `@vesk/plugin-multipart` are always documented as `multipart/form-data`,
-  matching the parser's boundary requirement.
+  matching the parser's boundary requirement. `req.file('avatar')` documents one
+  binary field; `req.files('photos', { maxFiles: 3 })` documents an array of binary
+  files with `maxItems: 3`. `required: false` on `files()` removes the field from
+  the generated `required` list. A dynamic field name produces a multipart object
+  with binary `additionalProperties`, and uploads are inferred for any
+  request-like receiver, not only `req` / `request`.
 - `req.queryAs<T>()`, `req.headersAs<T>()`, `req.cookiesAs<T>()`, and
   `req.paramsAs<T>()` produce parameter schemas. Optional properties become
   non-required parameters. Raw `req.query.foo`, `req.headers.get(...)`, and

@@ -5,6 +5,37 @@
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 
+**This session (direct upload helpers):**
+
+- [x] Added `req.file(name, options?)` and `req.files(name?, options?)` to
+      `VeskRequest`, bare platform `Request`s via
+      `installTypedRequestHelpers()`, and the generated API wrapper path.
+      Uploads expose `VeskFile` metadata plus `bytes()`, `arrayBuffer()`, and
+      `text()`; `file()` requires exactly one field value, `files()` can read
+      one field or every upload, and rejections are JSON `Response`s. Public
+      types (`VeskFile`, `VeskUploadOptions`, `VeskSingleUploadOptions`,
+      `VeskFileHelpers`) live in `@vesk/types` and are re-exported by the
+      runtime server barrel.
+- [x] Core upload helpers sanitize names to a basename (stripping separators,
+      control characters, trailing dots/spaces, and Windows device names),
+      enforce `maxFileSize`, `maxTotalSize`, `maxFiles`, `allowedMimeTypes`,
+      `allowedExtensions`, and `required: false` on `files()`. Body-cap breaches
+      propagate `PayloadTooLargeError(413)` rather than being reported as a
+      malformed multipart body.
+- [x] Fixed the installer fast path so adapter request shims keep their own
+      `formData()`, `cookies`, and body stream while missing `file()` / `files()`
+      helpers are backfilled idempotently via a private `Symbol`.
+- [x] `@vesk/docs` now infers `multipart/form-data` from `req.file()` /
+      `req.files()` with binary schemas, Swagger `encoding`, `maxItems`, and
+      `required` from options. Dynamic field names and non-`req` receivers are
+      handled without false `VESK-DOCS-001` warnings.
+- [x] Added `/api/docs-files` to `test-app` and extended
+      `tests/docs-swagger-test.mjs` with direct upload OpenAPI assertions,
+      successful single/multi uploads, and a missing-file `400` response.
+- [x] Verification: rebuilt packages, refreshed test-app CI tarballs, runtime
+      161/161, docs intelligence passed, docs examples 178/178, docs Swagger
+      9/9, root and test-app typechecks passed, and test-app build passed.
+
 **This session (test-app Swagger form/file demo):**
 
 - [x] Added `/docs-forms`, `/api/docs-form`, and `/api/docs-upload` to `test-app`.

@@ -996,7 +996,33 @@ export interface CookieStore {
 
 export type FormDataRecord = Record<string, string | File | Array<string | File>>;
 
-export interface TypedFormHelpers {
+export interface VeskFile {
+  readonly field: string;
+  readonly name: string;
+  readonly size: number;
+  readonly type: string;
+  bytes(): Promise<Uint8Array>;
+  arrayBuffer(): Promise<ArrayBuffer>;
+  text(): Promise<string>;
+}
+
+export interface VeskUploadOptions {
+  maxFileSize?: number;
+  maxTotalSize?: number;
+  maxFiles?: number;
+  allowedMimeTypes?: string[];
+  allowedExtensions?: string[];
+  required?: boolean;
+}
+
+export type VeskSingleUploadOptions = Omit<VeskUploadOptions, 'required'>;
+
+export interface VeskFileHelpers {
+  file(name: string, options?: VeskSingleUploadOptions): Promise<VeskFile | Response>;
+  files(name?: string, options?: VeskUploadOptions): Promise<VeskFile[] | Response>;
+}
+
+export interface TypedFormHelpers extends VeskFileHelpers {
   /** Typed view of parsed urlencoded/multipart fields. Native `formData()` is unchanged. */
   formDataAs<T extends object = FormDataRecord>(): Promise<T>;
 }

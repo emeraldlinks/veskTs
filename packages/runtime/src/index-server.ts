@@ -7,7 +7,7 @@ export { createResource, setSsrData, clearSsrData, setSsrSink, resolveSsrResourc
 export { Portal } from '@vesk/runtime/src/portal';
 export { createRouter, createFileRouter, Outlet, Link, NavLink, useNavigate, useParams as routerParams, usePathname, useSearchParams, useRouter, buildRouteTree, defineRoute, Redirect, redirect, permanentRedirect, notFound, NotFoundError } from '@vesk/runtime/src/router';
 export { PREVIOUS_ROUTE_HEADER, RETURN_TO_HEADER, PREVIOUS_ROUTE_QUERY_KEYS, sanitizePreviousRoute, resolvePreviousRoute } from '@vesk/runtime/src/previous-route';
-export type { PreviousRouteInfo, PreviousRouteSource, RequestWithTypedHelpers, TypedFormHelpers, TypedParamHelpers, TypedQueryHelpers, TypedRequestHelpers } from '@vesk/types';
+export type { PreviousRouteInfo, PreviousRouteSource, RequestWithTypedHelpers, TypedFormHelpers, TypedParamHelpers, TypedQueryHelpers, TypedRequestHelpers, VeskFile, VeskFileHelpers, VeskSingleUploadOptions, VeskUploadOptions } from '@vesk/types';
 export { cookies, headers, toHeadersMap, locals, ServerResponse, ServerRequest, VeskRequest, VeskResponse, toVeskResponse, PayloadTooLargeError, DEFAULT_MAX_BODY_BYTES, installTypedRequestHelpers, withValidation, useBody, useParams, useRequest, cors, defineHook, removeHook, runHooks, webhook, WebhookOptions, signCookie, unsignCookie, setSignedCookie, readSignedCookie, applyRequestSecurity } from '@vesk/runtime/src/request';
 export { isr, revalidatePath, revalidateTag, clearIsrCache, pageIsr, componentIsr, revalidateComponent, isrConfigToRevalidate } from '@vesk/runtime/src/isr';
 export { JsonLd, ArticleSchema, ProductSchema, FAQPageSchema, BreadcrumbListSchema, OrganizationSchema, LocalBusinessSchema, VideoSchema } from '@vesk/runtime/src/seo';
