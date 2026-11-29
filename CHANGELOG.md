@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.6.0 — 2026-11-29
+
+_No breaking changes._
+
+### Features
+
+- **docs:** infer typed forms and uploads
+
 ## 0.5.0 — 2026-11-28
 
 _No breaking changes._
