@@ -34,6 +34,11 @@ function hashText(value: string): string {
   return createHash('sha256').update(value).digest('hex').slice(0, 10);
 }
 
+function isBooleanLiteralSchema(schema: SchemaNode): boolean {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return false;
+  return schema.type === 'boolean' && Array.isArray(schema.enum);
+}
+
 export function sourceLocationFromNode(node: ts.Node | undefined): IntelligenceSourceLocation | null {
   if (!node) return null;
   const source = node.getSourceFile();
@@ -96,7 +101,9 @@ export class SchemaRegistry {
       const nullable = type.types.some((part) => Boolean(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
       const parts = type.types.filter((part) => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
       const built = parts.map((part) => this.build(part, options, state));
-      const merged = built.length === 1 ? built[0] : { anyOf: built };
+      const merged = built.length > 0 && built.every(isBooleanLiteralSchema)
+        ? { type: 'boolean' }
+        : built.length === 1 ? built[0] : { anyOf: built };
       if (nullable && merged && typeof merged === 'object' && !Array.isArray(merged)) return { anyOf: [merged, { type: 'null' }] };
       return merged;
     }
@@ -107,6 +114,9 @@ export class SchemaRegistry {
 
     const symbol = type.aliasSymbol ?? type.getSymbol();
     const typeText = checker.typeToString(type, options.node, ts.TypeFormatFlags.NoTruncation);
+    if (symbol?.name === 'File' || symbol?.name === 'Blob' || typeText === 'File' || typeText === 'Blob') {
+      return { type: 'string', format: 'binary' };
+    }
     if (symbol?.name === 'Date') return { type: 'string', format: 'date-time' };
     if (symbol?.name === 'Promise') {
       const args = checker.getTypeArguments(type as ts.TypeReference);
@@ -185,5 +195,5 @@ export function provenanceSchema<T>(value: T | null | undefined, certainty: Inte
 }
 
 export function generatorVersion(): string {
-  return `vesk-docs@${'2'}`;
+  return `vesk-docs@${'3'}`;
 }

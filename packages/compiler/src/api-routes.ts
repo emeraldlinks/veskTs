@@ -6,11 +6,11 @@ import type { ApiRouteNode } from '@vesk/compiler/src/types';
 import { collapseSlashes } from '@vesk/compiler/src/router';
 import { assertSameOrigin, DEFAULT_MAX_BODY_BYTES } from '@vesk/compiler/src/server-utils';
 import { parseCookies } from '@vesk/compiler/src/server-cookies';
-import { toHeadersMap } from '@vesk/runtime/src/request';
+import { formDataToRecord, toHeadersMap } from '@vesk/runtime/src/request';
 import { resolvePreviousRoute } from '@vesk/runtime/src/previous-route';
 import { fileImportUrl } from '@vesk/compiler/src/module-url';
 import { prepareApiRouteGraph } from '@vesk/compiler/src/api-module-prepare';
-import type { MiddlewareCookies, PreviousRouteInfo, VeskHeaders } from '@vesk/compiler/src/types';
+import type { FormDataRecord, MiddlewareCookies, PreviousRouteInfo, TypedFormHelpers, TypedParamHelpers, TypedQueryHelpers, VeskHeaders } from '@vesk/compiler/src/types';
 
 export { parseCookies };
 
@@ -232,10 +232,11 @@ export function buildWebRequest(
   nodeReq: BuildWebRequestInput,
   url: string,
   body?: BodyInit | null,
-  options?: { maxBodyBytes?: number }
-): Request & {
+  options?: { maxBodyBytes?: number; params?: Record<string, string> }
+): Request & TypedFormHelpers & TypedQueryHelpers & TypedParamHelpers & {
   cookies: MiddlewareCookies;
   query: Record<string, string>;
+  params: Record<string, string>;
   readonly previousRoute: string | null;
   readonly previousRouteInfo: PreviousRouteInfo;
   readonly previousRouteHeaders: VeskHeaders;
@@ -249,31 +250,74 @@ export function buildWebRequest(
 
   const webRequest = new Request(parsedUrl, { method, headers, body: body ?? null });
 
-  if (body === undefined) {
-    let _bodyBuffer: Buffer | null = null;
-    const getBody = async (): Promise<Buffer> => {
-      if (_bodyBuffer) return _bodyBuffer;
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      const max = options?.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
-      for await (const chunk of nodeReq) {
-        const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
-        total += bytes.byteLength;
-        if (total > max) throw tooLargeError(max);
-        chunks.push(bytes as Uint8Array);
-      }
-      _bodyBuffer = Buffer.concat(chunks as Buffer[]);
-      return _bodyBuffer;
-    };
-    Object.defineProperty(webRequest, 'json', {
-      value: async () => { try { return JSON.parse((await getBody()).toString()); } catch { return null; } },
+  let _bodyBuffer: Buffer | null = null;
+  let _bodyBufferPromise: Promise<Buffer> | null = null;
+  const max = options?.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+  const getBody = async (): Promise<Buffer> => {
+    if (_bodyBuffer) return _bodyBuffer;
+    if (!_bodyBufferPromise) {
+      _bodyBufferPromise = (async () => {
+        let bytes: Buffer;
+        if (body === undefined) {
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          for await (const chunk of nodeReq) {
+            const part = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+            total += part.byteLength;
+            if (total > max) throw tooLargeError(max);
+            chunks.push(part as Uint8Array);
+          }
+          bytes = Buffer.concat(chunks as Buffer[]);
+        } else if (body === null) {
+          bytes = Buffer.alloc(0);
+        } else {
+          bytes = Buffer.from(await webRequest.clone().arrayBuffer());
+        }
+        if (bytes.byteLength > max) throw tooLargeError(max);
+        return bytes;
+      })();
+    }
+    _bodyBuffer = await _bodyBufferPromise;
+    return _bodyBuffer;
+  };
+
+  let _formDataPromise: Promise<FormData> | null = null;
+  const getFormData = (): Promise<FormData> => {
+    if (!_formDataPromise) {
+      _formDataPromise = (async () => {
+        const bytes = await getBody();
+        const ct = String(headers['content-type'] || '');
+        if (ct.includes('multipart/form-data')) {
+          const temp = new Request('http://localhost', { method: 'POST', headers, body: bytes as unknown as BodyInit });
+          return temp.formData();
+        }
+        if (!ct.includes('x-www-form-urlencoded')) {
+          throw new TypeError('Could not parse content as FormData');
+        }
+        const fd = new FormData();
+        for (const [k, v] of new URLSearchParams(bytes.toString()).entries()) fd.append(k, v);
+        return fd;
+      })();
+    }
+    return _formDataPromise;
+  };
+
+  Object.defineProperties(webRequest, {
+    getBody: { value: getBody, configurable: true },
+    json: {
+      value: async () => {
+        const bytes = await getBody();
+        try {
+          return JSON.parse(bytes.toString());
+        } catch {
+          return null;
+        }
+      },
       configurable: true,
-    });
-    Object.defineProperty(webRequest, 'text', {
-      value: async () => (await getBody()).toString('utf-8'),
-      configurable: true,
-    });
-  }
+    },
+    text: { value: async () => (await getBody()).toString('utf-8'), configurable: true },
+    formData: { value: getFormData, configurable: true },
+  });
 
   const rawCookies = parseCookies(String(nodeReq.headers?.cookie || ''));
   Object.defineProperty(webRequest, 'cookies', { get: () => rawCookies, enumerable: true });
@@ -281,6 +325,27 @@ export function buildWebRequest(
   const query: Record<string, string> = {};
   for (const [k, v] of parsedUrl.searchParams.entries()) query[k] = v;
   Object.defineProperty(webRequest, 'query', { get: () => query, enumerable: true });
+
+  let routeParams = { ...(options?.params ?? {}) };
+  Object.defineProperty(webRequest, 'params', {
+    get: () => routeParams,
+    set: (value: Record<string, string>) => { routeParams = value; },
+    enumerable: true,
+    configurable: true,
+  });
+
+  const typed = webRequest as Request & TypedFormHelpers & TypedQueryHelpers & TypedParamHelpers;
+  typed.formDataAs = async <T extends object = FormDataRecord>(): Promise<T> =>
+    formDataToRecord(await typed.formData()) as T;
+  typed.paramsAs = <T extends object = Record<string, string>>(): T => routeParams as T;
+  typed.queryAs = <T extends object = Partial<Record<string, string>>>(): T => query as T;
+  typed.headersAs = <T extends object = Record<string, string | undefined>>(): T => {
+    const out: Record<string, string> = {};
+    webRequest.headers.forEach((value, key) => { out[key] = value; });
+    return out as T;
+  };
+  typed.cookiesAs = <T extends object = Record<string, string | undefined>>(): T =>
+    ({ ...rawCookies }) as unknown as T;
 
   let previousRouteInfo: PreviousRouteInfo | null = null;
   const getPreviousRouteInfo = () => {
@@ -299,9 +364,10 @@ export function buildWebRequest(
     previousRoute: { get: () => getPreviousRouteInfo().route, enumerable: true },
   });
 
-  return webRequest as Request & {
+  return webRequest as Request & TypedFormHelpers & TypedQueryHelpers & TypedParamHelpers & {
     cookies: MiddlewareCookies;
     query: Record<string, string>;
+    params: Record<string, string>;
     readonly previousRoute: string | null;
     readonly previousRouteInfo: PreviousRouteInfo;
     readonly previousRouteHeaders: VeskHeaders;

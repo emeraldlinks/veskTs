@@ -160,6 +160,113 @@ export async function POST() {
   return VeskResponse.json({ ok: true });
 }
 `);
+const loginDir = join(root, 'app', 'api', 'login');
+mkdirSync(loginDir, { recursive: true });
+writeFileSync(join(loginDir, 'route.ts'), `
+interface FormRequestLike {
+  formDataAs<T>(): Promise<T>;
+}
+
+interface LoginForm {
+  username: string;
+  password: string;
+  remember?: boolean;
+}
+
+export async function POST(req: FormRequestLike) {
+  const form = await req.formDataAs<LoginForm>();
+  return Response.json({ ok: form.username });
+}
+`);
+const uploadsDir = join(root, 'app', 'api', 'uploads');
+mkdirSync(uploadsDir, { recursive: true });
+writeFileSync(join(uploadsDir, 'route.ts'), `
+interface UploadForm {
+  title: string;
+  avatar: File;
+  tags?: string[];
+}
+
+interface TextUploadForm {
+  title: string;
+  tags?: string[];
+}
+
+declare function parseForm<T>(request: Request, options?: Record<string, unknown>): Promise<T | Response>;
+
+export async function POST(req: Request) {
+  const upload = await parseForm<UploadForm>(req, { maxFileSize: 1024 });
+  if (upload instanceof Response) return upload;
+  return Response.json({ ok: upload.title });
+}
+
+export async function PUT(req: Request) {
+  const upload = await parseForm<TextUploadForm>(req);
+  if (upload instanceof Response) return upload;
+  return Response.json({ ok: upload.title });
+}
+`);
+const searchDir = join(root, 'app', 'api', 'search');
+mkdirSync(searchDir, { recursive: true });
+writeFileSync(join(searchDir, 'route.ts'), `
+interface SearchRequest {
+  queryAs<T = any>(): T;
+  headersAs<T>(): T;
+  cookiesAs<T>(): T;
+}
+
+interface SearchQuery {
+  page?: number;
+  sort?: 'asc' | 'desc';
+}
+
+interface ResolvedSearchQuery {
+  limit?: number;
+}
+
+interface CastSearchQuery {
+  castPage?: number;
+}
+
+interface SearchHeaders {
+  'x-trace': string;
+}
+
+interface SearchCookies {
+  theme?: string;
+}
+
+export async function GET(req: SearchRequest) {
+  const query = req.queryAs<SearchQuery>();
+  const resolved: ResolvedSearchQuery = req.queryAs();
+  const casted = req.queryAs() as CastSearchQuery;
+  const headers = req.headersAs<SearchHeaders>();
+  const cookies = req.cookiesAs<SearchCookies>();
+  return Response.json({ page: query.page, limit: resolved.limit ?? casted.castPage, trace: headers['x-trace'], theme: cookies.theme });
+}
+`);
+const nestedFormDir = join(root, 'app', 'api', 'nested-form');
+mkdirSync(nestedFormDir, { recursive: true });
+writeFileSync(join(nestedFormDir, 'route.ts'), `
+interface FormRequestLike {
+  formDataAs<T>(): Promise<T>;
+}
+
+interface RecursiveForm {
+  title: string;
+  child?: RecursiveForm;
+}
+
+interface NestedForm {
+  profile: { displayName: string };
+  recursive?: RecursiveForm;
+}
+
+export async function POST(req: FormRequestLike) {
+  const form = await req.formDataAs<NestedForm>();
+  return Response.json({ ok: form.profile.displayName });
+}
+`);
 const pageDir = join(root, 'app', 'dashboard');
 mkdirSync(pageDir, { recursive: true });
 writeFileSync(join(pageDir, 'page.tsx'), `export async function GET() {
@@ -173,9 +280,9 @@ export default function Page() {
 
 const intelligence = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), disableCache: true });
 const cached = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), cacheDir: '.test-intelligence-cache' });
-assert.equal(cached.routes.length, 4);
+assert.equal(cached.routes.length, 8);
 assert.ok(existsSync(join(root, '.test-intelligence-cache', 'analysis.json')));
-assert.equal(intelligence.routes.length, 4);
+assert.equal(intelligence.routes.length, 8);
 assert.ok(intelligence.routes.every((item) => item.sourceFile.split('\\').join('/').includes('/api/')));
 assert.ok(!intelligence.routes.some((item) => item.path.includes('dashboard')));
 assert.ok(intelligence.securitySchemes.some((scheme) => scheme.id === 'bearerAuth'));
@@ -215,6 +322,7 @@ assert.ok(statusRoute, 'expected /status route');
 const statusGet = statusRoute.operations.find((operation) => operation.method === 'GET');
 assert.ok(statusGet, 'expected GET /status operation');
 assert.deepEqual(statusGet.responses.map((response) => response.status).sort((a, b) => Number(a) - Number(b)), [200, 301, 307, 308, 404]);
+assert.ok(!statusGet.requestBody, 'VeskResponse.json() must not be inferred as a request body');
 assert.deepEqual(sessionGet.tags, ['Session']);
 assert.deepEqual(statusGet.tags, ['Status']);
 assert.deepEqual(post.tags, ['Accounts / Creation']);
@@ -224,16 +332,68 @@ assert.ok(adminRoute, 'expected /admin/users route');
 assert.deepEqual(adminRoute.operations.find((operation) => operation.method === 'GET')?.tags, ['Admin / Users']);
 assert.deepEqual(adminRoute.operations.find((operation) => operation.method === 'POST')?.tags, ['Administration / Reports']);
 
+const loginRoute = intelligence.routes.find((item) => item.path === '/login');
+assert.ok(loginRoute, 'expected /login route');
+const loginPost = loginRoute.operations.find((operation) => operation.method === 'POST');
+assert.ok(loginPost, 'expected POST /login operation');
+assert.equal(loginPost.requestBody?.contentType, 'application/x-www-form-urlencoded');
+assert.deepEqual(loginPost.requestBody?.schema.properties, {
+  username: { type: 'string' },
+  password: { type: 'string' },
+  remember: { anyOf: [{ type: 'boolean' }, { type: 'null' }] },
+});
+assert.deepEqual(loginPost.requestBody?.schema.required, ['username', 'password']);
+
+const uploadsRoute = intelligence.routes.find((item) => item.path === '/uploads');
+assert.ok(uploadsRoute, 'expected /uploads route');
+const uploadsPost = uploadsRoute.operations.find((operation) => operation.method === 'POST');
+assert.ok(uploadsPost, 'expected POST /uploads operation');
+assert.equal(uploadsPost.requestBody?.contentType, 'multipart/form-data');
+assert.equal((uploadsPost.requestBody?.schema.properties as Record<string, { format?: string }> | undefined)?.avatar.format, 'binary');
+assert.ok(uploadsPost.requestBody?.encoding?.avatar);
+const uploadsPut = uploadsRoute.operations.find((operation) => operation.method === 'PUT');
+assert.ok(uploadsPut, 'expected PUT /uploads operation');
+assert.equal(uploadsPut.requestBody?.contentType, 'multipart/form-data');
+
+const searchRoute = intelligence.routes.find((item) => item.path === '/search');
+assert.ok(searchRoute, 'expected /search route');
+const searchGet = searchRoute.operations.find((operation) => operation.method === 'GET');
+assert.ok(searchGet, 'expected GET /search operation');
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'page' && parameter.location === 'query' && parameter.schema.type === 'number' && parameter.required === false));
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'sort' && parameter.location === 'query'));
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'limit' && parameter.location === 'query' && parameter.provenance.certainty === 'resolved'));
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'castPage' && parameter.location === 'query' && parameter.provenance.certainty === 'explicit'));
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'x-trace' && parameter.location === 'header' && parameter.schema.type === 'string'));
+assert.ok(searchGet.parameters.some((parameter) => parameter.name === 'theme' && parameter.location === 'cookie' && parameter.required === false));
+
+assert.ok(intelligence.diagnostics.some((diagnostic) => diagnostic.code === 'VESK-DOCS-004'), 'expected nested form diagnostic');
+assert.ok(!intelligence.diagnostics.some((diagnostic) => diagnostic.code === 'VESK-DOCS-001'), 'typed form bodies must not warn as unresolved');
+
 assert.deepEqual(get.security, [], 'root middleware cookie reads must not secure unrelated routes');
 
 assert.ok(intelligence.schemas.some((schema) => schema.name === 'CreateUser'));
 assert.ok(intelligence.schemas.some((schema) => schema.name === 'User'));
 
 const openApiJson = generateOpenApiJson(intelligence, { title: 'Fixture API', version: '2.0.0' });
+interface ParsedSchema {
+  type?: string;
+  format?: string;
+  enum?: unknown[];
+  properties?: Record<string, ParsedSchema>;
+  items?: ParsedSchema;
+}
+
 interface ParsedOperation {
   tags?: string[];
   security?: Array<Record<string, string[]>>;
   responses: Record<string, unknown>;
+  parameters?: Array<{ name: string; in: string; required?: boolean; schema: ParsedSchema }>;
+  requestBody?: {
+    content: Record<string, {
+      schema: ParsedSchema;
+      encoding?: Record<string, { contentType?: string; style?: string; explode?: boolean }>;
+    }>;
+  };
 }
 const parsed = JSON.parse(openApiJson) as {
   openapi: string;
@@ -247,8 +407,12 @@ assert.deepEqual(parsed.tags?.map((tag) => tag.name), [
   'Accounts / Lookup',
   'Admin / Users',
   'Administration / Reports',
+  'Login',
+  'Nested Form',
+  'Search',
   'Session',
   'Status',
+  'Uploads',
 ]);
 assert.deepEqual(parsed.paths['/api/users/{id}'].post.tags, ['Accounts / Creation']);
 assert.deepEqual(parsed.paths['/api/users/{id}'].get.tags, ['Accounts / Lookup']);
@@ -268,11 +432,19 @@ assert.equal(parsed.paths['/api/users/{id}'].get.security, undefined);
 assert.ok(!parsed.paths['/api/users/{id}'].get.responses['401']);
 assert.ok(!parsed.paths['/api/users/{id}'].get.responses['403']);
 assert.deepEqual(Object.keys(parsed.paths['/api/status'].get.responses).sort(), ['200', '301', '307', '308', '404']);
+assert.equal(parsed.paths['/api/login'].post.requestBody?.content['application/x-www-form-urlencoded']?.schema.properties?.username.type, 'string');
+assert.equal(parsed.paths['/api/uploads'].post.requestBody?.content['multipart/form-data']?.schema.properties?.avatar.format, 'binary');
+assert.equal(parsed.paths['/api/uploads'].post.requestBody?.content['multipart/form-data']?.encoding?.avatar.contentType, 'application/octet-stream');
+assert.ok(parsed.paths['/api/uploads'].put.requestBody?.content['multipart/form-data']?.schema.properties?.title);
+assert.ok(parsed.paths['/api/search'].get.parameters?.some((parameter) => parameter.in === 'query' && parameter.name === 'page' && parameter.schema.type === 'number'));
 
 const openApiYaml = generateOpenApiYaml(intelligence);
 assert.ok(openApiYaml.includes('"info":'));
 assert.ok(openApiYaml.includes('"openapi": "3.1.0"'));
 assert.ok(openApiYaml.includes('"Accounts / Creation"'));
+assert.ok(openApiYaml.includes('"application/x-www-form-urlencoded"'));
+assert.ok(openApiYaml.includes('"multipart/form-data"'));
+assert.ok(openApiYaml.includes('"binary"'));
 
 const docsHtml = generateDocsHtml(intelligence, {
   title: 'Fixture API',
@@ -290,6 +462,7 @@ assert.ok(docsHtml.includes('requestInterceptor'));
 assert.ok(docsHtml.includes('request.credentials = "same-origin"'));
 assert.ok(docsHtml.includes('persistAuthorization: true'));
 assert.ok(docsHtml.includes('/api/users/{id}'));
+assert.ok(docsHtml.includes('/api/uploads'));
 assert.ok(docsHtml.includes('"Accounts / Creation"'));
 assert.ok(!docsHtml.includes('/dashboard'));
 assert.ok(!docsHtml.includes('cdn.'));
@@ -315,8 +488,8 @@ assert.ok(!escapedDocsHtml.includes('<script>alert(1)</script>'));
 assert.ok(escapedDocsHtml.includes('&quot;&gt;&lt;script&gt;'));
 
 const summary = formatInspection(inspect(intelligence), false);
-assert.ok(summary.includes('Routes: 4'));
-assert.ok(summary.includes('Operations: 7'));
+assert.ok(summary.includes('Routes: 8'));
+assert.ok(summary.includes('Operations: 12'));
 assert.ok(formatInspection(inspect(intelligence, 'Creation'), false).includes('tags=Accounts / Creation'));
 const jsonInspect = formatInspection(inspect(intelligence, 'POST'), true);
 assert.ok(JSON.parse(jsonInspect).length >= 1);

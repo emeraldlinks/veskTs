@@ -471,6 +471,44 @@ function makeBody(buf) {
     expect(previous.previousRouteInfo.source).toBe('x-vesk-previous-route');
     expect(previous.previousRouteHeaders.get('x-vesk-previous-route')).toBe('/account?tab=security');
 
+    const typed = buildWebRequest(
+      {
+        method: 'POST',
+        headers: { host: 'localhost', 'content-type': 'application/x-www-form-urlencoded', cookie: 'session=abc' },
+        ...makeBody(Buffer.from('tag=one&tag=two')),
+      },
+      'http://localhost/x?page=2',
+      undefined,
+      { params: { id: '42' } }
+    );
+    expect((await typed.formDataAs<{ tag: string[] }>()).tag).toEqual(['one', 'two']);
+    expect(typed.queryAs<{ page: string }>().page).toBe('2');
+    expect(typed.headersAs<{ host: string }>().host).toBe('localhost');
+    expect(typed.cookiesAs<{ session: string }>().session).toBe('abc');
+    expect(typed.paramsAs<{ id: string }>().id).toBe('42');
+
+    const explicit = buildWebRequest(
+      {
+        method: 'POST',
+        headers: { host: 'localhost', 'content-type': 'application/x-www-form-urlencoded' },
+        ...makeBody(Buffer.from('tag=one&tag=two')),
+      },
+      'http://localhost/x',
+      Buffer.from('tag=one&tag=two')
+    );
+    expect(await explicit.text()).toBe('tag=one&tag=two');
+    expect((await explicit.formDataAs<{ tag: string[] }>()).tag).toEqual(['one', 'two']);
+
+    let explicitStatus = 0;
+    const explicitBig = buildWebRequest(
+      { method: 'POST', headers: { host: 'localhost' }, ...makeBody(Buffer.alloc(0)) },
+      'http://localhost/x',
+      Buffer.alloc(2048, 7),
+      { maxBodyBytes: 1024 }
+    );
+    try { await explicitBig.text(); } catch (e) { explicitStatus = e.status || 0; }
+    expect(explicitStatus).toBe(413);
+
     // over the cap: getBody throws a 413
     let status = 0;
     const big = buildWebRequest(
@@ -481,6 +519,36 @@ function makeBody(buf) {
     );
     try { await big.text(); } catch (e) { status = e.status || 0; }
     expect(status).toBe(413);
+
+    let jsonStatus = 0;
+    const bigJson = buildWebRequest(
+      { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json' }, ...makeBody(Buffer.alloc(2048, 7)) },
+      'http://localhost/x',
+      undefined,
+      { maxBodyBytes: 1024 }
+    );
+    try { await bigJson.json(); } catch (e) { jsonStatus = e.status || 0; }
+    expect(jsonStatus).toBe(413);
+
+    let formError = null;
+    const unsupportedForm = buildWebRequest(
+      { method: 'POST', headers: { host: 'localhost', 'content-type': 'text/plain' }, ...makeBody(Buffer.from('a=1')) },
+      'http://localhost/x',
+      undefined,
+      { maxBodyBytes: 1024 }
+    );
+    try { await unsupportedForm.formData(); } catch (e) { formError = e; }
+    expect(formError instanceof TypeError).toBe(true);
+
+    const initialParams = { id: '42' };
+    const clonedParams = buildWebRequest(
+      { method: 'GET', headers: { host: 'localhost' }, ...makeBody(Buffer.alloc(0)) },
+      'http://localhost/x',
+      null,
+      { params: initialParams }
+    );
+    initialParams.id = 'changed';
+    expect(clonedParams.paramsAs<{ id: string }>().id).toBe('42');
 
     const err = tooLargeError(1024);
     expect(err.status).toBe(413);
@@ -531,8 +599,8 @@ function makeBody(buf) {
       else process.env[envKey] = originalEnv;
     }
 
-    passed += 15;
-    console.log('  ✓ enforces maxBodyBytes with 413 (small ok, big rejected), exposes cookies.get(), resolves previousRoute, loads route modules through file URLs, prepares dev-only nested extensionless imports, and busts API modules on env reload');
+    passed += 18;
+    console.log('  ✓ enforces maxBodyBytes with 413 (small ok, big rejected by text/json), rejects unsupported formData types, clones route params, exposes cookies.get(), resolves previousRoute, loads route modules through file URLs, prepares dev-only nested extensionless imports, and busts API modules on env reload');
   } catch (e) {
     failed++;
     console.log(`  ✗ body cap — ${e.message}`);

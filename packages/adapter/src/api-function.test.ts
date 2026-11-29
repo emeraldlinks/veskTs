@@ -81,6 +81,20 @@ it('a single dynamic API param still captures one segment', async () => {
 	expectIncludes(funcCode, '"id": urlParts[1]');
 });
 
+await itAsync('generated API functions install typed request helpers before hooks and body reads', async () => {
+	const { funcCode } = await generateApiFunction(dynamic, join(root, 'api'), join(root, 'out'));
+	expectIncludes(funcCode, 'installTypedRequestHelpers as __veskInstallTypedHelpers');
+	expectIncludes(funcCode, '__veskInstallTypedHelpers(request, params, __veskMaxBodyBytes);');
+	const installIdx = funcCode.indexOf('__veskInstallTypedHelpers(request');
+	const csrfIdx = funcCode.indexOf('__veskAssertSameOrigin({');
+	const hooksIdx = funcCode.indexOf("__veskRunHooks('beforeRequest'");
+	const handlerIdx = funcCode.indexOf('await handler(request');
+	if (installIdx < 0 || csrfIdx < 0 || hooksIdx < 0 || handlerIdx < 0) throw new Error('missing generated handler markers');
+	if (!(installIdx < csrfIdx && installIdx < hooksIdx && installIdx < handlerIdx)) {
+		throw new Error('typed helpers are installed after request guards/hooks/body reads');
+	}
+});
+
 const graphRoot = mkdtempSync(join(tmpdir(), 'vesk-api-graph-'));
 const graphApiDir = join(graphRoot, 'app', 'api', 'orders');
 const graphLibDir = join(graphRoot, 'app', 'lib');

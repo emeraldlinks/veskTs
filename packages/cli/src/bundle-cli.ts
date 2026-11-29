@@ -1,6 +1,6 @@
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -43,4 +43,9 @@ export async function bundleCli(): Promise<void> {
       },
     }],
   });
+
+  const swaggerSource = resolve(__dirname, '..', '..', 'docs', 'dist', 'swagger-ui');
+  const swaggerTarget = resolve(__dirname, '../dist/swagger-ui');
+  mkdirSync(swaggerTarget, { recursive: true });
+  cpSync(swaggerSource, swaggerTarget, { recursive: true });
 }

@@ -16,6 +16,17 @@ function assert(cond: boolean, msg: string): void {
 const runtimeStub = `
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
+export function installTypedRequestHelpers(request, params = {}) {
+  Object.defineProperty(request, 'query', { get: () => Object.fromEntries(new URL(request.url).searchParams.entries()), enumerable: true, configurable: true });
+  Object.defineProperty(request, 'params', { value: params, enumerable: true, configurable: true });
+  request.formDataAs = () => request.formData();
+  request.queryAs = () => request.query;
+  request.headersAs = () => Object.fromEntries(request.headers.entries());
+  request.cookiesAs = () => parseCookies(request.headers.get('cookie') || '');
+  request.paramsAs = () => request.params;
+  return request;
+}
+
 export function parseCookies(header) {
   const out = {};
   for (const part of String(header || '').split(';')) {

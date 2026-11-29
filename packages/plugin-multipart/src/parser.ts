@@ -549,8 +549,8 @@ export async function parseMultipartRequest(
  * `Object.fromEntries`-style flattening WITHOUT destroying `File` values.
  * Repeated field names collect into an array.
  */
-export function toRecord(parsed: ParsedMultipart): Record<string, string | File | Array<string | File>> {
-	const out: Record<string, string | File | Array<string | File>> = {};
+export function toRecord<T extends object = Record<string, string | File | Array<string | File>>>(parsed: ParsedMultipart): T {
+	const out = Object.create(null) as Record<string, string | File | Array<string | File>>;
 	for (const part of parsed.parts) {
 		const existing = out[part.name];
 		if (existing === undefined) {
@@ -561,7 +561,7 @@ export function toRecord(parsed: ParsedMultipart): Record<string, string | File 
 			out[part.name] = [existing as string | File, part.value];
 		}
 	}
-	return out;
+	return out as T;
 }
 
 export { ZERO as _ZERO };

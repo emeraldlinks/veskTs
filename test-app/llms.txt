@@ -1,11 +1,11 @@
 # llms.txt — test-app/
 
-> Verified against `test-app/` directory listing and config at commit d05a1d6.
+> Verified against the current `test-app/` directory listing and config.
 
 ## Package identity
 
 - Not a publishable package — `name: test-app`, `private: true`.
-- Dependencies pinned to local tarballs: `@vesk/adapter`, `@vesk/compiler`, `@vesk/plugin-pwa`, `@vesk/plugin-tailwind`, `@vesk/runtime`, `@vesk/types`, `vesk` (CLI) — all `0.2.16-ci.*` (`file:./tarballs/*.tgz`).
+- Dependencies pinned to locally packed CI tarballs: `@vesk/adapter`, `@vesk/compiler`, `@vesk/plugin-pwa`, `@vesk/plugin-tailwind`, `@vesk/runtime`, `@vesk/types`, `vesk` (CLI) — exact timestamped versions in `package.json` (`file:./tarballs/*.tgz`).
 - Dev deps: `tailwindcss ^4.0.0`, `typescript ^5.8.0`, `@types/node ^26.1.2`.
 
 ## Route inventory (from `app/` directory scan)
@@ -23,6 +23,7 @@
 | `/map` | `app/map/page.vsk` | page |
 | `/md` | `app/md/page.vsk` | page |
 | `/md-html` | `app/md-html/page.vsk` | page (raw-HTML allowlist demo) |
+| `/docs-forms` | `app/docs-forms/page.vsk` | page (typed form + file Swagger demo) |
 | `/store` | `app/store/page.vsk` | page |
 | `/store/:item` | `app/store/[item]/page.vsk` | page (dynamic) |
 | `/store-api` | `app/store-api/page.vsk` | page (client-runtime store tree-shake + array-seed regression bed) |
@@ -44,6 +45,8 @@
 | `/api/protected` | `app/api/protected/route.ts` | api |
 | `/api/echo/:msg` | `app/api/echo/[msg]/route.ts` | api (dynamic) |
 | `/api/posts` | `app/api/posts/route.ts` | api |
+| `/api/docs-form` | `app/api/docs-form/route.ts` | api (`formDataAs<T>()` flat fields → urlencoded OpenAPI body) |
+| `/api/docs-upload` | `app/api/docs-upload/route.ts` | api (`formDataAs<T>()` with `File` → multipart OpenAPI body) |
 | `/api/events` | `app/api/events/route.ts` | api (reads server events context) |
 | `/api/previous-route` | `app/api/previous-route/route.ts` | api (reads previousRoute request API) |
 | `/api/fail` | `app/api/fail/route.ts` | api (401 failure demo) |
@@ -91,6 +94,8 @@ export default defineConfig({
   ssg: {},
 });
 ```
+
+Docs artifacts: `/openapi.json` is served from the generated spec, `/docs` is the dev-only Swagger UI, and `dist/intelligence/project.json` contains the typed-source provenance. `/api/docs-form` demonstrates `application/x-www-form-urlencoded` bodies from flat `formDataAs<T>()` fields; `/api/docs-upload` demonstrates `multipart/form-data` bodies with a binary `File` field.
 
 ## Cross-module coupling
 

@@ -994,7 +994,32 @@ export interface CookieStore {
   [name: string]: unknown;
 }
 
-export interface ServerRequest extends Request {
+export type FormDataRecord = Record<string, string | File | Array<string | File>>;
+
+export interface TypedFormHelpers {
+  /** Typed view of parsed urlencoded/multipart fields. Native `formData()` is unchanged. */
+  formDataAs<T extends object = FormDataRecord>(): Promise<T>;
+}
+
+export interface TypedQueryHelpers {
+  queryAs<T extends object = Partial<Record<string, string>>>(): T;
+  headersAs<T extends object = Record<string, string | undefined>>(): T;
+  cookiesAs<T extends object = Record<string, string | undefined>>(): T;
+}
+
+export interface TypedParamHelpers {
+  paramsAs<T extends object = Record<string, string>>(): T;
+}
+
+export interface TypedRequestHelpers extends TypedFormHelpers, TypedQueryHelpers, TypedParamHelpers {}
+
+export interface RequestWithTypedHelpers extends Request, TypedRequestHelpers {
+  query: Record<string, string>;
+  params: Record<string, string>;
+  cookies: CookieStore;
+}
+
+export interface ServerRequest extends Request, TypedRequestHelpers {
   cookies: CookieStore | Record<string, string>;
   params: Record<string, string>;
   locals: Record<string, unknown>;

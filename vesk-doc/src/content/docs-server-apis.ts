@@ -20,7 +20,7 @@ export const pages: DocPage[] = [
     slug: "server-apis",
     title: "Server APIs",
     description:
-      "Request context (useParams/useRequest/useBody), cookies(), headers(), locals(), VeskRequest / VeskResponse / ServerResponse, CORS, webhooks, hooks, validation, signed cookies and server events.",
+      "Request context (useParams/useRequest/useBody), typed request helpers, cookies(), headers(), locals(), VeskRequest / VeskResponse / ServerResponse, CORS, webhooks, hooks, validation, signed cookies and server events.",
     group: "Runtime",
     blocks: [
       {
@@ -413,6 +413,55 @@ export async function GET(req: VeskRequest) {
     absolute: req.resolveUrl('/api/self'),
   });
 }`,
+      },
+      { kind: "h2", text: "Typed request helpers" },
+      {
+        kind: "p",
+        text: "`ServerRequest` and `VeskRequest` expose typed views over the same request data. Generated API route wrappers also install them on bare platform `Request`s before guards, hooks and body reads, so route handlers should annotate the parameter as `VeskRequest`. These methods are compile-time casts: they do not validate the parsed value.",
+      },
+      {
+        kind: "table",
+        head: ["Method", "Default type", "Runtime source"],
+        rows: [
+          ["`formDataAs<T>()`", "`FormDataRecord`", "Parsed urlencoded or multipart fields; repeated names collect into arrays."],
+          ["`queryAs<T>()`", "`Partial<Record<string, string>>`", "Flattened search params."],
+          ["`headersAs<T>()`", "`Record<string, string \\| undefined>`", "Request headers as a plain object."],
+          ["`cookiesAs<T>()`", "`Record<string, string \\| undefined>`", "Parsed cookie jar."],
+          ["`paramsAs<T>()`", "`Record<string, string>`", "Matched route params."],
+        ],
+      },
+      {
+        kind: "code",
+        filename: "app/api/profile/route.ts",
+        code: `import { VeskRequest } from '@vesk/runtime/server';
+
+interface ProfileQuery {
+  includePosts?: string;
+}
+
+export async function GET(request: VeskRequest) {
+  const query = request.queryAs<ProfileQuery>();
+  return Response.json({ includePosts: query.includePosts === 'true' });
+}`,
+      },
+      {
+        kind: "p",
+        text: "For custom hosts that invoke route functions without Vesk's generated wrapper, install the surface yourself: `installTypedRequestHelpers<T extends Request>(request, params?, maxBodyBytes?) => T & RequestWithTypedHelpers`. The helper is idempotent via a private symbol and leaves existing `VeskRequest` or adapter request helpers untouched.",
+      },
+      {
+        kind: "code",
+        filename: "custom-host/request.ts",
+        code: `import { installTypedRequestHelpers } from '@vesk/runtime/server';
+
+const typed = installTypedRequestHelpers(platformRequest, { id: '42' });
+const id = typed.params.id;
+const query = typed.queryAs<{ page?: string }>();
+const form = await typed.formDataAs<{ title: string }>();`,
+      },
+      {
+        kind: "note",
+        tone: "info",
+        text: "Installing clones the body once: the original `request.body` stream remains readable by streaming parsers, while `json()`, `text()`, `formData()` and `formDataAs()` use cached clone bytes. Unsupported `formData()` content types throw `TypeError`; buffered over-limit bodies reject with `PayloadTooLargeError` (`status = 413`). The default cap is `DEFAULT_MAX_BODY_BYTES` (1 MiB).",
       },
       { kind: "h2", text: "Security helpers" },
       {

@@ -180,10 +180,43 @@ export async function GET() {
         kind: "list",
         items: [
           "`await req.json<T>()` produces the JSON request body schema. If the type cannot be resolved, the IR records a diagnostic telling you to add the type argument.",
+          "`await req.formDataAs<T>()` produces form request bodies. Forms without files become `application/x-www-form-urlencoded`; forms with `File`/`Blob` fields become `multipart/form-data` with binary parts and `encoding` metadata. `parseForm<T>()` and `toRecord<T>()` from `@vesk/plugin-multipart` are always multipart.",
+          "`req.queryAs<T>()`, `req.headersAs<T>()`, `req.cookiesAs<T>()`, and `req.paramsAs<T>()` produce typed parameter schemas. Optional properties become non-required parameters; raw query/header/cookie access is still analyzed.",
+          "Typed-source certainty is preserved in project IR provenance: explicit type arguments and `as` casts on typed calls are `explicit`, annotated variable assignments such as `const query: SearchQuery = req.queryAs()` are `resolved`, raw reads are `inferred`, and unresolvable body schemas are `unknown`. Typed parameter calls with no resolvable type are skipped.",
+          "Form fields must be flat primitives, enums, arrays of those, or binary files. Nested form objects emit a `VESK-DOCS-004` warning because native form encoding cannot represent them as ordinary fields.",
           "`VeskResponse.json<T>(value)` produces typed response schemas. Local interfaces, aliases, and inferred object shapes become reusable `components.schemas` entries.",
-          "`[id]` folders become path parameters; `[...path]` folders become catch-all parameters. `req.query.foo`, `req.headers.get(...)`, and cookie access are analyzed as request parameters.",
+          "`[id]` folders become path parameters; `[...path]` folders become catch-all parameters. `req.paramsAs<T>()` can refine a generated path parameter.",
           "Statuses are inferred from explicit `VeskResponse` status arguments, `.setStatus()`, `.status()`, JSDoc `@status`, `notFound()` → 404, `permanentRedirect()` → 308, `Response.redirect` → 302, and `VeskResponse.redirect` → 307. Ordinary successful returns default to 200.",
         ],
+      },
+      {
+        kind: "code",
+        filename: "app/api/uploads/route.ts",
+        code: `import { parseForm } from '@vesk/plugin-multipart'
+import { VeskRequest, VeskResponse } from '@vesk/runtime/server'
+
+interface UploadForm {
+  title: string
+  avatar: File
+  tags?: string[]
+}
+
+interface SearchQuery {
+  page?: number
+  sort?: 'asc' | 'desc'
+}
+
+export async function POST(req: VeskRequest) {
+  const upload = await parseForm<UploadForm>(req, { maxFileSize: 1024 })
+  if (upload instanceof Response) return upload
+  return VeskResponse.json({ ok: upload.title })
+}
+
+export async function GET(req: VeskRequest) {
+  const explicit = req.queryAs<SearchQuery>()
+  const resolved: SearchQuery = req.queryAs()
+  return VeskResponse.json({ page: explicit.page ?? 1, sort: resolved.sort })
+}`,
       },
       {
         kind: "code",

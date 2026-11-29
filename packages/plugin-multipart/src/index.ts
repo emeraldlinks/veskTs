@@ -43,7 +43,7 @@
  * @module plugin-multipart
  */
 
-import type { VeskPlugin } from '@vesk/types';
+import type { FormDataRecord, VeskPlugin } from '@vesk/types';
 import {
 	parseMultipart,
 	parseMultipartRequest,
@@ -66,6 +66,7 @@ export {
 	MultipartError,
 };
 export type { MultipartPart, MultipartOptions, ParsedMultipart };
+export type { FormDataRecord };
 
 const MiB = 1024 * 1024;
 
@@ -110,6 +111,15 @@ export async function parseUploadOrError(
 		}
 		throw e;
 	}
+}
+
+export async function parseForm<T extends object = FormDataRecord>(
+	request: Request,
+	options: MultipartOptions = {},
+): Promise<T | Response> {
+	const result = await parseUploadOrError(request, options);
+	if (result instanceof Response) return result;
+	return toRecord(result) as T;
 }
 
 export function multipart(options: MultipartPluginOptions = {}): VeskPlugin {

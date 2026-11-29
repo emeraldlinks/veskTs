@@ -82,6 +82,13 @@ it('exports withSsrStore for the generated request handlers', () => {
   );
 });
 
+it('exports installTypedRequestHelpers for generated API functions', () => {
+  assert(
+    /export\s*\{[^}]*\binstallTypedRequestHelpers\b/.test(bundle),
+    'the bundle no longer exports installTypedRequestHelpers, so API functions cannot install typed helpers',
+  );
+});
+
 it('keeps the CSP payload store out of the per-request slot namespace', () => {
   assert(
     bundle.includes('__vsk_ssr_payload_store'),

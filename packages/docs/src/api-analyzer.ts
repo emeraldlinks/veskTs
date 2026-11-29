@@ -5,6 +5,7 @@ import type {
   IntelligenceDiagnostic,
   OperationRecord,
   ParameterRecord,
+  RequestBodyEncoding,
   RequestBodyRecord,
   ResponseHeaderRecord,
   ResponseRecord,
@@ -18,6 +19,15 @@ import { dedupeSecurityRequirements, detectSecurity } from '@vesk/docs/src/auth'
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 type HttpMethod = (typeof HTTP_METHODS)[number];
 const TAG_SEPARATOR = ' / ';
+const REQUEST_BODY_METHODS = new Set(['json', 'formData', 'formDataAs', 'text', 'parseForm', 'toRecord']);
+const FORM_BODY_METHODS = new Set(['formData', 'formDataAs', 'parseForm', 'toRecord']);
+const MULTIPART_BODY_METHODS = new Set(['parseForm', 'toRecord']);
+const TYPED_PARAM_METHODS = new Map<string, ParameterRecord['location']>([
+  ['queryAs', 'query'],
+  ['headersAs', 'header'],
+  ['cookiesAs', 'cookie'],
+  ['paramsAs', 'path'],
+]);
 
 interface HandlerInfo {
   method: HttpMethod;
@@ -72,6 +82,211 @@ function unwrap(node: ts.Expression): ts.Expression {
 function isResponseReceiver(node: ts.Expression): boolean {
   const text = expressionText(node);
   return text === 'VeskResponse' || text === 'Response' || text.endsWith('Response') || text === 'res' || text === 'response';
+}
+
+function callCallee(call: ts.CallExpression): ts.Expression {
+  return unwrap(call.expression);
+}
+
+function callMethodName(call: ts.CallExpression): string {
+  const callee = callCallee(call);
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  if (ts.isIdentifier(callee)) return callee.text;
+  return '';
+}
+
+function callReceiver(call: ts.CallExpression): ts.Expression | null {
+  const callee = callCallee(call);
+  return ts.isPropertyAccessExpression(callee) ? callee.expression : null;
+}
+
+function isRequestBodyCall(call: ts.CallExpression): boolean {
+  const method = callMethodName(call);
+  if (!REQUEST_BODY_METHODS.has(method)) return false;
+  if (method === 'parseForm' || method === 'toRecord') return callReceiver(call) === null;
+  const receiver = callReceiver(call);
+  return receiver !== null && !isResponseReceiver(receiver);
+}
+
+function isTypedParamCall(call: ts.CallExpression): boolean {
+  if (!TYPED_PARAM_METHODS.has(callMethodName(call))) return false;
+  const receiver = callReceiver(call);
+  return receiver !== null && !isResponseReceiver(receiver);
+}
+
+function callTypeInfo(call: ts.CallExpression): { typeNode?: ts.TypeNode; certainty?: IntelligenceCertainty } {
+  if (call.typeArguments && call.typeArguments.length > 0) {
+    return { typeNode: call.typeArguments[0], certainty: 'explicit' };
+  }
+  let current: ts.Node = call;
+  while (
+    current.parent &&
+    (ts.isAwaitExpression(current.parent) || ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent))
+  ) {
+    current = current.parent;
+  }
+  if (ts.isAsExpression(current) && current.type) {
+    return { typeNode: current.type, certainty: 'explicit' };
+  }
+  if (ts.isVariableDeclaration(current.parent) && current.parent.type) {
+    return { typeNode: current.parent.type, certainty: 'resolved' };
+  }
+  return {};
+}
+
+function schemaObject(schema: SchemaNode | null | undefined): Record<string, unknown> | null {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return null;
+  return schema as Record<string, unknown>;
+}
+
+const SCHEMA_REF_PREFIX = '#/components/schemas/';
+
+function resolveSchemaPath(
+  schema: SchemaNode | null | undefined,
+  context: OperationContext,
+  seen: Set<string>
+): { schema: SchemaNode; seen: Set<string> } {
+  const object = schemaObject(schema);
+  if (!object) return { schema: {}, seen };
+  const ref = object.$ref;
+  if (typeof ref === 'string' && ref.startsWith(SCHEMA_REF_PREFIX)) {
+    const id = ref.slice(SCHEMA_REF_PREFIX.length);
+    if (seen.has(id)) return { schema: {}, seen };
+    const record = context.registry.records.get(id);
+    if (!record) return { schema: schema as SchemaNode, seen };
+    const next = new Set(seen);
+    next.add(id);
+    return resolveSchemaPath(record.schema, context, next);
+  }
+  return { schema: schema as SchemaNode, seen };
+}
+
+function resolvedSchema(schema: SchemaNode | null | undefined, context: OperationContext): SchemaNode {
+  return resolveSchemaPath(schema, context, new Set()).schema;
+}
+
+function objectProperties(
+  schema: SchemaNode | null | undefined,
+  context: OperationContext,
+  seen = new Set<string>()
+): Record<string, SchemaNode> | null {
+  const resolvedPath = resolveSchemaPath(schema, context, seen);
+  const resolved = schemaObject(resolvedPath.schema);
+  if (!resolved) return null;
+  const properties: Record<string, SchemaNode> = {};
+  const direct = schemaObject(resolved.properties as SchemaNode | undefined);
+  if (direct) {
+    for (const [name, value] of Object.entries(direct)) properties[name] = (value ?? {}) as SchemaNode;
+  }
+  if (Array.isArray(resolved.allOf)) {
+    for (const part of resolved.allOf) {
+      const nested = objectProperties(part as SchemaNode, context, new Set(resolvedPath.seen));
+      if (nested) Object.assign(properties, nested);
+    }
+  }
+  return Object.keys(properties).length > 0 ? properties : null;
+}
+
+function isBinarySchema(
+  schema: SchemaNode | null | undefined,
+  context: OperationContext,
+  seen = new Set<string>()
+): boolean {
+  const resolvedPath = resolveSchemaPath(schema, context, seen);
+  const resolved = schemaObject(resolvedPath.schema);
+  if (!resolved) return false;
+  if (resolved.format === 'binary') return true;
+  for (const key of ['anyOf', 'allOf']) {
+    const parts = resolved[key];
+    if (Array.isArray(parts) && parts.some((part) => isBinarySchema(part as SchemaNode, context, new Set(resolvedPath.seen)))) return true;
+  }
+  if (resolved.type === 'array') return isBinarySchema((resolved.items ?? {}) as SchemaNode, context, new Set(resolvedPath.seen));
+  const properties = schemaObject(resolved.properties as SchemaNode | undefined);
+  if (properties) {
+    return Object.values(properties).some((value) => isBinarySchema(value as SchemaNode, context, new Set(resolvedPath.seen)));
+  }
+  return false;
+}
+
+function isFlatFormSchema(
+  schema: SchemaNode | null | undefined,
+  context: OperationContext,
+  seen = new Set<string>()
+): boolean {
+  const resolvedPath = resolveSchemaPath(schema, context, seen);
+  const resolved = schemaObject(resolvedPath.schema);
+  if (!resolved) return false;
+  if (resolved.format === 'binary') return true;
+  if (Array.isArray(resolved.enum)) return true;
+  const type = resolved.type;
+  if (type === 'string' || type === 'number' || type === 'integer' || type === 'boolean' || type === 'null') return true;
+  if (Array.isArray(resolved.anyOf)) {
+    return resolved.anyOf.every((part) => {
+      const object = schemaObject(part);
+      if (object?.type === 'null') return true;
+      return isFlatFormSchema(part as SchemaNode, context, new Set(resolvedPath.seen));
+    });
+  }
+  if (Array.isArray(resolved.allOf)) {
+    return resolved.allOf.every((part) => isFlatFormSchema(part as SchemaNode, context, new Set(resolvedPath.seen)));
+  }
+  if (type === 'array') return isFlatFormSchema((resolved.items ?? {}) as SchemaNode, context, new Set(resolvedPath.seen));
+  return false;
+}
+
+function parameterSchema(schema: SchemaNode): SchemaNode {
+  const object = schemaObject(schema);
+  const parts = object?.anyOf;
+  if (Array.isArray(parts)) {
+    const nonNull = parts.filter((part) => schemaObject(part as SchemaNode)?.type !== 'null');
+    if (nonNull.length === 1) return parameterSchema(nonNull[0] as SchemaNode);
+  }
+  return schema;
+}
+
+function validateFormSchema(schema: SchemaNode | null, context: OperationContext, source: IntelligenceSourceLocation): void {
+  const properties = objectProperties(schema, context);
+  if (!properties) {
+    context.diagnostics.push({
+      code: 'VESK-DOCS-004',
+      message: 'Form body schema must be an object with flat fields.',
+      severity: 'warning',
+      source,
+    });
+    return;
+  }
+  for (const [name, property] of Object.entries(properties)) {
+    if (isFlatFormSchema(property, context)) continue;
+    context.diagnostics.push({
+      code: 'VESK-DOCS-004',
+      message: `Form field "${name}" must be a flat primitive, enum, array, or binary file.`,
+      severity: 'warning',
+      source,
+    });
+  }
+}
+
+function formEncoding(schema: SchemaNode | null, context: OperationContext): Record<string, RequestBodyEncoding> | undefined {
+  const properties = objectProperties(schema, context);
+  if (!properties) return undefined;
+  const encoding: Record<string, RequestBodyEncoding> = {};
+  for (const [name, property] of Object.entries(properties)) {
+    if (isBinarySchema(property, context, new Set())) {
+      encoding[name] = { contentType: 'application/octet-stream' };
+      continue;
+    }
+    const resolved = schemaObject(resolvedSchema(property, context));
+    const arrayPart = (part: unknown): boolean => schemaObject(part as SchemaNode)?.type === 'array';
+    if (resolved?.type === 'array' || (Array.isArray(resolved?.anyOf) && resolved.anyOf.some(arrayPart))) {
+      encoding[name] = { style: 'form', explode: true };
+    }
+  }
+  return Object.keys(encoding).length > 0 ? encoding : undefined;
+}
+
+function inlineFormSchema(schema: SchemaNode | null, context: OperationContext): SchemaNode | null {
+  const resolved = resolvedSchema(schema, context);
+  return schemaObject(resolved) ? { ...resolved } : schema;
 }
 
 function jsdocComment(comment: string | ts.NodeArray<ts.JSDocComment> | undefined): string {
@@ -252,10 +467,16 @@ function inferParameterRequired(type: ts.Type): boolean {
   return !type.types.some((part) => Boolean(part.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)));
 }
 
-function pathParameters(context: OperationContext): ParameterRecord[] {
+function pathParameters(context: OperationContext, typed: ParameterRecord[] = []): ParameterRecord[] {
   const names = pathParameterNames(context.route.fullPath);
+  const typedByName = new Map(typed.filter((param) => param.location === 'path').map((param) => [param.name, param]));
   const params: ParameterRecord[] = [];
   for (const name of names) {
+    const typedParam = typedByName.get(name);
+    if (typedParam) {
+      params.push({ ...typedParam, required: true });
+      continue;
+    }
     let numeric = false;
     forEachDescendant(context.handler.node, (node) => {
       if (!ts.isCallExpression(node)) return;
@@ -282,30 +503,10 @@ function requestBodies(context: OperationContext): RequestBodyRecord[] {
   const bodies: RequestBodyRecord[] = [];
   forEachDescendant(context.handler.node, (node) => {
     if (!ts.isCallExpression(node)) return;
-    const callee = node.expression;
-    if (!ts.isPropertyAccessExpression(callee)) return;
-    const methodName = callee.name.text;
-    if (methodName !== 'json' && methodName !== 'formData' && methodName !== 'text') return;
-    if (isResponseReceiver(callee.expression)) return;
+    if (!isRequestBodyCall(node)) return;
+    const methodName = callMethodName(node);
     const source = sourceFor(node, context);
-    let certainty: IntelligenceCertainty = 'unknown';
-    let typeNode: ts.TypeNode | undefined;
-    if (node.typeArguments && node.typeArguments.length > 0) {
-      typeNode = node.typeArguments[0];
-      certainty = 'explicit';
-    } else {
-      let current: ts.Node = node;
-      while (current.parent && (ts.isAwaitExpression(current.parent) || ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent))) {
-        current = current.parent;
-      }
-      if (ts.isAsExpression(current.parent) && current.parent.type) {
-        typeNode = current.parent.type;
-        certainty = 'explicit';
-      } else if (ts.isVariableDeclaration(current.parent) && current.parent.type) {
-        typeNode = current.parent.type;
-        certainty = 'resolved';
-      }
-    }
+    const { typeNode, certainty = 'unknown' } = callTypeInfo(node);
     let schema: SchemaNode = {};
     let ref: string | null = null;
     if (typeNode) {
@@ -316,25 +517,71 @@ function requestBodies(context: OperationContext): RequestBodyRecord[] {
     } else {
       context.diagnostics.push({
         code: 'VESK-DOCS-001',
-        message: 'Request body type could not be resolved; add a type argument to req.json<T>().',
+        message: 'Request body type could not be resolved; add a type argument to a typed body read.',
         severity: 'warning',
         source,
       });
     }
+    let contentType = methodName === 'json' ? 'application/json' : 'text/plain';
+    let inline = false;
+    let encoding: Record<string, RequestBodyEncoding> | undefined;
+    if (FORM_BODY_METHODS.has(methodName)) {
+      validateFormSchema(schema, context, source);
+      schema = inlineFormSchema(schema, context) ?? {};
+      contentType = MULTIPART_BODY_METHODS.has(methodName) || isBinarySchema(schema, context)
+        ? 'multipart/form-data'
+        : 'application/x-www-form-urlencoded';
+      encoding = contentType === 'multipart/form-data' ? formEncoding(schema, context) : undefined;
+      inline = true;
+    }
     bodies.push({
-      contentType: methodName === 'json' ? 'application/json' : methodName === 'formData' ? 'multipart/form-data' : 'text/plain',
+      contentType,
       required: true,
       schema,
       schemaRef: ref,
+      ...(inline ? { inline } : {}),
+      ...(encoding ? { encoding } : {}),
       provenance: provenanceSchema(schema, certainty, source, certainty === 'unknown' ? 'No typed body source found' : undefined),
     });
   });
   return bodies;
 }
 
-function queryAndHeaderParameters(context: OperationContext): ParameterRecord[] {
+function typedParameters(context: OperationContext): ParameterRecord[] {
   const params: ParameterRecord[] = [];
   const seen = new Set<string>();
+  forEachDescendant(context.handler.node, (node) => {
+    if (!ts.isCallExpression(node)) return;
+    if (!isTypedParamCall(node)) return;
+    const location = TYPED_PARAM_METHODS.get(callMethodName(node));
+    if (!location) return;
+    const { typeNode, certainty = 'unknown' } = callTypeInfo(node);
+    if (!typeNode) return;
+    const type = context.checker.getTypeFromTypeNode(typeNode);
+    const source = sourceFor(node, context);
+    for (const property of context.checker.getPropertiesOfType(type)) {
+      const key = `${location}:${property.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const declaration = property.valueDeclaration ?? property.declarations?.[0] ?? typeNode;
+      const propertyType = context.checker.getTypeOfSymbolAtLocation(property, declaration);
+      const resolved = resolveSchema(propertyType, property.name, declaration, context, certainty, `${location}_${property.name}`);
+      params.push({
+        name: property.name,
+        location,
+        required: location === 'path' ? true : !Boolean(property.flags & ts.SymbolFlags.Optional) && inferParameterRequired(propertyType),
+        description: null,
+        schema: parameterSchema(resolved.schema),
+        provenance: provenanceSchema(resolved.schema, certainty, source, `Referenced from ${callMethodName(node)}()`),
+      });
+    }
+  });
+  return params;
+}
+
+function queryAndHeaderParameters(context: OperationContext, existing: ParameterRecord[] = []): ParameterRecord[] {
+  const params: ParameterRecord[] = [];
+  const seen = new Set(existing.map((param) => `${param.location}:${param.name}`));
   forEachDescendant(context.handler.node, (node) => {
     const source = sourceFor(node, context);
     let location: 'query' | 'header' | 'cookie' | null = null;
@@ -366,8 +613,10 @@ function queryAndHeaderParameters(context: OperationContext): ParameterRecord[] 
     const key = `${location}:${name}`;
     if (seen.has(key)) return;
     seen.add(key);
-    const type = context.checker.getTypeAtLocation(node);
-    const resolved = resolveSchema(type, name, node, context, 'inferred', `${location}_${name}`);
+    const getCall = (location === 'header' || location === 'cookie') && ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : null;
+    const typeNode = getCall ?? node;
+    const type = context.checker.getTypeAtLocation(typeNode);
+    const resolved = resolveSchema(type, name, typeNode, context, 'inferred', `${location}_${name}`);
     params.push({
       name,
       location,
@@ -634,7 +883,9 @@ function pickRequestBody(context: OperationContext, bodies: RequestBodyRecord[])
 function analyzeHandler(context: OperationContext): OperationRecord {
   const info = jsdocInfo(context.handler.node);
   const source = sourceFor(context.handler.node, context);
-  const params = [...pathParameters(context), ...queryAndHeaderParameters(context)];
+  const typed = typedParameters(context);
+  const path = pathParameters(context, typed);
+  const params = [...path, ...typed.filter((param) => param.location !== 'path'), ...queryAndHeaderParameters(context, [...path, ...typed])];
   const operationId = sanitizeId(`${context.route.fullPath}_${context.handler.method}`);
   const security = securityRequirements(context);
   return {

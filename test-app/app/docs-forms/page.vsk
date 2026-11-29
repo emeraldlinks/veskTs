@@ -1,0 +1,42 @@
+export default component DocsFormsPage {
+	<Head>
+		<title>Docs Forms</title>
+	</Head>
+
+	<h1 class="text-3xl font-bold mb-4">Docs Forms</h1>
+	<p class="mb-4">
+		These forms exercise the typed body schemas that <code>@vesk/docs</code> exposes in Swagger.
+		The raw specification is available at <a class="text-blue-600 underline" href="/openapi.json">/openapi.json</a>.
+	</p>
+
+	<section class="border rounded p-4 mb-6">
+		<h2 class="text-xl font-semibold mb-3">URL-encoded form</h2>
+		<p class="mb-3">No file fields means <code>application/x-www-form-urlencoded</code> in OpenAPI.</p>
+		<form method="post" action="/api/docs-form" class="flex flex-col gap-2">
+			<label for="docs-contact-name">Name</label>
+			<input id="docs-contact-name" name="name" required class="border rounded px-2 py-1">
+			<label for="docs-contact-email">Email</label>
+			<input id="docs-contact-email" name="email" type="email" required class="border rounded px-2 py-1">
+			<label for="docs-contact-message">Message</label>
+			<textarea id="docs-contact-message" name="message" class="border rounded px-2 py-1"></textarea>
+			<label><input type="checkbox" name="subscribe" value="on"> Subscribe</label>
+			<button type="submit" class="bg-blue-600 text-white rounded px-3 py-2 w-fit">Submit form</button>
+		</form>
+	</section>
+
+	<section class="border rounded p-4">
+		<h2 class="text-xl font-semibold mb-3">Multipart file upload</h2>
+		<p class="mb-3">A <code>File</code> field switches the same <code>formDataAs&lt;T&gt;()</code> call to <code>multipart/form-data</code> with binary encoding.</p>
+		<form method="post" enctype="multipart/form-data" action="/api/docs-upload" class="flex flex-col gap-2">
+			<label for="docs-upload-title">Title</label>
+			<input id="docs-upload-title" name="title" required class="border rounded px-2 py-1">
+			<label for="docs-upload-avatar">Avatar</label>
+			<input id="docs-upload-avatar" name="avatar" type="file" accept="image/*" required class="border rounded px-2 py-1">
+			<label for="docs-upload-tag-1">First tag</label>
+			<input id="docs-upload-tag-1" name="tags" class="border rounded px-2 py-1">
+			<label for="docs-upload-tag-2">Second tag</label>
+			<input id="docs-upload-tag-2" name="tags" class="border rounded px-2 py-1">
+			<button type="submit" class="bg-blue-600 text-white rounded px-3 py-2 w-fit">Upload file</button>
+		</form>
+	</section>
+}

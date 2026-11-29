@@ -81,10 +81,7 @@ export async function generateApiFunction(
     "  const urlParts = url.pathname.replace(/^\\/api\\/?/, '/').split('/').filter(Boolean);",
     "  const method = request.method || 'GET';",
     `${paramsCode}`,
-    "  Object.defineProperty(request, 'query', {",
-    '    get: () => Object.fromEntries(url.searchParams.entries()),',
-    '    enumerable: true,',
-    '  });',
+    '  __veskInstallTypedHelpers(request, params, __veskMaxBodyBytes);',
     "  const __rootLocals = (globalThis.__vesk_request && globalThis.__vesk_request.locals) || {};",
   ];
 
@@ -272,7 +269,7 @@ export async function generateApiFunction(
     routeSrc.trim(),
     '',
     '// ── Request handler wrapper ──',
-    "import { parseCookies as __veskParseCookies, assertSameOrigin as __veskAssertSameOrigin, runHooks as __veskRunHooks, toHeadersMap as __veskToHeadersMap, DEFAULT_MAX_BODY_BYTES as __veskMaxBodyBytes } from '../runtime.js';",
+    "import { parseCookies as __veskParseCookies, assertSameOrigin as __veskAssertSameOrigin, runHooks as __veskRunHooks, toHeadersMap as __veskToHeadersMap, DEFAULT_MAX_BODY_BYTES as __veskMaxBodyBytes, installTypedRequestHelpers as __veskInstallTypedHelpers } from '../runtime.js';",
     "import { VeskResponse as __veskVeskResponse } from '../runtime.js';",
     'globalThis.VeskResponse = __veskVeskResponse;',
     '',

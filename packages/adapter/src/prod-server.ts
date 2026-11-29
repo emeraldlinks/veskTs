@@ -578,7 +578,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
               continue;
             }
             try {
-              const webRequest = makeWebRequest(req, url.href, maxBodyBytes);
+              const webRequest = makeWebRequest(req, url.href, maxBodyBytes, params);
               const response = await withSecurityScope(() => mod.handle(webRequest));
               await deliverResponse(res, response);
               return;
@@ -646,7 +646,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
         if (params) {
           const mod = await loadFunction(route.function);
             if (mod) {
-              const webRequest = makeWebRequest(req, url.href, maxBodyBytes);
+              const webRequest = makeWebRequest(req, url.href, maxBodyBytes, params);
               // During SSR, fetch() with a relative URL (e.g. '/api/student') throws
               // because undici requires an absolute URL and there is no browser
               // origin to resolve against. Wrap globalThis.fetch for the duration

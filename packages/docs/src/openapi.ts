@@ -78,7 +78,7 @@ function operationObject(
   globalSecurity: Array<Record<string, string[]>>,
 ): Record<string, unknown> {
   const requestBody = operation.requestBody;
-  const requestSchema = requestBody ? schemaValue(requestBody) : null;
+  const requestSchema = requestBody ? (requestBody.inline ? requestBody.schema : schemaValue(requestBody)) : null;
   const responses: Record<string, unknown> = {};
   for (const response of operation.responses) {
     responses[String(response.status)] = responseObject(response);
@@ -109,7 +109,10 @@ function operationObject(
           requestBody: {
             required: requestBody.required,
             content: {
-              [requestBody.contentType]: { schema: requestSchema },
+              [requestBody.contentType]: {
+                schema: requestSchema,
+                ...(requestBody.encoding && Object.keys(requestBody.encoding).length > 0 ? { encoding: requestBody.encoding } : {}),
+              },
             },
           },
         }

@@ -145,6 +145,7 @@ export async function bundleRuntime(appDir: string, outDir: string): Promise<str
     'export const toHeadersMap = __veskRuntime.toHeadersMap;',
     'export const PayloadTooLargeError = __veskRuntime.PayloadTooLargeError;',
     'export const DEFAULT_MAX_BODY_BYTES = __veskRuntime.DEFAULT_MAX_BODY_BYTES;',
+    'export const installTypedRequestHelpers = __veskRuntime.installTypedRequestHelpers;',
     'export const VeskResponse = __veskRuntime.VeskResponse;',
     'export const toVeskResponse = __veskRuntime.toVeskResponse;',
     '',

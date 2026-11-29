@@ -5,6 +5,87 @@
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 
+**This session (test-app Swagger form/file demo):**
+
+- [x] Added `/docs-forms`, `/api/docs-form`, and `/api/docs-upload` to `test-app`.
+      The flat `formDataAs<T>()` route emits `application/x-www-form-urlencoded`
+      in OpenAPI; the `avatar: File` route emits `multipart/form-data` with a
+      binary field and Swagger `encoding` metadata.
+- [x] Refreshed test-app CI tarballs with `node scripts/refresh-testapp-deps.mjs`
+      so the fixture exercises the current docs analyzer and typed helpers.
+- [x] Fixed `@vesk/docs` typed-source detection for `as` casts: `callTypeInfo`
+      now reads the outer `AsExpression` instead of its parent after unwrapping.
+      Added an intelligence regression asserting `castPage` is `explicit`, and
+      corrected the docs that said `as` casts were unsupported.
+- [x] Updated `test-app/app/middleware.ts` to call the now-optional
+      `MiddlewareContext.header` with `?.` so refreshed types pass typecheck.
+- [x] Added `tests/docs-swagger-test.mjs`, which checks the generated OpenAPI
+      schemas and submits both forms against the built production server.
+- [x] Verification: test-app build passed, docs Swagger integration 6/6, docs
+      intelligence passed, docs examples 178/178, root and test-app typechecks
+      passed, and `git diff --check` was clean.
+- [x] Fixed installed-CLI docs startup: `bundleCli()` now copies `@vesk/docs`
+      Swagger UI assets into `packages/cli/dist/swagger-ui`, so repacked tarballs
+      serve `/docs`, `/openapi.json`, and `/openapi.yaml` in dev without touching
+      `node_modules`. Added a CLI bootstrap regression test; reran
+      `refresh-testapp-deps.mjs`, CLI typecheck, and dev endpoint checks.
+
+**This session (typed helpers on bare platform Requests):**
+
+- [x] Added `installTypedRequestHelpers(request, params?, maxBodyBytes?)` to
+      `@vesk/runtime`, the server barrel, and the generated server runtime bundle.
+      It idempotently installs `query`, `params`, `cookies`, `formDataAs<T>()`,
+      `queryAs<T>()`, `headersAs<T>()`, `cookiesAs<T>()`, and `paramsAs<T>()` on
+      bare Web/edge/serverless `Request`s via a private `Symbol`. The body is
+      cloned before reads so streaming consumers (e.g. multipart plugins) and
+      buffered readers both work, and buffered reads enforce `PayloadTooLargeError`.
+- [x] Generated API functions now call the installer before CSRF checks, hooks,
+      and handlers, replacing the old direct `query` definition. Native
+      `VeskRequest`/`makeWebRequest` helpers are detected and not replaced.
+- [x] Fixed request shims: `json()` no longer swallows 413 body-cap errors,
+      `formData()` throws `TypeError` for unsupported content types, and matched
+      route params are cloned from caller-owned objects.
+- [x] Docs analyzer now propagates the actual certainty from typed parameter
+      calls (e.g. variable-annotation `resolved`) instead of forcing `explicit`.
+- [x] Fully documented typed request helpers, the generated-wrapper installer,
+      body clone/cap/formData semantics, params cloning, and docs-source
+      certainty in runtime docs/llms, `@vesk/docs` README, `vesk-doc/README.md`,
+      API Routes / Server APIs / `@vesk/docs` site pages, and the canonical
+      Vesk skill. Route examples use `VeskRequest`; bare-platform installation
+      examples use `installTypedRequestHelpers`.
+- [x] Tests: runtime 151/151, compiler api-routes 48/48, adapter web-request
+      24/24, adapter api-function 8/8, API middleware 1/1, server runtime bundle
+      4/4, docs intelligence, docs examples 178/178, plus `npm run typecheck`
+      and `git diff --check`.
+
+**This session (typed forms/uploads/params in Swagger UI):**
+
+- [x] Added typed request helpers to the canonical framework surface:
+      `formDataAs<T>()`, `queryAs<T>()`, `headersAs<T>()`, `cookiesAs<T>()`, and
+      `paramsAs<T>()` in `@vesk/types`, re-exported through compiler/adapter
+      barrels and implemented in runtime, adapter, and compiler requests.
+      Matched route params now reach API requests in CLI dev, adapter dev, and
+      adapter prod. `queryAs` defaults to `Partial<Record<string, string>>`.
+- [x] Added `parseForm<T>()` / typed `toRecord<T>()` support to
+      `@vesk/plugin-multipart`; repeated field names collect into arrays and
+      records use null prototypes so fields like `__proto__` cannot pollute
+      `Object.prototype`.
+- [x] `@vesk/docs` now infers form request bodies from `formDataAs<T>()`,
+      `parseForm<T>()`, and `toRecord<T>()`. Forms with `File`/`Blob` fields and
+      all multipart parser calls produce inline `multipart/form-data` schemas
+      with `format: binary` and Swagger `encoding`; flat text-only
+      `formDataAs<T>()` produces `application/x-www-form-urlencoded`. Typed
+      query/header/cookie/path helpers emit OpenAPI parameter schemas. Nested
+      form fields are rejected with `VESK-DOCS-004`.
+- [x] Fixed body-read reuse: `VeskRequest` caches parsed `FormData` so
+      `req.body` / `getBody()` / `useBody()` no longer make `formDataAs()` throw
+      `Body is unusable`, and `buildWebRequest()` now buffers and patches
+      `json()` / `text()` / `formData()` for both lazy stream bodies and
+      explicit body bytes. Explicit bodies also enforce `maxBodyBytes`.
+- [x] Tests: runtime 146/146, compiler api-routes 45/45, docs intelligence,
+      multipart index/parser, and adapter web-request suites passed. `npm run
+      typecheck`, package plugin typecheck, and `git diff --check` passed.
+
 **This session (Swagger UI API grouping):**
 
 - [x] Added OpenAPI/Swagger grouping from `app/api/**` directory chains and JSDoc

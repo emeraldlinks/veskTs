@@ -159,16 +159,98 @@ Swagger UI itself displays a flat list of tag sections.
 - `await req.json<T>()` produces the JSON request body schema. If the type
   cannot be resolved, the IR records a diagnostic telling you to add the type
   argument.
+- `await req.formDataAs<T>()` produces a form request body. A form with no
+  `File` field is documented as `application/x-www-form-urlencoded`; a form with
+  a `File` or `Blob` field becomes `multipart/form-data` with binary file parts
+  and `encoding` metadata. `await parseForm<T>(req, options)` and `toRecord<T>()`
+  from `@vesk/plugin-multipart` are always documented as `multipart/form-data`,
+  matching the parser's boundary requirement.
+- `req.queryAs<T>()`, `req.headersAs<T>()`, `req.cookiesAs<T>()`, and
+  `req.paramsAs<T>()` produce parameter schemas. Optional properties become
+  non-required parameters. Raw `req.query.foo`, `req.headers.get(...)`, and
+  cookie access are still analyzed.
+- Form fields must be flat primitives, enums, arrays of those, or binary files.
+  Nested object fields are flagged with a `VESK-DOCS-004` warning because native
+  form encoding cannot represent them as ordinary fields.
 - `VeskResponse.json<T>(value)` produces typed response schemas. Local
   interfaces, aliases, and inferred object shapes become reusable
   `components.schemas` entries.
 - `[id]` folders become path parameters and `[...path]` folders become catch-all
-  parameters. `req.query.foo`, `req.headers.get(...)`, and cookie access are
-  analyzed as request parameters.
+  parameters. `req.paramsAs<T>()` can refine a generated path parameter.
+- Typed-source certainty is preserved in the project IR provenance. An explicit
+  type argument is `explicit`; a call assigned to an annotated variable, such as
+  `const query: SearchQuery = req.queryAs()`, is `resolved`; raw
+  query/header/cookie reads are `inferred`; and an unresolvable request-body
+  schema is `unknown`. An `as` cast on the call is also `explicit`. Typed parameter
+  calls with no resolvable type are skipped instead of emitting an `unknown` parameter. This
+  applies to `formDataAs<T>()`, `parseForm<T>()`, and `queryAs<T>()` /
+  `headersAs<T>()` / `cookiesAs<T>()` / `paramsAs<T>()`.
 - Statuses are inferred from `VeskResponse` status arguments, `.setStatus()`,
   `.status()`, JSDoc `@status`, `notFound()` → 404, `permanentRedirect()` → 308,
   `Response.redirect` → 302, and `VeskResponse.redirect` → 307. Ordinary
   successful returns default to 200.
+
+```ts
+import { parseForm } from '@vesk/plugin-multipart';
+import { VeskRequest, VeskResponse } from '@vesk/runtime/server';
+
+interface LoginForm {
+  username: string;
+  password: string;
+  remember?: boolean;
+}
+
+interface UploadForm {
+  title: string;
+  avatar: File;
+  tags?: string[];
+}
+
+interface SearchQuery {
+  page?: number;
+  sort?: 'asc' | 'desc';
+}
+
+export async function POST(req: VeskRequest) {
+  const form = await req.formDataAs<LoginForm>();
+  return VeskResponse.json({ ok: form.username });
+}
+
+export async function PUT(req: VeskRequest) {
+  const upload = await parseForm<UploadForm>(req, { maxFileSize: 1024 });
+  if (upload instanceof Response) return upload;
+  return VeskResponse.json({ ok: upload.title });
+}
+
+export async function GET(req: VeskRequest) {
+  const query = req.queryAs<SearchQuery>();
+  return VeskResponse.json({ page: query.page ?? 1 });
+}
+```
+
+### Typed-source provenance
+
+The analyzer records where each inferred schema or parameter came from. A type
+argument is an explicit source; an `as` cast on the call is also explicit; a
+typed variable annotation is a resolved source:
+
+```ts
+interface SearchQuery {
+  page?: number;
+}
+
+export async function GET(req: VeskRequest) {
+  const explicit = req.queryAs<SearchQuery>();
+  const casted = req.queryAs() as SearchQuery;
+  const resolved: SearchQuery = req.queryAs();
+  return VeskResponse.json({ explicit, casted, resolved });
+}
+```
+
+All three calls produce the same parameter schema. Their project IR provenance
+certainties are `explicit`, `explicit`, and `resolved`, respectively. This helps
+`vesk inspect` explain whether a type was written at the call site or recovered
+from the surrounding declaration.
 
 ## Authentication in Swagger UI
 

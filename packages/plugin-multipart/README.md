@@ -99,9 +99,31 @@ Repeated field names collapse if you flatten them, so use `toRecord`:
 ```ts
 import { toRecord } from '@vesk/plugin-multipart';
 
-const fields = toRecord(upload);
+const fields = toRecord<{ title: string; tags?: string[] }>(upload);
 // { title: 'Holiday', tags: ['a', 'b'] }
 ```
+
+For the common parse-plus-flatten case, `parseForm` applies the same limits and
+returns the typed record, or the error `Response`:
+
+```ts
+import { parseForm } from '@vesk/plugin-multipart';
+
+interface UploadForm {
+  title: string;
+  avatar: File;
+  tags?: string[];
+}
+
+export async function POST(request) {
+  const upload = await parseForm<UploadForm>(request, { maxFileSize: 8 * 1024 * 1024 });
+  if (upload instanceof Response) return upload;
+  return Response.json({ title: upload.title, name: upload.avatar.name });
+}
+```
+
+`@vesk/docs` recognizes `parseForm<T>()` and documents the form fields,
+including `File` parts as binary multipart content.
 
 ## Errors
 
@@ -185,10 +207,11 @@ fields.
 ```ts
 parseMultipartRequest(request, options?): Promise<ParsedMultipart>   // throws MultipartError
 parseUploadOrError(request, options?): Promise<ParsedMultipart | Response>
+parseForm<T>(request, options?): Promise<T | Response>                 // typed fields + real File values
 parseMultipart(stream, boundary, options?): Promise<ParsedMultipart>  // raw stream + boundary
 boundaryFromContentType(contentType): string | null
 multipartResult(request): ParsedMultipart | null                     // never throws
-toRecord(parsed): Record<string, string | File | Array<string | File>>
+toRecord<T>(parsed): T                                               // defaults to string | File | arrays
 multipart(options?): VeskPlugin
 MiB
 ```

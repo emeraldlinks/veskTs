@@ -20,6 +20,12 @@ npm run start              # serve .vesk/
 npm run typecheck          # tsc --noEmit
 ```
 
+From the repo root, after `npm run build` in `test-app`:
+
+```bash
+node tests/docs-swagger-test.mjs  # generated OpenAPI + runtime form/file POSTs
+```
+
 ## File responsibility map
 
 | File/dir | Responsibility |

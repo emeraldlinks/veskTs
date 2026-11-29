@@ -1,4 +1,4 @@
-import { ServerResponse, ServerRequest, VeskRequest, VeskResponse, toVeskResponse, DEFAULT_MAX_BODY_BYTES, PayloadTooLargeError, applyRequestSecurity, withValidation, useBody, useParams, useRequest, headers, toHeadersMap, cors, defineHook, removeHook, runHooks, webhook } from '@vesk/runtime/src/request';
+import { ServerResponse, ServerRequest, VeskRequest, VeskResponse, toVeskResponse, DEFAULT_MAX_BODY_BYTES, PayloadTooLargeError, installTypedRequestHelpers, applyRequestSecurity, withValidation, useBody, useParams, useRequest, headers, toHeadersMap, cors, defineHook, removeHook, runHooks, webhook } from '@vesk/runtime/src/request';
 
 let passed = 0;
 let failed = 0;
@@ -15,6 +15,18 @@ function describe(name, fn) {
 function it(name, fn) {
 	if (!currentSuite) throw new Error(`it(${JSON.stringify(name)}) called outside describe()`);
 	currentSuite.tests.push({ name, fn });
+}
+
+async function expectRejects(promise: Promise<unknown>, expected?: string) {
+	try {
+		await promise;
+	} catch (e) {
+		if (expected && !String((e as Error).message).includes(expected)) {
+			throw new Error(`Expected error containing "${expected}", got "${(e as Error).message}"`);
+		}
+		return e;
+	}
+	throw new Error('Expected promise to reject');
 }
 
 function expect(actual) {
@@ -567,6 +579,84 @@ describe('VeskRequest', () => {
 	it('query falls back to empty object', () => {
 		const req = new VeskRequest('http://test/');
 		expect(req.query).toEqual({});
+	});
+
+	it('typed request helpers expose query, headers, cookies, and params', () => {
+		const req = new VeskRequest('http://test/?page=2', {
+			headers: { 'x-trace': 'abc', cookie: 'theme=dark' },
+		});
+		req.params = { id: '42' };
+		type Query = { page?: string };
+		type Headers = { 'x-trace'?: string };
+		type Cookies = { theme?: string };
+		type Params = { id: string };
+		expect(req.queryAs<Query>().page).toBe('2');
+		expect(req.headersAs<Headers>()['x-trace']).toBe('abc');
+		expect(req.cookiesAs<Cookies>().theme).toBe('dark');
+		expect(req.paramsAs<Params>().id).toBe('42');
+	});
+
+	it('formDataAs returns typed form entries', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'username=ada&password=secret',
+		});
+		type Login = { username: string; password: string };
+		const form = await req.formDataAs<Login>();
+		expect(form.username).toBe('ada');
+		expect(form.password).toBe('secret');
+	});
+
+	it('formDataAs collects repeated fields into arrays', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'tag=one&tag=two',
+		});
+		const form = await req.formDataAs<{ tag: string[] }>();
+		expect(form.tag).toEqual(['one', 'two']);
+	});
+
+	it('formDataAs prevents prototype pollution from field names', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: '__proto__=polluted&tag=one',
+		});
+		const form = await req.formDataAs<{ tag: string }>();
+		expect(Object.getPrototypeOf(form)).toBeNull();
+		expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+		expect(form.tag).toBe('one');
+	});
+
+	it('formDataAs reuses the body parsed by req.body', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'tag=one&tag=two',
+		});
+		const parsed = await req.body as { tag: string[] };
+		expect(parsed.tag).toEqual(['one', 'two']);
+		const form = await req.formDataAs<{ tag: string[] }>();
+		expect(form.tag).toEqual(['one', 'two']);
+	});
+
+	it('formDataAs reuses the body cached by useBody', async () => {
+		const req = new VeskRequest('http://test/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'tag=one&tag=two',
+		});
+		globalThis.__vesk_request = { _request: req };
+		try {
+			const body = await useBody() as { tag: string[] };
+			expect(body.tag).toEqual(['one', 'two']);
+			const form = await req.formDataAs<{ tag: string[] }>();
+			expect(form.tag).toEqual(['one', 'two']);
+		} finally {
+			delete globalThis.__vesk_request;
+		}
 	});
 
 	it('ip falls back to unknown', () => {
@@ -1370,6 +1460,87 @@ describe('VeskRequest previous route', () => {
 			headers: { 'x-vesk-previous-route': '//evil.test/account' },
 		});
 		expect(protocolRelative.previousRoute).toBeNull();
+	});
+
+});
+
+describe('installTypedRequestHelpers', () => {
+
+	it('installs typed request surface on a bare Request', async () => {
+		const request = new Request('http://localhost/api/items/42?tab=all', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', cookie: 'session=abc123; theme=dark' },
+			body: JSON.stringify({ ok: true }),
+		});
+		const typed = installTypedRequestHelpers(request, { id: '42' }, 1024);
+
+		expect(typed.query.tab).toBe('all');
+		expect(typed.params.id).toBe('42');
+		expect(typed.cookies.get('session')).toBe('abc123');
+		expect(typed.queryAs<{ tab: string }>().tab).toBe('all');
+		expect(typed.paramsAs<{ id: string }>().id).toBe('42');
+		expect(typed.cookiesAs<{ theme: string }>().theme).toBe('dark');
+		expect(typed.headersAs()['content-type']).toBe('application/json');
+		const body = await typed.json<{ ok: boolean }>();
+		expect(body.ok).toBe(true);
+		expect(await typed.text()).toBe('{"ok":true}');
+	});
+
+	it('is idempotent and does not replace native VeskRequest helpers', async () => {
+		const request = new Request('http://localhost/api/items/42');
+		const typed = installTypedRequestHelpers(request, { id: '42' });
+		const again = installTypedRequestHelpers(typed, { id: 'other' });
+		expect(again === typed).toBe(true);
+		expect(again.params.id).toBe('42');
+
+		const vesk = new VeskRequest('http://localhost/api/items/7');
+		const installed = installTypedRequestHelpers(vesk, { id: 'ignored' });
+		expect(installed === vesk).toBe(true);
+		expect(installed.paramsAs<{ id?: string }>().id).toBeUndefined();
+	});
+
+	it('preserves the original body stream for streaming consumers', async () => {
+		const request = new Request('http://localhost/api/upload', {
+			method: 'POST',
+			headers: { 'content-type': 'text/plain' },
+			body: 'stream-body',
+		});
+		const typed = installTypedRequestHelpers(request);
+		const reader = request.body.getReader();
+		await reader.read();
+		expect(await typed.text()).toBe('stream-body');
+	});
+
+	it('parses urlencoded form bodies and rejects unsupported types', async () => {
+		const request = new Request('http://localhost/api/form', {
+			method: 'POST',
+			headers: { 'content-type': 'application/x-www-form-urlencoded' },
+			body: 'a=1&a=2&b=hello%20world',
+		});
+		const typed = installTypedRequestHelpers(request);
+		const fields = await typed.formDataAs<{ a: string[]; b: string }>();
+		expect(fields.a.length).toBe(2);
+		expect(fields.b).toBe('hello world');
+
+		const invalid = new Request('http://localhost/api/form', {
+			method: 'POST',
+			headers: { 'content-type': 'text/plain' },
+			body: 'a=1',
+		});
+		const typedInvalid = installTypedRequestHelpers(invalid);
+		const error = await expectRejects(typedInvalid.formData());
+		expect(error instanceof TypeError).toBe(true);
+	});
+
+	it('enforces body cap through buffered readers', async () => {
+		const request = new Request('http://localhost/api/json', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: 'x'.repeat(64),
+		});
+		const typed = installTypedRequestHelpers(request, {}, 8);
+		const error = await expectRejects(typed.json());
+		expect(error instanceof PayloadTooLargeError).toBe(true);
 	});
 
 });

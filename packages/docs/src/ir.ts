@@ -44,11 +44,19 @@ export interface ResponseRecord {
   provenance: IntelligenceProvenance<SchemaNode | null>;
 }
 
+export interface RequestBodyEncoding {
+  contentType?: string;
+  style?: string;
+  explode?: boolean;
+}
+
 export interface RequestBodyRecord {
   contentType: string;
   required: boolean;
   schema: SchemaNode | null;
   schemaRef: string | null;
+  inline?: boolean;
+  encoding?: Record<string, RequestBodyEncoding>;
   provenance: IntelligenceProvenance<SchemaNode | null>;
 }
 

@@ -65,7 +65,7 @@ All under `packages/runtime/src/`:
 | `router-components.ts` | `Outlet`, `Link`, `NavLink`, router hooks (`useNavigate`/`useParams`/`usePathname`/`useSearchParams`/`useRouter`), `Redirect`/`notFound`, head/scroll handling. |
 | `router-match.ts` | Route tree matching: `matchRoute`, `flattenLayoutChain`, `compileRoutePattern`, `buildTreeFromMap`. |
 | `resource.ts` | `createResource` / `useFetch` (`.json`/`.text`/`.arrayBuffer`/`.stream`), `streamText`, SSR data handoff, client cache, dedupe, retry/timeout/abort, `resolveFetchUrl` (prefers `ctx.resolveUrl` → `ctx.url` string → `__vesk_ssr_base_url`), `HttpError`/`TimeoutError`. `useFetch.stream` consumes `ReadableStream` chunk-by-chunk into an `into` cell (`onChunk` callback), `urlOrFn` may be a provider `() => string` re-evaluated on every fetch/`refresh()` so a tracked path change propagates without recreating the resource. |
-| `request.ts` | Server HTTP abstraction: `ServerRequest` (`json<T>()` typed body), `VeskRequest` (`resolveUrl`, `from`, `host`/`origin`, `previousRoute`/`previousRouteInfo`, locals `get`/`set`, cookie parsing, body-cap guard), `ServerResponse`, `VeskResponse` (`json`/`redirect`/`rewrite`/`next`/`html`/`stream(ReadableStream)`), `cookies`/`headers`/`locals`, `withValidation`, `cors`, hooks, webhooks (`webhook()` — POST-only, non-short-circuiting signature compare; `algorithm` `'SHA-256'`/`'SHA-512'`, `signaturePrefix`, `headerName`, `signedPayload` for providers that sign a field subset such as Paystack), signed cookies, `VeskResponse.stream`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`. |
+| `request.ts` | Server HTTP abstraction: `ServerRequest` (`json<T>()` typed body, typed request views), `VeskRequest` (`resolveUrl`, `from`, `host`/`origin`, `previousRoute`/`previousRouteInfo`, locals `get`/`set`, cookie parsing, body-cap guard), `installTypedRequestHelpers()` (idempotent typed surface for bare platform `Request`s), `ServerResponse`, `VeskResponse` (`json`/`redirect`/`rewrite`/`next`/`html`/`stream(ReadableStream)`), `cookies`/`headers`/`locals`, `withValidation`, `cors`, hooks, webhooks (`webhook()` — POST-only, non-short-circuiting signature compare; `algorithm` `'SHA-256'`/`'SHA-512'`, `signaturePrefix`, `headerName`, `signedPayload` for providers that sign a field subset such as Paystack), signed cookies, `VeskResponse.stream`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`. |
 | `previous-route.ts` | Sanitized previous-route resolution from `x-vesk-previous-route`, `x-return-to`, `next`/`returnTo` query params, and same-origin `Referer`; exports `PREVIOUS_ROUTE_HEADER`, `RETURN_TO_HEADER`, `PREVIOUS_ROUTE_QUERY_KEYS`, `sanitizePreviousRoute`, `resolvePreviousRoute`. |
 | `isr.ts` | Incremental Static Regeneration: `isr`, `pageIsr`, `componentIsr`, `revalidatePath`/`revalidateTag`, cache clearing. |
 | `form.ts` | `Form` / `Field` components + validation rules (`required`, `email`, `minLength`, `maxLength`, `pattern`, `custom`). |
@@ -442,13 +442,68 @@ tracked path switch propagates (supply `key` when the URL is dynamic). `into` is
 `Tracked<string>`; the `Resource` also exposes `.into` for `Md`'s `streamCellFrom`.
 
 ### Server-only (index-server.ts)
-Request: `cookies`, `headers`, `locals`, `ServerRequest` (`json<T = unknown>(): Promise<T>`), `VeskRequest`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`.
+Request: `cookies`, `headers`, `locals`, `ServerRequest` (`json<T = unknown>(): Promise<T>`, `formDataAs<T>()`, `queryAs<T>()`, `headersAs<T>()`, `cookiesAs<T>()`, `paramsAs<T>()`), `VeskRequest`, `PayloadTooLargeError`, `DEFAULT_MAX_BODY_BYTES`, `installTypedRequestHelpers(request, params?, maxBodyBytes?)`.
 `locals<L>()` defaults to the application-augmentable `VeskLocals` interface from
 `@vesk/types`; augment it once with `declare module '@vesk/types'` to make
 unparameterized `locals()` and `MiddlewareContext` reads globally typed while
 retaining `unknown` for undeclared keys.
 (`resolveUrl`, `from`, `host`/`origin`, `query`/`parsedUrl`, `getBody`);
 `request.json<Type>()` is a compile-time cast over `Request.json()`; use `bindJSON`/`withValidation` when runtime validation is required.
+#### Typed request views
+
+`ServerRequest`, `VeskRequest`, adapter `makeWebRequest()` requests, and bare
+`Request`s prepared by generated API functions expose typed views. The `As`
+methods are compile-time casts with no runtime validation:
+
+| Method | Default type | Runtime source |
+| --- | --- | --- |
+| `formDataAs<T>()` | `FormDataRecord` | Parsed `application/x-www-form-urlencoded` or `multipart/form-data` fields; repeated names collect into arrays. |
+| `queryAs<T>()` | `Partial<Record<string, string>>` | The request's flattened search params. |
+| `headersAs<T>()` | `Record<string, string \| undefined>` | The request headers as a plain object. |
+| `cookiesAs<T>()` | `Record<string, string \| undefined>` | The parsed cookie jar, including percent-decoded values. |
+| `paramsAs<T>()` | `Record<string, string>` | Matched route params. |
+
+`formData()` parses urlencoded and multipart bodies. For any other content type
+it throws `TypeError`, matching the native `Request.formData()` contract; it no
+longer returns an empty `FormData`. Route params are cloned from caller-owned
+objects, so mutating the object passed to a request shim does not change the
+request's params.
+
+Body-cap behavior depends on the request implementation. For bare platform
+`Request`s prepared by `installTypedRequestHelpers()`, buffered readers enforce
+`maxBodyBytes` and reject with `PayloadTooLargeError` (`status = 413`);
+generated API wrappers also check the declared `content-length` before hooks or
+handlers run. Adapter request shims enforce the same 1 MiB cap with a 413
+`bodyTooLarge` `Error`. Directly constructed `ServerRequest` / `VeskRequest`
+instances use native `Request` readers and are not capped. On framework request
+shims, malformed JSON resolves to `null`; a directly constructed `VeskRequest`
+retains native `Request.json()` parse-error behavior.
+
+#### Bare platform Requests
+
+`installTypedRequestHelpers<T extends Request>(request, params?, maxBodyBytes?)`
+adds the typed surface above, plus `query`, `params`, and `cookies`, to the
+platform's own `Request`. The return type is `T & RequestWithTypedHelpers` from
+`@vesk/types`. Generated API functions call it automatically before CSRF checks,
+hooks, body reads, and handlers, so route authors normally do nothing:
+
+```ts
+import { installTypedRequestHelpers } from '@vesk/runtime/server';
+
+const typed = installTypedRequestHelpers(platformRequest, { id: '42' });
+const params = typed.paramsAs<{ id: string }>();
+const query = typed.queryAs<{ page?: string }>();
+const form = await typed.formDataAs<{ title: string }>();
+```
+
+The installer is idempotent via a private `Symbol`. It does not replace helpers
+already present on `VeskRequest` or adapter request objects. For a bare request,
+it clones the body at install time and lazily caches clone bytes for buffered
+reads: the original `request.body` stream remains available to streaming
+consumers such as `@vesk/plugin-multipart`, while `json()`, `text()`,
+`formData()`, and `formDataAs()` read the cached clone. `maxBodyBytes` defaults
+to `DEFAULT_MAX_BODY_BYTES` (1 MiB) and is enforced while the clone is read.
+`query` and cookies are parsed once; `params` is cloned from the supplied object.
 `ServerResponse`, `VeskResponse` (`json<Type>()`/`redirect`/`rewrite`/`next`/`html`/`stream`),
 `withValidation`, `useBody`, `useParams` (request), `useRequest`, `cors`,
 `defineHook`, `removeHook`, `runHooks`, `webhook`, `WebhookOptions`, `signCookie`, `unsignCookie`,

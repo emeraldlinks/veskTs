@@ -16,6 +16,81 @@ npm run dev
 - `npm run start` — run the production server
 - `npm run typecheck` — typecheck `app/` and `src/`
 
+## Typed request helpers
+
+Generated API route wrappers install a typed view on the platform `Request`
+before CSRF checks, hooks, body reads, and handlers. Route handlers should
+annotate the request as `VeskRequest` from `@vesk/runtime/server`; the typed
+methods are available on that type, and the wrapper performs the runtime
+installation.
+
+| Method | Default type | Runtime source |
+| --- | --- | --- |
+| `formDataAs<T>()` | `FormDataRecord` | Parsed `application/x-www-form-urlencoded` or `multipart/form-data` fields; repeated names collect into arrays. |
+| `queryAs<T>()` | `Partial<Record<string, string>>` | Flattened search params. |
+| `headersAs<T>()` | `Record<string, string \| undefined>` | Headers as a plain object. |
+| `cookiesAs<T>()` | `Record<string, string \| undefined>` | Parsed, percent-decoded cookie values. |
+| `paramsAs<T>()` | `Record<string, string>` | Matched dynamic or catch-all route segments. |
+
+These helpers are casts, not validators. The installed request also exposes
+`query`, `params`, and `cookies` directly. `params` is cloned from caller-owned
+objects, while `query` and cookies are parsed once per request.
+
+```ts
+import { VeskRequest } from '@vesk/runtime/server';
+
+interface NoteInput {
+  title: string;
+  body: string;
+}
+
+interface NoteQuery {
+  page?: number;
+}
+
+export async function POST(request: VeskRequest) {
+  const input = await request.formDataAs<NoteInput>();
+  const page = request.queryAs<NoteQuery>().page ?? 1;
+  return Response.json({ input, page });
+}
+```
+
+For custom hosts that invoke route functions without Vesk's generated wrapper,
+install the surface explicitly:
+
+```ts
+import { installTypedRequestHelpers } from '@vesk/runtime/server';
+
+const request = installTypedRequestHelpers(platformRequest, { id: '42' });
+const id = request.paramsAs<{ id: string }>().id;
+const query = request.queryAs<{ page?: string }>();
+```
+
+`installTypedRequestHelpers<T extends Request>(request, params?, maxBodyBytes?)`
+returns `T & RequestWithTypedHelpers`. It is idempotent through a private
+`Symbol` and does not replace helpers already present on `VeskRequest` or
+adapter request objects. The default cap is `DEFAULT_MAX_BODY_BYTES` (1 MiB).
+
+Installing clones the body once. The original `request.body` stream remains
+available to streaming consumers such as `@vesk/plugin-multipart`; `json()`,
+`text()`, `formData()`, and `formDataAs()` read cached clone bytes.
+`formData()` parses urlencoded and multipart bodies and throws `TypeError` for
+other content types. Bare platform `Request`s prepared by the installer reject
+over-limit buffered bodies with `PayloadTooLargeError` (`status = 413`). Adapter
+request shims enforce the same cap with a 413 `bodyTooLarge` `Error`, and
+generated API wrappers check a declared `content-length` before hooks or
+handlers run.
+
+### Docs-site type inference
+
+`@vesk/docs` records typed-source provenance in the project IR. An explicit
+type argument is `explicit`; a typed variable annotation such as
+`const query: SearchQuery = req.queryAs()` is `resolved`; raw query, header,
+and cookie reads are `inferred`; and an unresolvable request-body schema is
+`unknown`. An `as` cast on the call is also `explicit`, and typed parameter calls
+with no resolvable type are skipped. Form fields must be flat primitives, enums,
+arrays of those, or binary files; nested objects emit a `VESK-DOCS-004` warning.
+
 ## Project structure
 
 ```

@@ -18,7 +18,7 @@ export const pages: {
     slug: "api-routes",
     title: "API Routes",
     description:
-      "Server-side endpoints under app/api/: route conventions, method handler exports, dynamic segments, body parsing, validation and VeskResponse.",
+      "Server-side endpoints under app/api/: route conventions, method handler exports, dynamic segments, typed request helpers, body parsing, validation and VeskResponse.",
     group: "Runtime",
     blocks: [
       {
@@ -163,6 +163,68 @@ export async function POST(request: Request) {
       {
         kind: "p",
         text: "`withValidation(request, schema, { jsonOnly? })` reads the request body (JSON, form-encoded, or text), runs `schema.safeParse(data)`, and returns either the parsed data or a 400 `ServerResponse.json({ error, issues })` response that you can short-circuit. `jsonOnly: true` forces JSON parsing. Body-reading failures return a 400 `Invalid request body` response.",
+      },
+      { kind: "h2", text: "Typed request views" },
+      {
+        kind: "code",
+        filename: "app/api/notes/route.ts",
+        code: `import { VeskRequest } from '@vesk/runtime/server';
+
+interface NoteInput {
+  title: string;
+  body: string;
+}
+
+interface SearchQuery {
+  page?: number;
+}
+
+export async function POST(request: VeskRequest) {
+  const input = await request.formDataAs<NoteInput>();
+  const page = request.queryAs<SearchQuery>().page ?? 1;
+  return Response.json({ input, page });
+}`,
+      },
+      {
+        kind: "p",
+        text: "Generated API wrappers install the typed surface on the platform `Request` before CSRF checks, hooks, body reads and handlers. Route handlers should annotate the parameter as `VeskRequest`; the typed methods are available on that type and the wrapper performs the runtime installation. The typed methods are casts, not validators: they give your code a type but inspect no runtime shape.",
+      },
+      {
+        kind: "table",
+        head: ["Method", "Default", "Reads from"],
+        rows: [
+          ["`formDataAs<T>()`", "`FormDataRecord`", "Urlencoded or multipart fields; repeated names become arrays."],
+          ["`queryAs<T>()`", "`Partial<Record<string, string>>`", "Flattened search params."],
+          ["`headersAs<T>()`", "`Record<string, string \\| undefined>`", "Plain-object view of request headers."],
+          ["`cookiesAs<T>()`", "`Record<string, string \\| undefined>`", "Parsed, percent-decoded cookie values."],
+          ["`paramsAs<T>()`", "`Record<string, string>`", "Matched dynamic/catch-all segments."],
+        ],
+      },
+      {
+        kind: "list",
+        items: [
+          "The installed request also exposes `query`, `params` and `cookies` directly. `params` is cloned from caller-owned objects; `query` and cookies are parsed once.",
+          "`formData()` parses urlencoded and multipart bodies. Any other content type throws `TypeError` instead of returning an empty `FormData`.",
+          "The installer clones the body once at install time. The original `request.body` stream stays available to streaming consumers such as `@vesk/plugin-multipart`, while buffered readers use cached clone bytes.",
+          "Buffered readers enforce `maxBodyBytes` and reject with `PayloadTooLargeError` (`status = 413`). Generated API wrappers also reject an oversized declared `content-length` before hooks or handlers run.",
+        ],
+      },
+      {
+        kind: "code",
+        filename: "custom-host/route-invoker.ts",
+        code: `import { installTypedRequestHelpers } from '@vesk/runtime/server';
+
+export async function invokeRoute(platformRequest: Request, params: Record<string, string>) {
+  const request = installTypedRequestHelpers(platformRequest, params, 2 * 1024 * 1024);
+  const id = request.paramsAs<{ id: string }>().id;
+  const query = request.queryAs<{ page?: string }>();
+  return handleRequest(request, { id, page: query.page });
+}`,
+      },
+      {
+        kind: "note",
+        tone: "info",
+        text: "`installTypedRequestHelpers<T extends Request>(request, params?, maxBodyBytes?)` is idempotent via a private symbol and does not replace helpers already present on framework request objects. The default cap is `DEFAULT_MAX_BODY_BYTES` (1 MiB). Call it directly only when invoking routes outside Vesk's generated wrapper.",
       },
       { kind: "h2", text: "Cookies, headers, locals" },
       {

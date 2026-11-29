@@ -261,6 +261,28 @@ describe('toRecord', () => {
 		const rec = toRecord(await parseMultipart(bodyOf(body), B));
 		assert.deepEqual(rec.tag, ['a', 'b']);
 	});
+
+	it('supports a typed record generic', async () => {
+		const body =
+			`--${B}${CRLF}Content-Disposition: form-data; name="t"${CRLF}${CRLF}v${CRLF}` +
+			`--${B}${CRLF}Content-Disposition: form-data; name="tag"${CRLF}${CRLF}a${CRLF}` +
+			`--${B}${CRLF}Content-Disposition: form-data; name="tag"${CRLF}${CRLF}b${CRLF}` +
+			`--${B}--${CRLF}`;
+		const rec = toRecord<{ t: string; tag: string[] }>(await parseMultipart(bodyOf(body), B));
+		assert.equal(rec.t, 'v');
+		assert.deepEqual(rec.tag, ['a', 'b']);
+	});
+
+	it('prevents prototype pollution from field names', async () => {
+		const body =
+			`--${B}${CRLF}Content-Disposition: form-data; name="__proto__"${CRLF}${CRLF}polluted${CRLF}` +
+			`--${B}${CRLF}Content-Disposition: form-data; name="tag"${CRLF}${CRLF}one${CRLF}` +
+			`--${B}--${CRLF}`;
+		const rec = toRecord(await parseMultipart(bodyOf(body), B));
+		assert.equal(Object.getPrototypeOf(rec), null);
+		assert.equal(({} as Record<string, unknown>).polluted, undefined);
+		assert.equal(rec.tag, 'one');
+	});
 });
 
 describe('an already-parsed body is reused, never re-read', () => {

@@ -681,11 +681,12 @@ await doBuild();
         if (url.pathname.startsWith('/api')) {
           const apiRoute = config.routes.find(r => r.type === 'api' && matchPath(r.path, url.pathname));
           if (apiRoute) {
+            const apiParams = matchPath(apiRoute.path, url.pathname) ?? {};
             const handlerPath = resolve(devDir, apiRoute.function);
             if (existsSync(handlerPath)) {
               try {
                 const mod = await import(fileImportUrl(handlerPath, ssrVersion)) as { handle: (req: Request) => Promise<Response> };
-                const webRequest = makeWebRequest(req, url.href, maxBodyBytes);
+                const webRequest = makeWebRequest(req, url.href, maxBodyBytes, apiParams);
                 if (routeSkipMiddleware) Object.defineProperty(webRequest, '__veskSkipMiddleware', { value: true });
                 const response = await mod.handle(webRequest);
                 await deliverResponse(res, response);
@@ -701,6 +702,7 @@ await doBuild();
 
         const ssrRoute = config.routes.find(r => r.type === 'ssr' && matchPath(r.path, url.pathname));
         if (ssrRoute) {
+          const ssrParams = matchPath(ssrRoute.path, url.pathname) ?? {};
           const handlerPath = resolve(devDir, ssrRoute.function);
           if (existsSync(handlerPath)) {
             try {
@@ -708,7 +710,7 @@ await doBuild();
               const tImport0 = process.hrtime.bigint();
               const mod = await import(fileImportUrl(handlerPath, ssrVersion)) as { handle: (req: Request) => Promise<Response> };
               const tImport1 = process.hrtime.bigint();
-              const webRequest = makeWebRequest(req, url.href, maxBodyBytes);
+              const webRequest = makeWebRequest(req, url.href, maxBodyBytes, ssrParams);
               if (routeSkipMiddleware) Object.defineProperty(webRequest, '__veskSkipMiddleware', { value: true });
               const response = await mod.handle(webRequest);
               const tHandle1 = process.hrtime.bigint();

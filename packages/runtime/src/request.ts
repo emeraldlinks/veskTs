@@ -1,4 +1,4 @@
-import type { PreviousRouteInfo, VeskHeaders, VeskLocals } from '@vesk/types';
+import type { FormDataRecord, PreviousRouteInfo, RequestWithTypedHelpers, VeskHeaders, VeskLocals } from '@vesk/types';
 import { setSecurityOverride, getSecurityOverrides } from './security-overrides.js';
 import { resolvePreviousRoute } from './previous-route.js';
 
@@ -18,6 +18,17 @@ function getRequest(): RequestContext | null {
 function getHooks(): Record<string, Function[]> {
 	if (!(globalThis as Record<string, unknown>).__vesk_hooks) (globalThis as Record<string, unknown>).__vesk_hooks = {};
 	return (globalThis as Record<string, unknown>).__vesk_hooks as Record<string, Function[]>;
+}
+
+export function formDataToRecord(data: FormData): FormDataRecord {
+	const out = Object.create(null) as Record<string, string | File | Array<string | File>>;
+	for (const [key, value] of data.entries()) {
+		const previous = out[key];
+		if (previous === undefined) out[key] = value;
+		else if (Array.isArray(previous)) previous.push(value);
+		else out[key] = [previous, value];
+	}
+	return out;
 }
 
 export function defineHook(name: string, fn: Function): void {
@@ -60,6 +71,12 @@ export async function useBody(): Promise<unknown> {
 
 	const req = ctx._request;
 	if (!req) return null;
+
+	const cached = req as Request & { getBody?: () => Promise<unknown> };
+	if (req instanceof VeskRequest && typeof cached.getBody === 'function') {
+		ctx._parsedBody = await cached.getBody();
+		return ctx._parsedBody;
+	}
 
 	const ct = (req.headers.get && req.headers.get('content-type')) || '';
 	try {
@@ -425,6 +442,47 @@ export class ServerRequest extends Request {
 	async json<T = unknown>(): Promise<T> {
 		return super.json() as Promise<T>;
 	}
+
+	_formDataPromise: Promise<FormData> | null = null;
+
+	async formData(): Promise<FormData> {
+		if (!this._formDataPromise) this._formDataPromise = super.formData();
+		return this._formDataPromise;
+	}
+
+	async formDataAs<T extends object = FormDataRecord>(): Promise<T> {
+		return formDataToRecord(await this.formData()) as T;
+	}
+
+	queryAs<T extends object = Partial<Record<string, string>>>(): T {
+		const out: Record<string, string> = {};
+		for (const [key, value] of new URL(this.url).searchParams) out[key] = value;
+		return out as T;
+	}
+
+	headersAs<T extends object = Record<string, string | undefined>>(): T {
+		const out: Record<string, string> = {};
+		this.headers.forEach((value, key) => { out[key] = value; });
+		return out as T;
+	}
+
+	cookiesAs<T extends object = Record<string, string | undefined>>(): T {
+		const out: Record<string, string> = {};
+		const header = this.headers.get('cookie') || '';
+		for (const part of header.split(';')) {
+			const eq = part.indexOf('=');
+			if (eq <= 0) continue;
+			const name = part.slice(0, eq).trim();
+			const value = part.slice(eq + 1).trim();
+			if (!name) continue;
+			try { out[name] = decodeURIComponent(value); } catch { out[name] = value; }
+		}
+		return out as T;
+	}
+
+	paramsAs<T extends object = Record<string, string>>(): T {
+		return this.params as T;
+	}
 }
 
 interface VeskResponseInstance extends Response {
@@ -493,6 +551,209 @@ export class PayloadTooLargeError extends Error {
     super(message);
     this.name = 'PayloadTooLargeError';
   }
+}
+
+const TYPED_REQUEST_STATE = Symbol('vesk.typedRequestHelpers');
+
+interface TypedRequestState {
+	params: Record<string, string>;
+	query: Record<string, string>;
+	cookies: Record<string, string>;
+	cookieJar?: CookieStore;
+}
+
+function cookieJarFrom(values: Record<string, string>): CookieStore {
+	const target = { ...values };
+	return new Proxy(target, {
+		get(object: Record<string, string>, prop: string | symbol) {
+			if (prop === 'get') return (name: string) => object[name];
+			if (prop === 'getAll') return () => Object.entries(object).map(([name, value]) => ({ name, value }));
+			if (prop === 'toString') return () => Object.entries(object).map(([k, v]) => `${k}=${v}`).join('; ');
+			if (prop in object) return object[prop as string];
+			return undefined;
+		},
+	}) as unknown as CookieStore;
+}
+
+export function installTypedRequestHelpers<T extends Request>(
+	request: T,
+	params: Record<string, string> = {},
+	maxBodyBytes: number = DEFAULT_MAX_BODY_BYTES,
+): T & RequestWithTypedHelpers {
+	const installed = request as T & RequestWithTypedHelpers & { [TYPED_REQUEST_STATE]?: TypedRequestState };
+	if (installed[TYPED_REQUEST_STATE]) return installed;
+
+	if (typeof installed.formDataAs === 'function' && typeof installed.queryAs === 'function' && typeof installed.paramsAs === 'function') {
+		Object.defineProperty(request, TYPED_REQUEST_STATE, {
+			value: { params: {}, query: {}, cookies: {} } as TypedRequestState,
+			configurable: false,
+		});
+		return installed;
+	}
+
+	const state: TypedRequestState = {
+		params: { ...params },
+		query: Object.fromEntries(new URL(request.url).searchParams.entries()),
+		cookies: {},
+	};
+	const cookieHeader = request.headers.get('cookie') || '';
+	for (const part of cookieHeader.split(';')) {
+		const eq = part.indexOf('=');
+		if (eq <= 0) continue;
+		const name = part.slice(0, eq).trim();
+		if (!name) continue;
+		const value = part.slice(eq + 1).trim();
+		try {
+			state.cookies[name] = decodeURIComponent(value);
+		} catch {
+			state.cookies[name] = value;
+		}
+	}
+
+	let bodyClone: Request | null = null;
+	try {
+		bodyClone = typeof request.clone === 'function' ? request.clone() : null;
+	} catch {
+		bodyClone = null;
+	}
+	let bytesPromise: Promise<Uint8Array> | null = null;
+	let bytes: Uint8Array | null = null;
+	const getBytes = (): Promise<Uint8Array> => {
+		if (bytes) return Promise.resolve(bytes);
+		if (!bytesPromise) {
+			bytesPromise = (async () => {
+				if (!bodyClone) throw new TypeError('Request body is already consumed');
+				if (!bodyClone.body) return new Uint8Array(0);
+				const reader = bodyClone.body.getReader();
+				const chunks: Uint8Array[] = [];
+				let total = 0;
+				try {
+					for (;;) {
+						const { done, value } = await reader.read();
+						if (done) break;
+						total += value.byteLength;
+						if (total > maxBodyBytes) throw new PayloadTooLargeError(`Request body exceeds limit (${maxBodyBytes} bytes)`);
+						chunks.push(value);
+					}
+				} catch (error) {
+					void reader.cancel().catch(() => undefined);
+					throw error;
+				}
+				bytes = new Uint8Array(total);
+				let offset = 0;
+				for (const chunk of chunks) {
+					bytes.set(chunk, offset);
+					offset += chunk.byteLength;
+				}
+				return bytes;
+			})();
+		}
+		return bytesPromise;
+	};
+
+	const originalJson = request.json.bind(request);
+	const originalText = request.text.bind(request);
+	const originalFormData = request.formData.bind(request);
+	const decoder = new TextDecoder();
+
+	Object.defineProperties(request, {
+		[TYPED_REQUEST_STATE]: { value: state, configurable: false },
+		query: {
+			get: () => state.query,
+			enumerable: true,
+			configurable: true,
+		},
+		params: {
+			get: () => state.params,
+			set: (value: Record<string, string>) => { state.params = value; },
+			enumerable: true,
+			configurable: true,
+		},
+		cookies: {
+			get: () => {
+				if (!state.cookieJar) state.cookieJar = cookieJarFrom(state.cookies);
+				return state.cookieJar;
+			},
+			enumerable: true,
+			configurable: true,
+		},
+		json: {
+			value: async <T = unknown>(): Promise<T> => {
+				if (!bodyClone) return originalJson() as Promise<T>;
+				const body = await getBytes();
+				try {
+					return JSON.parse(decoder.decode(body)) as T;
+				} catch {
+					return null as T;
+				}
+			},
+			writable: true,
+			configurable: true,
+		},
+		text: {
+			value: async (): Promise<string> => {
+				if (!bodyClone) return originalText();
+				return decoder.decode(await getBytes());
+			},
+			writable: true,
+			configurable: true,
+		},
+		formData: {
+			value: async (): Promise<FormData> => {
+				if (!bodyClone) return originalFormData();
+				const contentType = request.headers.get('content-type') || '';
+				if (!contentType.includes('multipart/form-data') && !contentType.includes('x-www-form-urlencoded')) {
+					throw new TypeError('Could not parse content as FormData');
+				}
+				const body = await getBytes();
+				if (contentType.includes('multipart/form-data')) {
+					const temp = new Request('http://localhost', {
+						method: 'POST',
+						headers: { 'content-type': contentType },
+						body: body as unknown as BodyInit,
+					});
+					return temp.formData();
+				}
+				const form = new FormData();
+				for (const [key, value] of new URLSearchParams(decoder.decode(body)).entries()) form.append(key, value);
+				return form;
+			},
+			writable: true,
+			configurable: true,
+		},
+		formDataAs: {
+			value: async <T extends object = FormDataRecord>(): Promise<T> =>
+				formDataToRecord(await request.formData()) as T,
+			writable: true,
+			configurable: true,
+		},
+		queryAs: {
+			value: <T extends object = Partial<Record<string, string>>>(): T => state.query as T,
+			writable: true,
+			configurable: true,
+		},
+		headersAs: {
+			value: <T extends object = Record<string, string | undefined>>(): T => {
+				const out: Record<string, string> = {};
+				request.headers.forEach((value, key) => { out[key] = value; });
+				return out as T;
+			},
+			writable: true,
+			configurable: true,
+		},
+		cookiesAs: {
+			value: <T extends object = Record<string, string | undefined>>(): T => ({ ...state.cookies }) as T,
+			writable: true,
+			configurable: true,
+		},
+		paramsAs: {
+			value: <T extends object = Record<string, string>>(): T => state.params as T,
+			writable: true,
+			configurable: true,
+		},
+	});
+
+	return installed;
 }
 
 export class VeskRequest extends ServerRequest {
@@ -590,6 +851,14 @@ export class VeskRequest extends ServerRequest {
 	/** Read a single cookie by name (additive helper). */
 	cookie(name: string): string | undefined {
 		return (this._cookies as Record<string, string>)[name];
+	}
+
+	queryAs<T extends object = Partial<Record<string, string>>>(): T {
+		return this.query as T;
+	}
+
+	cookiesAs<T extends object = Record<string, string | undefined>>(): T {
+		return { ...(this._cookies as Record<string, string>) } as T;
 	}
 
 	/** Schema-agnostic query binding (additive). Supports plain parse or {safeParse/parse}. */
@@ -742,8 +1011,7 @@ export class VeskRequest extends ServerRequest {
 		if (ct.includes('json')) {
 			return await this.json();
 		} else if (ct.includes('form')) {
-			const fd = await this.formData();
-			return Object.fromEntries(fd.entries());
+			return formDataToRecord(await this.formData());
 		} else {
 			const text = await this.text();
 			try { return JSON.parse(text); } catch { return text; }

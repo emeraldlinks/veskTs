@@ -93,5 +93,12 @@ it('bundled CLI starts from an installed layout without Swagger bootstrap', () =
   }
 });
 
+it('bundles Swagger UI assets into CLI dist for installed apps', () => {
+  const assetDir = join(repoRoot, 'packages', 'cli', 'dist', 'swagger-ui');
+  for (const file of ['swagger-ui.css', 'swagger-ui-bundle.js', 'swagger-ui-standalone-preset.js']) {
+    ok(existsSync(join(assetDir, file)), `missing ${file} in bundled CLI`);
+  }
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);

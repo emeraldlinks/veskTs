@@ -2152,7 +2152,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
         body = read.buffer;
       }
       const targetUrl = `${url.origin}${url.pathname}${url.search}`;
-      const webRequest = buildWebRequest(req, targetUrl, body && body.length ? new Uint8Array(body) : null);
+      const webRequest = buildWebRequest(req, targetUrl, body && body.length ? new Uint8Array(body) : null, { params: target.params });
       return await executeApiRoute(
         target.node.filePath!,
         (req.method || 'GET').toUpperCase(),
@@ -2187,7 +2187,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
           target: { node: { filePath: string | null }; params: Record<string, string> } = apiMatch
         ): Promise<Response | null> => {
           const targetUrl = `${url.origin}${url.pathname}${url.search}`;
-          const webRequest = buildWebRequest(req, targetUrl, bodyBuffer.length ? new Uint8Array(bodyBuffer) : null);
+          const webRequest = buildWebRequest(req, targetUrl, bodyBuffer.length ? new Uint8Array(bodyBuffer) : null, { params: target.params });
           return await executeApiRoute(target.node.filePath!, (req.method || 'GET').toUpperCase(), webRequest, target.params, locals, apiWatchCache, envEpoch);
         };
         if (mwChain.length > 0) {

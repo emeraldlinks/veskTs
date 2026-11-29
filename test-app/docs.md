@@ -1,7 +1,7 @@
 # test-app/ — Documentation
 
 > The **feature-heavy integration/E2E/hydration fixture** for the Vesk framework. Lives at
-> `/root/vesk/test-app/`. It is a real Vesk project with 14 routes, multiple API routes,
+> `/root/vesk/test-app/`. It is a real Vesk project with many demo routes, API routes,
 > middleware, Tailwind, and a plugin example.
 
 ## Project structure
@@ -27,6 +27,7 @@ test-app/
     async/page.vsk             # /async — async load() + useFetch
     map/page.vsk               # /map — inline .map(), filter().map(), keyed maps
     md/page.vsk                # /md — markdown render
+    docs-forms/page.vsk        # /docs-forms — typed form + file Swagger demo
     store/
       page.vsk                 # /store
       [item]/page.vsk           # /store/:item
@@ -48,6 +49,8 @@ test-app/
       protected/route.ts       # /api/protected
       echo/[msg]/route.ts      # /api/echo/:msg
       posts/route.ts           # /api/posts
+      docs-form/route.ts       # /api/docs-form — urlencoded formDataAs<T>()
+      docs-upload/route.ts     # /api/docs-upload — multipart formDataAs<T>() with File
 ```
 
 ## Route inventory
@@ -63,13 +66,16 @@ test-app/
 | `/async` | `app/async/page.vsk` | async `load()`, server-side data fetch |
 | `/map` | `app/map/page.vsk` | inline `.map()`, index param, keyed maps |
 | `/md` | `app/md/page.vsk` | markdown render |
+| `/docs-forms` | `app/docs-forms/page.vsk` | typed form + file Swagger demo |
 | `/store` | `app/store/page.vsk` | nested layout + params |
 | `/store/:item` | `app/store/[item]/page.vsk` | dynamic nested |
 | `/empty` | `app/empty/page.vsk` | empty clause |
 | `/actions` | `app/actions/page.vsk` | server actions |
 | `/comp-test` | `app/comp-test/page.vsk` | component composition |
 | `/typed` | `app/typed/page.vsk` | TypeScript props |
-| `/api/*` | `app/api/**/route.ts` | 5 API routes |
+| `/api/docs-form` | `app/api/docs-form/route.ts` | `formDataAs<T>()` with flat fields → urlencoded OpenAPI body |
+| `/api/docs-upload` | `app/api/docs-upload/route.ts` | `formDataAs<T>()` with `File` → multipart OpenAPI body with binary encoding |
+| `/api/*` | `app/api/**/route.ts` | remaining API fixtures |
 | `/not-found` | `app/not-found.vsk` | global 404 |
 | `/error` | `app/error.vsk` | global error boundary |
 
@@ -80,14 +86,16 @@ test-app/
 - `security: preset('production', { trustProxy: true, cors: { origin: ['http://localhost:3002'] } })`.
 - `plugins: [tailwindcss({ entry: 'src/global.css', appDir: 'app' }), testPlugin]` where `testPlugin` is a custom `definePlugin` with `provides` and `onRequest`.
 
+## Typed form/file Swagger demo
+
+- `/docs-forms` submits both native forms.
+- `/api/docs-form` calls `req.formDataAs<ContactFormBody>()` with flat fields only, so `@vesk/docs` emits an `application/x-www-form-urlencoded` request body.
+- `/api/docs-upload` calls `req.formDataAs<UploadFormBody>()` with an `avatar: File` field, so `@vesk/docs` emits a `multipart/form-data` request body with binary `encoding` metadata.
+- The generated spec is served at `/openapi.json`; the project IR is written to `dist/intelligence/project.json`.
+
 ## Dependencies
 
-Pinned to local tarballs in `tarballs/`:
-- `@vesk/compiler@0.1.6`
-- `@vesk/runtime@0.1.6`
-- `vesk@0.1.6`
-- `@vesk/adapter@0.1.6`
-- `@vesk/plugin-tailwind@0.1.3`
+Pinned to locally packed CI tarballs in `tarballs/`; the exact timestamped versions are in `package.json`. Refresh them with `node scripts/refresh-testapp-deps.mjs` from the repo root after framework changes.
 
 ## Testing
 
@@ -96,6 +104,7 @@ The test-app is the fixture for:
 - `production-hydration-test.mjs`
 - `tests/dev-test.mjs` (dev server E2E)
 - `tests/prod-test.mjs` (production build E2E)
+- `tests/docs-swagger-test.mjs` (generated OpenAPI forms + runtime form/file POSTs, after `npm run build`)
 - `scripts/e2e-setup.js` (spins up prod + dev servers for E2E)
 
 ```bash

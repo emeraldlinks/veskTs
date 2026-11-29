@@ -188,6 +188,29 @@ async function main(): Promise<void> {
 		eq(status, 413, 'text() is capped identically');
 	});
 
+	await it('json() propagates the 413 body cap', async () => {
+		const req = fakeRequest('x'.repeat(100 * 1024));
+		const request = makeWebRequest(req, 'http://localhost/api/x', 8 * 1024);
+		let status: number | null = null;
+		try {
+			await request.json();
+		} catch (e) {
+			status = (e as { status?: number }).status ?? null;
+		}
+		eq(status, 413, 'json() is capped identically');
+	});
+
+	await it('formData() rejects unsupported content types', async () => {
+		const request = makeWebRequest(fakeRequest('a=1'), 'http://localhost/api/x');
+		let error: unknown = null;
+		try {
+			await request.formData();
+		} catch (e) {
+			error = e;
+		}
+		assert(error instanceof TypeError, 'unsupported FormData content type throws TypeError');
+	});
+
 	await it('bodyTooLarge carries the 413 status the server reads', () => {
 		eq(bodyTooLarge(10).status, 413, 'status');
 		assert(bodyTooLarge(10).message.includes('10'), 'the message names the limit');
@@ -199,6 +222,43 @@ async function main(): Promise<void> {
 		const request = makeWebRequest(fakeRequest(''), 'http://localhost/api/x?a=1&b=two');
 		eq(request.query.a, '1', 'a');
 		eq(request.query.b, 'two', 'b');
+	});
+
+	await it('typed helpers return form, query, header, and cookie values', async () => {
+		const nodeReq = fakeRequest('username=ada&password=secret', 'POST');
+		nodeReq.headers = {
+			host: 'localhost',
+			'content-type': 'application/x-www-form-urlencoded',
+			cookie: 'theme=dark',
+			'x-trace': 'abc',
+		};
+		const request = makeWebRequest(nodeReq, 'http://localhost/api/x?page=2');
+		const form = await request.formDataAs<{ username: string; password: string }>();
+		eq(form.username, 'ada', 'form username');
+		eq(form.password, 'secret', 'form password');
+		eq(request.queryAs<{ page: string }>().page, '2', 'typed query');
+		eq(request.headersAs<{ 'x-trace': string }>()['x-trace'], 'abc', 'typed header');
+		eq(request.cookiesAs<{ theme: string }>().theme, 'dark', 'typed cookie');
+	});
+
+	await it('paramsAs reads matched route params', async () => {
+		const request = makeWebRequest(fakeRequest(''), 'http://localhost/api/x', 8 * 1024, { id: '42' });
+		eq(request.paramsAs<{ id: string }>().id, '42', 'typed params');
+	});
+
+	await it('matched route params are cloned from the caller object', () => {
+		const params = { id: '42' };
+		const request = makeWebRequest(fakeRequest(''), 'http://localhost/api/x', 8 * 1024, params);
+		params.id = 'changed';
+		eq(request.paramsAs<{ id: string }>().id, '42', 'caller mutations do not reach route params');
+	});
+
+	await it('formDataAs collects repeated fields', async () => {
+		const nodeReq = fakeRequest('tag=one&tag=two', 'POST');
+		nodeReq.headers = { host: 'localhost', 'content-type': 'application/x-www-form-urlencoded' };
+		const request = makeWebRequest(nodeReq, 'http://localhost/api/x');
+		const form = await request.formDataAs<{ tag: string[] }>();
+		eq(form.tag.join(','), 'one,two', 'repeated form field');
 	});
 	await it('previousRoute reads header and query values', () => {
 		const headerReq = fakeRequest('');

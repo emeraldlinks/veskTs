@@ -22,6 +22,7 @@ const navItems: NavItem[] = [
 	{ label: 'Empty', href: '/empty' },
 	{ label: 'Md', href: '/md' },
 	{ label: 'Md HTML', href: '/md-html' },
+	{ label: 'Docs Forms', href: '/docs-forms' },
 	{ label: 'Broken', href: '/broken' },
 	{ label: 'StandaloneDep', href: '/standalonedep' },
 	{ label: 'Portal', href: '/portal' },
