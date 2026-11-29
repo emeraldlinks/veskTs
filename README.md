@@ -58,6 +58,24 @@ Re-run the same command to update installed skills. See
   (human + agent + SEO oriented, each page verified against source)
 - [packages/cli/llms.txt](packages/cli/llms.txt) — machine-oriented CLI reference
 
+## Framework essentials
+
+Vesk apps are built from `.vsk` components, not React components. State uses
+`const &[value] = track(initial)` with direct assignment; async data uses
+`useFetch()` with SSR payloads; routes are file-based under `app/`.
+
+API routes export HTTP verbs and receive `VeskRequest` / return `VeskResponse`.
+Typed request helpers include `json<T>()`, `queryAs<T>()`, `formDataAs<T>()`,
+`file()`, and `files()`; upload helpers can resolve to a `Response` on failure.
+`@vesk/docs` serves interactive OpenAPI documentation at `/docs` from route
+types and middleware.
+
+Detailed references:
+[packages/runtime/README.md](packages/runtime/README.md),
+[packages/types/README.md](packages/types/README.md),
+[packages/docs/README.md](packages/docs/README.md), and
+[skills/vesk/SKILL.md](skills/vesk/SKILL.md).
+
 ## Packages
 
 | Package | Description |

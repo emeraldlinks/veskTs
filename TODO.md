@@ -5,6 +5,49 @@
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 
+**This session (create-vesk AI contract):**
+
+- [x] Added generated `AGENTS.md` to `create-vesk` projects: a detailed,
+      source-grounded Vesk guide with non-negotiable identity rules, project
+      map, CLI/verification commands, both body modes, `track()` TrackDecl
+      semantics, routing, fetching, forms/actions, bindings, islands, styles,
+      TypeScript, API routes, middleware, security/SSG/ISR, an AI hallucination
+      correction table, and do/don't checklists.
+- [x] Explicitly neutralized common AI mistakes: React/Next assumptions,
+      `useState`/`useEffect`/`useRef`/`useContext`, plain `[value, setValue]`
+      destructuring for `track()`, `setXxx` setter pairs, React slots/context,
+      JSX in object literals, sync API params, `batch()`, `req.form()`, and
+      upload `.Buffer`/`saveAs()`.
+- [x] Extended `packages/create-vesk/src/index.test.ts` with generated-AGENTS
+      assertions and updated `packages/create-vesk/README.md`, `docs.md`, and
+      `llms.txt` to document the new file and test.
+- [x] Added concise framework essentials to the root README and generated
+      scaffold README: Vesk identity, `component` / `track()` / `useFetch()`,
+      `VeskRequest` / `VeskResponse`, typed helpers, `file()` / `files()`, docs
+      at `/docs`, and a pointer to the full `AGENTS.md` guide.
+- [x] Applied code-review fixes: allowed real Vesk `getStaticProps` SSG export,
+      made the `props.children` example typecheck, documented upload `Response`
+      failure results and `mutate` import path, separated typed view helpers
+      from `formDataAs()` parsing, and corrected docs test wording.
+- [x] Tightened the generated `AGENTS.md` into an under-200-line mandatory
+      contract: first line `MANDATORY Vesk contract`, top-level `STOP`,
+      `BLOCKING RULES`, `REJECT ON SIGHT`, required `&[...]` TrackDecl syntax,
+      `STOP CONDITION`, compact Vesk reference, rejection table, and final
+      `COMPLETION GATE`. Added tests for gate ordering, banned patterns,
+      canonical APIs, section headings, and the line-count budget.
+- [x] Hardened the contract after review: scoped `REJECT ON SIGHT` to framework
+      imports instead of bare `react` / `next`, scoped `[x, setX]` rejection to
+      `track()` / `useState()` so `useSearchParams()` stays valid, corrected `mutate` to the
+      canonical `@vesk/runtime/src/resource` server-side path, forbade
+      `get()`/`set()` on unwrapped `&[...]` bindings, expanded auto-import
+      coverage, fixed middleware response semantics, disambiguated the
+      `getStaticProps` SSG row, and strengthened tests with heading ordering,
+      final-section, scoped-reject, and canonical-import assertions. Also fixed
+      stale `create-vesk` version references in `llms.txt`.
+- [x] Verification: `node --check packages/create-vesk/src/index.js`,
+      create-vesk test 8/8, root `npm run typecheck`, docs examples 178/178,
+      and `git diff --check` all passed.
+
 **This session (direct upload helpers):**
 
 - [x] Added `req.file(name, options?)` and `req.files(name?, options?)` to

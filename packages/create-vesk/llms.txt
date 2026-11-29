@@ -4,7 +4,7 @@
 
 ## Package identity
 
-- `name`: `create-vesk`, `version`: 0.2.16, ESM, `type: module`, Node >= 20.
+- `name`: `create-vesk`, `version`: 0.7.0, ESM, `type: module`, Node >= 20.
 - `bin`: `create-vesk` → `./src/index.js`.
 - Deps: none.
 
@@ -20,12 +20,12 @@
 4. Writes `tsconfig.json` (strict, bundler resolution, `jsxImportSource: '@vesk/compiler'`, path aliases `@/*` → project root, `@app/*` → `./app/*`, like Next.js).
 5. Writes `app/global.css` (`@import 'tailwindcss'` + base layer).
 6. Writes demo `.vsk` pages (layout, page, about, blog, posts, statements, not-found, error, middleware, API routes).
-7. Writes `public/favicon.svg`, `.env.example`, `.gitignore`, `README.md`.
+7. Writes `public/favicon.svg`, `.env.example`, `.gitignore`, `README.md`, and `AGENTS.md` (compact mandatory contract: top-level STOP/BLOCKING RULES/REJECT ON SIGHT gate, required `&[...]` TrackDecls, Vesk quick reference, rejection table, and completion checklist; tests enforce the gate and a <=200-line budget).
 8. Prints success message with next steps.
 
 ## Hardcoded versions
 
-The scaffold hardcodes dependency versions as `^0.2.16`. `scripts/release.mjs`
+The scaffold hardcodes dependency versions as `^0.7.0`. `scripts/release.mjs`
 bumps every `@vesk/*` dependency literal in `packages/create-vesk/src/index.js`
 to `^<newVersion>` (regex `/(['"]@vesk\/[a-z0-9-]+['"]\s*:\s*['"])\^[^'"]+(['"])/g`)
 and fails the release if any `@vesk/*` or `vesk` literal remains unpatched.
@@ -33,4 +33,4 @@ and fails the release if any `@vesk/*` or `vesk` literal remains unpatched.
 ## Modification checklist
 
 - **Add a new scaffolded file** → write it in `src/index.js`; ensure the template strings are syntactically valid JS/TS/Vesk.
-- **Change dependency versions** → update the `package.json` template AND the `^0.2.16` literals expected by `scripts/release.mjs`.
+- **Change dependency versions** → update the `package.json` template AND the `^0.7.0` literals expected by `scripts/release.mjs`.

@@ -17,6 +17,7 @@
   .env.example          # env var examples
   .gitignore            # node_modules, dist, .vesk, .env
   README.md             # getting started + project structure
+  AGENTS.md             # mandatory Vesk contract + compact reference for AI agents
   public/
     favicon.svg         # inline SVG favicon
   app/
@@ -35,6 +36,17 @@
     api/hello/route.ts  # /api/hello
     api/echo/[msg]/route.ts # /api/echo/:msg dynamic
 ```
+
+## Generated AGENTS.md
+
+Every scaffolded app gets a compact, mandatory `AGENTS.md` contract. The first
+section is a hard gate for agent harnesses: `STOP`, `BLOCKING RULES`,
+`REJECT ON SIGHT`, required `&[...]` TrackDecl syntax, and verification before
+completion. The rest is a tight reference covering components and both body
+modes, `track()`, routing, `useFetch()`, forms/actions, islands, bindings, API
+routes with `VeskRequest` / `VeskResponse`, uploads, middleware, security,
+docs, TypeScript, a rejection table, and a completion checklist. The tests
+enforce the top-level gate and keep the file under 200 lines.
 
 ## Usage
 
@@ -55,4 +67,8 @@ npm run dev
 
 ## Testing
 
-No unit tests. The scaffold is exercised indirectly by the E2E setup (`scripts/e2e-setup.js`) which uses `test-app/` (not create-vesk output, but a hand-curated fixture).
+Run `npx tsx packages/create-vesk/src/index.test.ts` from the repo root. It
+scaffolds a temp project and verifies generated config, dependency pins, docs
+settings, README, and the `AGENTS.md` contract: top-level gate, rejected
+patterns, section headings, canonical APIs, and line-count budget. The scaffold
+is also exercised by the full test suite (`node scripts/test.js`).

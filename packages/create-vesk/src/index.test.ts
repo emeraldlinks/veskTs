@@ -34,6 +34,7 @@ assert.equal(result.status, 0, result.stderr || result.stdout);
 const packageJson = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as PackageJson;
 const config = readFileSync(join(project, 'vesk.config.ts'), 'utf8');
 const readme = readFileSync(join(project, 'README.md'), 'utf8');
+const agents = readFileSync(join(project, 'AGENTS.md'), 'utf8');
 const scaffold = readFileSync(join(here, 'index.js'), 'utf8');
 const docsMarker = "'@vesk/docs': '";
 const docsMarkerAt = scaffold.indexOf(docsMarker);
@@ -58,8 +59,88 @@ check('generated config uses jwt bearer session auth', () => {
   assert.ok(config.includes("source: 'localStorage'"));
 });
 
-check('generated readme mentions api docs', () => {
+check('generated readme mentions api docs and server helpers', () => {
   assert.ok(readme.includes('/docs'));
+  assert.ok(readme.includes('VeskRequest'));
+  assert.ok(readme.includes('VeskResponse'));
+  assert.ok(readme.includes('formDataAs<T>()'));
+  assert.ok(readme.includes('file()'));
+  assert.ok(readme.includes('AGENTS.md'));
+});
+
+check('generated AGENTS.md starts with a mandatory blocker contract', () => {
+  const lines = agents.split('\n');
+  assert.equal(lines[0], '# AGENTS.md — MANDATORY Vesk contract');
+  const gate = lines.slice(0, 30).join('\n');
+  for (const snippet of [
+    'STOP',
+    'This is Vesk, not React',
+    'BLOCKING RULES',
+    'REJECT ON SIGHT',
+    'const &[x] = track(initial)',
+    'npx vesk typecheck',
+  ]) {
+    assert.ok(gate.includes(snippet), `missing top-level ${snippet}`);
+  }
+  assert.ok(lines.length <= 200, `AGENTS.md is ${lines.length} lines; expected <= 200`);
+  const indexOf = (heading: string) => lines.indexOf(heading);
+  assert.ok(indexOf('## BLOCKING RULES') < indexOf('## STOP CONDITION'));
+  assert.ok(indexOf('## STOP CONDITION') < indexOf('## QUICK MAP'));
+  assert.ok(indexOf('## REJECTION TABLE') < indexOf('## COMPLETION GATE'));
+  assert.equal(lines[lines.length - 2], 'Keep this file authoritative for AI agents working in this repository.');
+});
+
+check('generated AGENTS.md rejects React and setter-pair hallucinations', () => {
+  assert.ok(agents.includes('REJECT ON SIGHT: `useState`'));
+  assert.ok(agents.includes('`const [x, setX] = track(...)`'));
+  assert.ok(agents.includes('`[x, setX]` from `track()`/`useState()`'));
+  assert.ok(!agents.includes('plain `[x, setX]` destructuring'));
+  const lines = agents.split('\n');
+  const start = lines.findIndex((line) => line.includes('REJECT ON SIGHT: `useState`'));
+  const forbiddenBlock = lines.slice(start, start + 3).join('\n');
+  assert.ok(!forbiddenBlock.includes('getStaticProps'));
+  assert.ok(forbiddenBlock.includes("imports from `'react'`"));
+  assert.ok(forbiddenBlock.includes("`'next/*'`"));
+  assert.ok(!forbiddenBlock.includes('`react`, `next`'));
+});
+
+check('generated AGENTS.md contains the Vesk guide sections', () => {
+  const headings = [
+    '## QUICK MAP',
+    '## COMPONENTS AND BODY MODES',
+    '## REACTIVITY',
+    '## ROUTING AND DATA',
+    '## FORMS, BINDINGS, ISLANDS',
+    '## SERVER APIs, MIDDLEWARE, SECURITY',
+    '## TYPESCRIPT, STYLE, DOCS',
+    '## REJECTION TABLE',
+    '## COMPLETION GATE',
+  ];
+  for (const heading of headings) {
+    assert.ok(agents.includes(heading), `missing ${heading}`);
+  }
+});
+
+check('generated AGENTS.md documents canonical APIs', () => {
+  for (const snippet of [
+    'const &[count] = track(0)',
+    'never call `get(x)` / `set(x, v)`',
+    'useFetch(',
+    'ref={bindValue(cell)}',
+    'await params',
+    'VeskRequest',
+    'VeskResponse',
+    'req.file(name, options?)',
+    'instanceof Response',
+    'mutate(key)` from `@vesk/runtime/src/resource`',
+    'formDataAs<T>()` parses form fields',
+    'without calling `next()`',
+    '| MYTH / REJECTED CLAIM | VESK RULE |',
+    'getStaticProps',
+    'npx vesk typecheck',
+  ]) {
+    assert.ok(agents.includes(snippet), `missing ${snippet}`);
+  }
 });
 
 rmSync(temp, { recursive: true, force: true });
