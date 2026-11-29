@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.0 — 2026-11-29
+
+_No breaking changes._
+
+### Features
+
+- **create-vesk:** generate mandatory Vesk agent contract
+
 ## 0.7.0 — 2026-11-29
 
 _No breaking changes._
