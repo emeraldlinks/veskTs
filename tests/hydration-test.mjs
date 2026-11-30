@@ -1561,6 +1561,7 @@ async function main() {
           // Minimal, chaos-free regression bed for the same guard: a component
           // whose bare `return` emits nothing on the hidden branch must not
           // misplace the shown branch's root on the hydrated client.
+          await page.waitForFunction(() => window.__vesk_hydrated === true, { timeout: 15000 });
           const guard = await page.evaluate(() => ({
             hidden: document.querySelector('.g-hidden')?.textContent ?? null,
             shown: document.querySelector('.g-shown')?.textContent ?? null,
