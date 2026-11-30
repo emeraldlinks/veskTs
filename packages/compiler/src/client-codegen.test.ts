@@ -2537,6 +2537,40 @@ describe('OpaqueDynamicRegion guard scoping inside list items', () => {
 	});
 });
 
+describe('if/else chains ending in loops', () => {
+  const statementSource = `
+    component App(props: { mode: string }) {
+      const ITEMS = ['a', 'b'];
+      if (props.mode === 'a') {
+        <span>first</span>
+      } else if (props.mode === 'b') {
+        <span>second</span>
+      } else {
+        for (const item of ITEMS) {
+          <span>{item}</span>
+        }
+      }
+    }
+  `;
+  bothModes('does not treat the final for-loop as an else-if (statement)', statementSource, (code) => {
+    expect(code).toContain('for (const item of ITEMS) {');
+    expect(code).toContain('first');
+    expect(code).toContain('second');
+  });
+
+  const expressionSource = `
+    component App(props: { mode: string }) {
+      const ITEMS = ['a', 'b'];
+      return <div>{props.mode === 'a' ? <span>first</span> : props.mode === 'b' ? <span>second</span> : ITEMS.map((item) => <span>{item}</span>)}</div>;
+    }
+  `;
+  bothModes('keeps nested conditional chains ending in maps (expression)', expressionSource, (code) => {
+    expect(code).toContain('for (const item of ITEMS) {');
+    expect(code).toContain('first');
+    expect(code).toContain('second');
+  });
+});
+
 
 describe('Statement-mode guard-clause early return', () => {
 	// `if (c) return X` with no else compiles the rest of the body as the

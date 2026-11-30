@@ -38,6 +38,7 @@ const INTRINSIC_TAGS = [
   'For',
   'Switch',
   'Match',
+  'Pending',
   'Md',
 ];
 

@@ -24,6 +24,9 @@ const SKIP_FILES = new Set(['__vesk_ambient.d.ts', '__vesk_runtime_override.d.ts
 
 export const AMBIENT = `
 declare namespace JSX {
+  interface ElementChildrenAttribute {
+    children: {};
+  }
   type VeskEventHandler<E extends Event = Event> = ((event: E) => void) | string;
   interface VeskCommonAttributes {
     key?: string | number;
@@ -549,6 +552,15 @@ declare function getAction(...args: unknown[]): unknown;
 declare function validateActionInput(...args: unknown[]): unknown;
 declare function issuesToFieldMap(...args: unknown[]): unknown;
 declare function isFormAction(...args: unknown[]): unknown;
+declare const Show: (props: { when: unknown; children?: Component; fallback?: Component }) => Component;
+declare const For: <T>(props: { each: readonly T[] | null | undefined; children: (item: T, index: number) => Component; fallback?: Component }) => Component;
+declare const Switch: (props: { children?: Component; fallback?: Component }) => Component;
+declare const Match: (props: { when: unknown; children?: Component }) => Component;
+declare const Pending: <T = unknown>(props: { children?: Component | (() => T | Promise<T>); fallback?: Component }) => Component;
+declare const Md: (props: { content?: string | Component; [key: string]: unknown }) => Component;
+declare const Redirect: (props: { to?: string; href?: string; [key: string]: unknown }) => Component;
+declare function primitive<P = Record<string, unknown>>(fn: (props: P, ...args: unknown[]) => Component): (props?: P, ...args: unknown[]) => Component;
+declare function leaf<T extends (...args: any[]) => any>(fn: T): T;
 `;
 
 export const RUNTIME_OVERRIDE = `

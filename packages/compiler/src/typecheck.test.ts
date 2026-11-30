@@ -444,6 +444,48 @@ test('typecheck: auto-imported names (useFetch etc.) resolve without an import',
   }
 });
 
+test('typecheck: auto-imported headless/async intrinsics resolve in both body modes', () => {
+  const f = fixture({
+    'app/statement.vsk': `component Statement() {
+  const items = [1, 2]
+  <div>
+    <Show when={true}>visible</Show>
+    <For each={items}>{(n) => <p>{n.toFixed(1)}</p>}</For>
+    <Switch><Match when={true}>yes</Match></Switch>
+    <Pending fallback={<p>loading</p>}>done</Pending>
+    <Md content="# hi" />
+    <Redirect to="/home" />
+  </div>
+}
+`,
+    'app/expression.vsk': `component Expression() {
+  const items = [1, 2]
+  return <div>
+    <Show when={true}>visible</Show>
+    <For each={items}>{(n) => <p>{n.toFixed(1)}</p>}</For>
+    <Switch><Match when={true}>yes</Match></Switch>
+    <Pending fallback={<p>loading</p>}>done</Pending>
+    <Md content="# hi" />
+    <Redirect to="/home" />
+  </div>
+}
+`,
+    'app/primitives.ts': `const Badge = primitive((props: { label: string }) => props.label)
+const Tagged = leaf(Badge)
+void Tagged({ label: 'x' })
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected clean typecheck for intrinsics in both modes, got:\n${msgs}`);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('typecheck: LoadingIndicator + useLoadingIndicator typecheck (statement mode)', () => {
   const f = fixture({
     'app/page.vsk': `component Page() {\n  <LoadingIndicator color="#f00" height={4} position="bottom" />\n}\n`,

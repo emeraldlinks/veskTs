@@ -200,14 +200,10 @@ if (cmd === 'build') {
       if (f) out += `\n  File: ${f}${l ? `:${l}${c ? `:${c}` : ''}` : ''}`;
       if (frame) out += `\n\n${frame}`;
       console.error(out);
-      if (err.stack && !String(err.stack).includes(err.message)) console.error(err.stack);
+      if (err.stack) console.error(err.stack);
     } else {
       console.error(`vesk build: error — ${(e as Error).message}`);
-      if ((e as Error).stack) {
-        // Only print stack if it contains more than message
-        const stack = (e as Error).stack as string;
-        if (stack && !stack.includes('at ')) console.error(stack);
-      }
+      if ((e as Error).stack) console.error((e as Error).stack);
     }
     process.exit(1);
   }

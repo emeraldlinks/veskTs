@@ -233,6 +233,27 @@ component ErrorGlobals() {
 }
 `;
 
+const INTRINSICS_DOC = `component StatementIntrinsics() {
+  const items = [1, 2]
+  <div>
+    <Show when={true}>visible</Show>
+    <For each={items}>{(n) => <p>{n.toFixed(1)}</p>}</For>
+    <Switch><Match when={true}>yes</Match></Switch>
+    <Pending fallback={<p>loading</p>}>done</Pending>
+  </div>
+}
+
+component ExpressionIntrinsics() {
+  const items = [1, 2]
+  return <div>
+    <Show when={true}>visible</Show>
+    <For each={items}>{(n) => <p>{n.toFixed(1)}</p>}</For>
+    <Switch><Match when={true}>yes</Match></Switch>
+    <Pending fallback={<p>loading</p>}>done</Pending>
+  </div>
+}
+`;
+
 const AUTO_ML_OLD = '<div class="wrap">';
 const AUTO_ML_NEW = '<div\n  class="wrap"\n  id="main"\n>';
 
@@ -425,6 +446,27 @@ async function main() {
       !labels.includes('Buffer') && !labels.includes('process'),
       `fatal state does not leak Node.js globals into tag completion`,
     );
+  });
+
+  if (run('intrinsics')) await withSession(BASIC, 'intrinsic-diagnostics', async (s) => {
+    const uri = 'file://' + resolve(BASIC, 'app/intrinsics.vsk');
+    s.open(uri, INTRINSICS_DOC);
+    s.replace(uri, 2, '', '', INTRINSICS_DOC);
+    await sleep(10000);
+
+    const diags = s.diagFor(uri);
+    const falsePositives = diags.filter((d) =>
+      /Cannot find name '(Show|For|Switch|Match|Pending)'/.test(String(d.message)) ||
+      /Parameter 'n' implicitly has an 'any' type/.test(String(d.message)),
+    );
+    assert(
+      falsePositives.length === 0,
+      `auto-imported intrinsics resolve in both body modes (${falsePositives.map((d) => d.message).join('; ') || 'clean'})`,
+    );
+
+    const tagPos = toPos(INTRINSICS_DOC, after(INTRINSICS_DOC, '<Pending') - 'Pending'.length);
+    const labels = await s.completion(uri, tagPos);
+    assert(labels.includes('Pending'), `tag completion offers vesk intrinsic 'Pending'`);
   });
 
   console.log(`\nResults: ${passed} passed, ${failed} failed`);

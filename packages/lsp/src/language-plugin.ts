@@ -11,15 +11,12 @@ import type {
 } from '@volar/language-core';
 import ts from 'typescript';
 import { URI } from 'vscode-uri';
-import { compileVskCodegen } from '@vesk/compiler';
+import { compileVskCodegen, parse } from '@vesk/compiler';
 import type { VskCodegenError, CodeMapping as CompilerCodeMapping } from '@vesk/compiler';
 import { createLogging } from './utils';
 import { noteStyleState } from './styleShim';
 
 const { log, logError, logWarning } = createLogging('[Vesk Language Plugin]');
-
-/** Source offset of the `&[name]` in `const &[name] = track(...)` (reactive-binding decls). */
-const REACTIVE_DECL_PATTERN = /(?:^|\n)\s*const\s+&\[([\w$]+)/g;
 
 /**
  * Default compiler options for the virtual TSX program. The fixture app has no
@@ -381,13 +378,34 @@ export class VeskVirtualCode implements VirtualCode {
  * Reactive binding names declared in the source, e.g. `const &[count] = track(0)`.
  */
 export function scanReactiveBindings(source: string): string[] {
-  const names: string[] = [];
-  REACTIVE_DECL_PATTERN.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = REACTIVE_DECL_PATTERN.exec(source)) !== null) {
-    names.push(match[1]);
+  const names = new Set<string>();
+  let ast: unknown;
+  try {
+    ast = parse(source);
+  } catch {
+    return [];
   }
-  return names;
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    const record = node as Record<string, unknown>;
+    if (record.type === 'VariableDeclaration') {
+      for (const decl of (record.declarations ?? []) as Record<string, any>[]) {
+        const id = decl?.id;
+        if (!id || id.type !== 'ArrayPattern' || id.lazy !== true) continue;
+        for (const element of id.elements ?? []) {
+          if (element?.type === 'Identifier' && typeof element.name === 'string') {
+            names.add(element.name);
+          }
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(record)) {
+      if (key === 'loc' || key === 'start' || key === 'end') continue;
+      visit(value);
+    }
+  };
+  visit(ast);
+  return [...names];
 }
 
 /**

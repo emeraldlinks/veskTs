@@ -1867,7 +1867,11 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   const parent = parentVar || '$root';
   const budget = hyd ? regionBudgetVar(ctx, skipK, regionBudget) : null;
   const rid = regionMarkerId(node);
-  const isOpaque = (n: unknown): n is OpaqueDynamicRegion => !!n && typeof (n as any).condition !== 'undefined';
+  const isOpaque = (n: unknown): n is OpaqueDynamicRegion =>
+    !!n &&
+    typeof (n as any).condition !== 'undefined' &&
+    Array.isArray((n as any).consequentNodes) &&
+    Array.isArray((n as any).alternateNodes);
   if (hyd && node.alternateNodes.length === 1 && isOpaque(node.alternateNodes[0])) {
     const chain: { cond: string; nodes: IRNode[]; id: string }[] = [];
     let cur: OpaqueDynamicRegion | null = node;
