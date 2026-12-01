@@ -1970,6 +1970,30 @@ async function buildMainBundle(
     ? `import { ${allRuntimeImports.join(', ')} } from '/_vesk/runtime.js';\n\n`
     : runtimeCode + '\n';
 
+  const hydrationEventHelper = `if (typeof globalThis.__vesk_dispatch_after_hydration !== 'function') {
+	globalThis.__vesk_dispatch_after_hydration = function(dispatch, event, target) {
+		var g = globalThis;
+		var pending = g.__vesk_hydration_promise;
+		if (g.__vesk_hydrated === false && pending) {
+			if (event && event.cancelable && typeof event.preventDefault === 'function' && (event.type === 'click' || event.type === 'submit' || event.type === 'dblclick' || event.type === 'contextmenu' || event.type === 'auxclick')) event.preventDefault();
+			var run = function() {
+				var current = g.__vesk_hydration_promise;
+				if (g.__vesk_hydrated === false && current && current !== pending) {
+					g.__vesk_dispatch_after_hydration(dispatch, event, target);
+					return;
+				}
+				if (target && target.isConnected === false) return;
+				dispatch(event);
+			};
+			if (typeof pending.then === 'function') pending.then(run, run);
+			else run();
+			return;
+		}
+		dispatch(event);
+	};
+}
+`;
+
   const cleanupFn = 'function __cleanup(start, end) {\n\tlet n = start.nextSibling;\n\twhile (n && n !== end) {\n\t\tconst next = n.nextSibling;\n\t\tn.remove();\n\t\tn = next;\n\t}\n}\n';
 
   const placeFn = 'function __place(start, end, nodes, fallback) {\n' +
@@ -2108,6 +2132,7 @@ async function buildMainBundle(
       .join('');
 
     const code = preamble +
+      hydrationEventHelper +
       'const __components = globalThis.__components || (globalThis.__components = {});\n' +
       'const __hydrators = globalThis.__hydrators || (globalThis.__hydrators = {});\n' +
       'const __runtime_comps = __components;\n\n' +
@@ -2141,6 +2166,7 @@ async function buildMainBundle(
   const routerOpts = buildRouterOpts({ routeDataCache }, hasServerMiddleware(routeTree));
 
   const code = preamble +
+    hydrationEventHelper +
     'const __components = {};\n' +
     'const __hydrators = {};\n' +
     'const __runtime_comps = __components;\n\n' +

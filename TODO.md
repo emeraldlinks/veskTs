@@ -19,6 +19,9 @@ Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
       the same hydration promise. Early events replay once hydration settles;
       click/submit defaults are suppressed so an early click cannot navigate
       away before the handler runs.
+- [x] Emitted the event-defer helper once in the client-bundle preamble instead
+      of copying it into every route chunk; `asset-budget` now passes
+      (`+20.2 KB` total, inside the 2% drift allowance).
 - [x] Added router tests for deferred navigation (both router factories),
       rejected-hydration release, SSR no-match flag lifetime, client-codegen
       tests for both dispatch paths, and a browser probe that clicks while

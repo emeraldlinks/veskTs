@@ -84,7 +84,7 @@ component ErrorPage(props: ErrorProps) {
 
   // Case A: no keyed map anywhere => reconcile must NOT be referenced.
   const simpleTree = [routeNode(appDir, '', '/', 0)];
-  const { main: simpleMain } = await generateClientBundle(simpleTree, appDir, new Map(), {
+  const { main: simpleMain, chunks: simpleChunks } = await generateClientBundle(simpleTree, appDir, new Map(), {
     importRuntime: true,
     codeSplit: true,
   });
@@ -100,6 +100,14 @@ component ErrorPage(props: ErrorProps) {
   await assert(
     simpleMain.includes('globalThis.track = track;'),
     'simple app: imported names still globalized',
+  );
+  await assert(
+    simpleMain.includes('globalThis.__vesk_dispatch_after_hydration = function(dispatch, event, target)'),
+    'simple app: event-defer helper is defined in the main bundle',
+  );
+  await assert(
+    simpleChunks.every(c => !c.code.includes('globalThis.__vesk_dispatch_after_hydration = function(dispatch, event, target)')),
+    'simple app: event-defer helper is not duplicated into route chunks',
   );
   await assert(
     !simpleMain.includes('reconcile is not defined'),

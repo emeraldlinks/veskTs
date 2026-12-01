@@ -523,30 +523,6 @@ const NON_BUBBLING_EVENTS = new Set([
   'toggle',
 ]);
 
-const EVENT_DEFER_HELPER = `if (typeof globalThis.__vesk_dispatch_after_hydration !== 'function') {
-	globalThis.__vesk_dispatch_after_hydration = function(dispatch, event, target) {
-		var g = globalThis;
-		var pending = g.__vesk_hydration_promise;
-		if (g.__vesk_hydrated === false && pending) {
-			if (event && event.cancelable && typeof event.preventDefault === 'function' && (event.type === 'click' || event.type === 'submit' || event.type === 'dblclick' || event.type === 'contextmenu' || event.type === 'auxclick')) event.preventDefault();
-			var run = function() {
-				var now = globalThis;
-				var current = now.__vesk_hydration_promise;
-				if (now.__vesk_hydrated === false && current && current !== pending) {
-					globalThis.__vesk_dispatch_after_hydration(dispatch, event, target);
-					return;
-				}
-				if (target && target.isConnected === false) return;
-				dispatch(event);
-			};
-			if (typeof pending.then === 'function') pending.then(run, run);
-			else run();
-			return;
-		}
-		dispatch(event);
-	};
-}`;
-
 function indent(code: string, level = 1): string {
   const pad = '\t'.repeat(level);
   return code.split('\n').map((l) => (l ? pad + l : '')).join('\n');
@@ -3380,15 +3356,12 @@ function emitClientFromIR(ir: IRRoot, options: { forceClient?: boolean; hydrate?
   const shadowedRuntimeNames = runtimeNames.filter(n => !boundLocally.has(n));
 
   const runtimeImport = `import { ${shadowedRuntimeNames.length > 0 ? shadowedRuntimeNames.join(', ') : 'destroy_block'} } from '@vesk/runtime';`;
-  const eventHelper = componentMapCode.includes('__vesk_dispatch_after_hydration')
-    ? EVENT_DEFER_HELPER + '\n'
-    : '';
 
   const moduleCode = `
 ${runtimeImport}
 ${importLines}
 ${topCode}
-${eventHelper}${componentMapCode}
+${componentMapCode}
 ${exportCode}
 `;
   return moduleCode.trim();

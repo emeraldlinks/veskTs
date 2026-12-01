@@ -939,16 +939,15 @@ describe('Client Codegen — Event Handlers', () => {
 		component App { return <button onClick={() => {}}>x</button>; }
 	`, (code) => {
 		expect(code).toContain('__vesk_dispatch_after_hydration(() => {');
-		expect(code).toContain('__vesk_hydration_promise');
-		expect(code).toContain('target.isConnected === false');
-		expect(code).toContain("event.type === 'click'");
+		expect(code).not.toContain('installHydrationEventDispatch');
+		expect(code).not.toContain('globalThis.__vesk_dispatch_after_hydration = function');
 	});
 
 	bothModes('direct events defer until hydration settles', `
 		component App { return <input onBlur={() => {}} />; }
 	`, (code) => {
 		expect(code).toContain('addEventListener("blur", (e) => globalThis.__vesk_dispatch_after_hydration(');
-		expect(code).toContain('__vesk_hydration_promise');
+		expect(code).not.toContain('globalThis.__vesk_dispatch_after_hydration = function');
 	});
 });
 
