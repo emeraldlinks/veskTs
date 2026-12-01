@@ -2,6 +2,20 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.1 — 2026-12-01
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime:** harden initial hydration
+- **tests:** wait for hydration before guardtest click
+- **lsp:** resolve false editor diagnostics
+
+### Performance
+
+- **adapter:** emit hydration event helper once
+
 ## 0.8.0 — 2026-11-29
 
 _No breaking changes._
