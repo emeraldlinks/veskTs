@@ -75,7 +75,7 @@ declare namespace JSX {
     onchange?: VeskEventHandler<Event>;
     onsubmit?: VeskEventHandler<SubmitEvent>;
   }
-  type Component = string | number | boolean | null | undefined | Component[];
+  type Component = string | number | boolean | null | undefined | void | Component[];
   interface VeskGlobalAttributes extends VeskCommonAttributes, VeskEventAttributes {
     children?: Component;
   }
@@ -394,9 +394,9 @@ declare namespace JSX {
     // resolve through the index signature, known tags get the typed members.
     [elemName: string]: unknown;
   }
-  type Component = string | number | boolean | null | undefined | Component[];
+  type Component = string | number | boolean | null | undefined | void | Component[];
 }
-declare type Component = string | number | boolean | null | undefined | Component[];
+declare type Component = string | number | boolean | null | undefined | void | Component[];
 declare const Head: (props: { children?: Component }) => Component;
 // Server-side .vsk code reads process.env (NODE_ENV, feature flags, secrets).
 // @types/node is not installed for browser targets, so declare the slice the

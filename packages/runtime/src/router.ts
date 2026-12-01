@@ -37,6 +37,7 @@ interface RouterInstance {
 	_depth: number;
 	start(): RouterInstance;
 	navigate(path: string, opts?: { replace?: boolean; scrollBehavior?: 'auto' | 'instant' | 'smooth' }): Promise<void> | void;
+	navigateNow(path: string, opts?: { replace?: boolean; scrollBehavior?: 'auto' | 'instant' | 'smooth' }): Promise<void> | void;
 	prefetch(path: string): void;
 	readonly currentPath: string;
 	/** True while an SPA navigation is in flight (shared with LoadingIndicator). */
@@ -450,11 +451,13 @@ async function renderNotFound(
 	router: RouterInstance,
 	match: RouteMatch,
 	container: HTMLElement,
+	navToken?: number,
 ): Promise<void> {
 	clearOfflineFlag(router, container);
 	const chain = match.matchChain;
 	const paramValues = match.params;
 	const notFoundFn = await resolveNotFoundComponent(router, chain);
+	if (!navIsCurrent(router, navToken)) return;
 	if (notFoundFn) {
 		const tempRoot = document.createDocumentFragment();
 		const walker = createHydrateWalker(tempRoot as unknown as HTMLElement, []);
@@ -529,10 +532,11 @@ async function renderOfflinePage(
 	router: RouterInstance,
 	match: RouteMatch,
 	container: HTMLElement,
+	navToken?: number,
 ): Promise<void> {
 	const url = match.pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
 	const chain = match.matchChain as unknown as Record<string, unknown>[];
-	const navTokenAtRender = (router as RouterInstance & { _navToken?: number })._navToken;
+	const navTokenAtRender = navToken ?? (router as RouterInstance & { _navToken?: number })._navToken;
 
 	// Debounced retry: a component that calls retry() while rendering must
 	// not trigger a navigate→fail→render→retry microtask loop.
@@ -545,6 +549,7 @@ async function renderOfflinePage(
 	};
 
 	const mountComponent = async (entry: Function | string): Promise<boolean> => {
+		if (!navIsCurrent(router, navTokenAtRender)) return false;
 		if (typeof entry === 'string') {
 			container.innerHTML = entry;
 			return true;
@@ -553,6 +558,7 @@ async function renderOfflinePage(
 		const walker = createHydrateWalker(tempRoot as unknown as HTMLElement, []);
 		const props = { url, params: match.params, retry: safeRetry, ...getNetworkState() };
 		const dom = await runInBlockWindow(() => entry(props, new Map(), walker));
+		if (!navIsCurrent(router, navTokenAtRender)) return false;
 		if (dom && typeof dom === 'object' && (dom as Node).nodeType) {
 			if (container.replaceChildren) container.replaceChildren(dom as Node);
 			else { container.innerHTML = ''; container.appendChild(dom as Node); }
@@ -595,10 +601,11 @@ async function renderOfflinePage(
 		const err = new Error('You are offline');
 		(err as Error & { statusCode?: number }).statusCode = 0;
 		(err as Error & { offline?: boolean }).offline = true;
-		await renderErrorPage(router, match, container, err);
+		await renderErrorPage(router, match, container, err, navTokenAtRender);
 		mounted = true;
 	}
 
+	if (!navIsCurrent(router, navTokenAtRender)) return;
 	if (!mounted) {
 		container.innerHTML = defaultOfflineHtml(url);
 		const retryBtn = (container.querySelector ? container.querySelector('[data-vesk-offline-retry]') : null) as HTMLElement | null;
@@ -622,7 +629,7 @@ async function renderOfflinePage(
 				unsubscribe();
 				return;
 			}
-			void renderOfflinePage(router, match, container);
+			void renderOfflinePage(router, match, container, navTokenAtRender);
 		});
 	}
 }
@@ -861,6 +868,7 @@ function renderMatch(router: RouterInstance, match: RouteMatch, container: HTMLE
 	let pageNode: RouteNode | null = findPageNodeOrFailed(match);
 
 	const mountNotFound = (nfDom: unknown): void => {
+		if (!navIsCurrent(router, navToken)) return;
 		if (nfDom && typeof nfDom === 'object' && (nfDom as Node).nodeType) {
 			if (container.replaceChildren) container.replaceChildren(nfDom as Node);
 			else { container.innerHTML = ''; container.appendChild(nfDom as Node); }
@@ -908,16 +916,19 @@ function renderMatch(router: RouterInstance, match: RouteMatch, container: HTMLE
 				match,
 				container,
 				chunkErr0 || new Error(`Component "${pageNode._pageName}" is unavailable`),
+				navToken,
 			);
 		}
 		return looksOffline().then((offline) => {
-			if (offline) return renderOfflinePage(router, match, container);
+			if (!navIsCurrent(router, navToken)) return;
+			if (offline) return renderOfflinePage(router, match, container, navToken);
 			const chunkErr = chunkErrorForNode(pageNode);
 			return renderErrorPage(
 				router,
 				match,
 				container,
 				chunkErr || new Error(`Component "${pageNode._pageName}" is unavailable`),
+				navToken,
 			);
 		});
 	}
@@ -1055,7 +1066,7 @@ function renderMatch(router: RouterInstance, match: RouteMatch, container: HTMLE
 	} catch (error: unknown) {
 		if (error instanceof NotFoundError) {
 			if (typeof console !== 'undefined') console.error('[vesk-debug] NotFoundError in renderLayoutChain:', error);
-			return renderNotFound(router, match, container);
+			return renderNotFound(router, match, container, navToken);
 		}
 		let errDom: unknown;
 		try {
@@ -1075,7 +1086,7 @@ function renderMatch(router: RouterInstance, match: RouteMatch, container: HTMLE
 			(resolved) => { mountDom(resolved); },
 			(error: unknown) => {
 				if (error instanceof NotFoundError) {
-					return renderNotFound(router, match, container);
+					return renderNotFound(router, match, container, navToken);
 				}
 				return Promise.resolve(renderErrorInLayout(error)).then(
 					mountDom,
@@ -1179,6 +1190,21 @@ async function renderErrorPage(
 	}
 }
 
+type HydrationTracker = {
+	__vesk_hydrated?: boolean;
+	__vesk_hydration_promise?: Promise<void> | null;
+};
+
+function hydrationTracker(): HydrationTracker {
+	return globalThis as HydrationTracker;
+}
+
+function markHydrationSettled(): void {
+	const g = hydrationTracker();
+	g.__vesk_hydrated = true;
+	g.__vesk_hydration_promise = null;
+}
+
 /**
  * Marks the initial-hydration lifecycle on `globalThis.__vesk_hydrated`.
  * `window.__vesk_router` is assigned before the layout/page hydration runs, and
@@ -1189,13 +1215,25 @@ async function renderErrorPage(
  * the error path still renders an interactive error component).
  */
 function trackHydration(promise: Promise<void>): Promise<void> {
-	const g = globalThis as { __vesk_hydrated?: boolean };
+	const g = hydrationTracker();
 	g.__vesk_hydrated = false;
-	promise.then(
-		() => { g.__vesk_hydrated = true; },
-		() => { g.__vesk_hydrated = true; },
+	const tracked = promise.then(
+		() => { if (g.__vesk_hydration_promise === tracked) markHydrationSettled(); },
+		() => { if (g.__vesk_hydration_promise === tracked) markHydrationSettled(); },
 	);
-	return promise;
+	g.__vesk_hydration_promise = tracked;
+	return tracked;
+}
+
+function whenHydrationSettled(run: () => Promise<void> | void): Promise<void> | void {
+	const g = hydrationTracker();
+	if (g.__vesk_hydrated !== false || !g.__vesk_hydration_promise) return run();
+	const pending = g.__vesk_hydration_promise;
+	return pending.then(run, run);
+}
+
+function navIsCurrent(router: RouterInstance, navToken?: number): boolean {
+	return navToken === undefined || (router._navToken || 0) === navToken;
 }
 
 async function hydrateInitial(
@@ -1216,6 +1254,7 @@ async function hydrateInitial(
 	let pageNode: RouteNode | null = findPageNodeOrFailed(match);
 	if (!pageNode) {
 		const notFoundFn = await resolveNotFoundComponent(router, chain);
+		if (!navIsCurrent(router, hydrationNavToken)) return;
 		if (notFoundFn) {
 			const nfProps = { params: paramValues, url: match.pathname || window.location.pathname };
 			const walker2 = createHydrateWalker(container);
@@ -1296,7 +1335,8 @@ async function hydrateInitial(
 		// offline that is a connectivity problem — show the offline
 		// experience; otherwise render the error boundary for this route.
 		if (await looksOffline()) {
-			await renderOfflinePage(router, match, container);
+			if (!navIsCurrent(router, hydrationNavToken)) return;
+			await renderOfflinePage(router, match, container, hydrationNavToken);
 			return;
 		}
 		const chunkErr = chunkErrorForNode(pageNode);
@@ -1409,6 +1449,7 @@ async function hydrateInitial(
 		setIsHydrating(false);
 	} catch (error: unknown) {
 		setIsHydrating(false);
+		if (!navIsCurrent(router, hydrationNavToken)) return;
 		if ((globalThis as { __vesk_hydrate_debug?: boolean }).__vesk_hydrate_debug) {
 			// eslint-disable-next-line no-console
 			console.error('[hyd-dbg] hydrateInitial FAILED:', error);
@@ -1422,11 +1463,12 @@ async function hydrateInitial(
 		// component replaces just the page slot and the layout/nav survives.
 		if (error instanceof NotFoundError) {
 			if (typeof console !== 'undefined') console.error('[vesk-debug] NotFoundError during hydration:', error);
-			await renderNotFound(router, match, container);
+			await renderNotFound(router, match, container, hydrationNavToken);
 			return;
 		}
 		try {
-			await renderMatch(router, match, container);
+			(container as HTMLElement & { __veskMountToken?: number }).__veskMountToken = hydrationNavToken;
+			await renderMatch(router, match, container, hydrationNavToken);
 		} catch (err2: unknown) {
 			await renderErrorPage(router, match, container, err2, hydrationNavToken);
 		}
@@ -1624,17 +1666,22 @@ export function createRouter(
 					this._currentMatch = match;
 				} else {
 					this.navigate(path, { replace: true });
-					(globalThis as { __vesk_hydrated?: boolean }).__vesk_hydrated = true;
+					markHydrationSettled();
 				}
 			} else {
 				this.navigate(path, { replace: true });
-				(globalThis as { __vesk_hydrated?: boolean }).__vesk_hydrated = true;
+				markHydrationSettled();
 			}
 
 			return this;
 		},
 
 		navigate(path: string, opts = {}) {
+			const self = this;
+			return whenHydrationSettled(() => self.navigateNow(path, opts));
+		},
+
+		navigateNow(path: string, opts = {}) {
 			const previousRoute = currentRouteValue();
 			const mode = hashModeOf(this);
 			const raw = mode && typeof path === 'string' && path.startsWith('#/') ? path.slice(1) : path;
@@ -2070,16 +2117,19 @@ export function createFileRouter(routeTree: RouteNode[], options: FileRouterOpti
 					};
 					trackHydration(hydrateInitial(router, boundaryMatch, container, hydrateStrategy));
 					router._currentMatch = boundaryMatch;
-					(globalThis as { __vesk_hydrated?: boolean }).__vesk_hydrated = true;
 				}
 			} else {
 				router.navigate(path, { replace: true });
-				(globalThis as { __vesk_hydrated?: boolean }).__vesk_hydrated = true;
+				markHydrationSettled();
 			}
 			return router;
 		},
 
 		navigate(pathname: string, opts = {}) {
+			return whenHydrationSettled(() => router.navigateNow(pathname, opts));
+		},
+
+		navigateNow(pathname: string, opts = {}) {
 			const previousRoute = currentRouteValue();
 			const mode = hashModeOf(router);
 			const raw = mode && typeof pathname === 'string' && pathname.startsWith('#/') ? pathname.slice(1) : pathname;
@@ -2297,7 +2347,7 @@ export function createFileRouter(routeTree: RouteNode[], options: FileRouterOpti
 					loadingFinish({ error: true });
 					looksOffline().then((offline) => {
 						navDebug('handleNavFailure verdict', offline ? 'offline' : 'online');
-						if (offline) return void renderOfflinePage(router, match!, container);
+						if (offline) return void renderOfflinePage(router, match!, container, navToken);
 						return void renderErrorPage(router, match!, container, err, navToken);
 					}).catch(() => {});
 				};

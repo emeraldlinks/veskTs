@@ -523,6 +523,30 @@ const NON_BUBBLING_EVENTS = new Set([
   'toggle',
 ]);
 
+const EVENT_DEFER_HELPER = `if (typeof globalThis.__vesk_dispatch_after_hydration !== 'function') {
+	globalThis.__vesk_dispatch_after_hydration = function(dispatch, event, target) {
+		var g = globalThis;
+		var pending = g.__vesk_hydration_promise;
+		if (g.__vesk_hydrated === false && pending) {
+			if (event && event.cancelable && typeof event.preventDefault === 'function' && (event.type === 'click' || event.type === 'submit' || event.type === 'dblclick' || event.type === 'contextmenu' || event.type === 'auxclick')) event.preventDefault();
+			var run = function() {
+				var now = globalThis;
+				var current = now.__vesk_hydration_promise;
+				if (now.__vesk_hydrated === false && current && current !== pending) {
+					globalThis.__vesk_dispatch_after_hydration(dispatch, event, target);
+					return;
+				}
+				if (target && target.isConnected === false) return;
+				dispatch(event);
+			};
+			if (typeof pending.then === 'function') pending.then(run, run);
+			else run();
+			return;
+		}
+		dispatch(event);
+	};
+}`;
+
 function indent(code: string, level = 1): string {
   const pad = '\t'.repeat(level);
   return code.split('\n').map((l) => (l ? pad + l : '')).join('\n');
@@ -617,17 +641,21 @@ hydrate = false;
       lines.push(`if (!document.${guard}) {`);
       lines.push(`\tdocument.${guard} = true;`);
       lines.push(`\tdocument.addEventListener(${JSON.stringify(type)}, (e) => {`);
+      lines.push(`\t\tvar __target = e.target;`);
+      lines.push(`\t\tif (__target && __target.nodeType !== 1) __target = __target.parentElement;`);
+      lines.push(`\t\tglobalThis.__vesk_dispatch_after_hydration(() => {`);
       // Walk up from the target to the nearest element that actually has a
       // handler for this event. Using `closest('[data-vsk-ev]')` alone stops at
       // the nearest event-capable element even when its handler is undefined
       // (`<Button/>` forwards an optional onClick that was never passed), which
       // shadows a real handler on an ancestor (e.g. a Popover trigger wrapper).
-      lines.push(`\t\tvar el = e.target;`);
-      lines.push(`\t\tif (el && el.nodeType !== 1) el = el.parentElement;`);
-      lines.push(`\t\twhile (el && el.nodeType === 1) {`);
-      lines.push(`\t\t\tif (el.${prop}) { el.${prop}(e); break; }`);
-      lines.push(`\t\t\tel = el.parentElement;`);
-      lines.push(`\t\t}`);
+      lines.push(`\t\t\tvar el = e.target;`);
+      lines.push(`\t\t\tif (el && el.nodeType !== 1) el = el.parentElement;`);
+      lines.push(`\t\t\twhile (el && el.nodeType === 1) {`);
+      lines.push(`\t\t\t\tif (el.${prop}) { el.${prop}(e); break; }`);
+      lines.push(`\t\t\t\tel = el.parentElement;`);
+      lines.push(`\t\t\t}`);
+      lines.push(`\t\t}, e, __target);`);
       lines.push(`\t});`);
       lines.push(`}`);
     }
@@ -985,7 +1013,7 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
           const handler = transformTracked(attr.expression as any, tracked);
           if (NON_BUBBLING_EVENTS.has(eventName)) {
             ctx.directEvents.add(eventName);
-            ctx.push(`${ssrEl}.addEventListener(${JSON.stringify(eventName)}, ${handler});`);
+            ctx.push(`${ssrEl}.addEventListener(${JSON.stringify(eventName)}, (e) => globalThis.__vesk_dispatch_after_hydration((${handler}), e, ${ssrEl}));`);
           } else {
             const prop = `__evh_${eventName}`;
             ctx.delegatedEvents.add(eventName);
@@ -1068,7 +1096,7 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
       const handler = transformTracked(attr.expression as any, tracked);
       if (NON_BUBBLING_EVENTS.has(eventName)) {
         ctx.directEvents.add(eventName);
-        ctx.push(`${el}.addEventListener(${JSON.stringify(eventName)}, ${handler});`);
+        ctx.push(`${el}.addEventListener(${JSON.stringify(eventName)}, (e) => globalThis.__vesk_dispatch_after_hydration((${handler}), e, ${el}));`);
       } else {
         const prop = `__evh_${eventName}`;
         ctx.delegatedEvents.add(eventName);
@@ -3352,12 +3380,15 @@ function emitClientFromIR(ir: IRRoot, options: { forceClient?: boolean; hydrate?
   const shadowedRuntimeNames = runtimeNames.filter(n => !boundLocally.has(n));
 
   const runtimeImport = `import { ${shadowedRuntimeNames.length > 0 ? shadowedRuntimeNames.join(', ') : 'destroy_block'} } from '@vesk/runtime';`;
+  const eventHelper = componentMapCode.includes('__vesk_dispatch_after_hydration')
+    ? EVENT_DEFER_HELPER + '\n'
+    : '';
 
   const moduleCode = `
 ${runtimeImport}
 ${importLines}
 ${topCode}
-${componentMapCode}
+${eventHelper}${componentMapCode}
 ${exportCode}
 `;
   return moduleCode.trim();

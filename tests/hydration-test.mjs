@@ -540,7 +540,9 @@ async function main() {
   console.log('\n=== TEST 9: Streaming ===');
   {
     const page = await browser.newPage();
-    const response = await goto(page, BASE, { waitUntil: 'networkidle0' });
+    await page.setCacheEnabled(false);
+    await page.setExtraHTTPHeaders({ 'accept-encoding': 'identity' });
+    const response = await goto(page, BASE + '/?stream=' + Date.now(), { waitUntil: 'networkidle0' });
     const headers = response.headers();
     const encoding = headers['transfer-encoding'] || '';
     assert(encoding === 'chunked', `Transfer-Encoding: ${encoding}`);
@@ -2667,6 +2669,44 @@ async function main() {
     assert(state.body.includes('Welcome to Vesk'), '29 error Link renders the home page');
     assert(state.spa, '29 error Link navigates without a full reload');
     assert(errors.length === 0, `29 zero pageerrors (got ${errors.length}: ${errors.join(', ')})`);
+    await page.close();
+  }
+
+  {
+    console.log('\n=== TEST 30: delegated events defer during hydration ===');
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    await goto(page, BASE + '/guardtest', { waitUntil: 'networkidle0' });
+    await page.waitForFunction(
+      () => window.__vesk_hydrated === true && document.querySelector('#icon-btn .icon-cross') !== null,
+      { timeout: 15000 },
+    );
+    await page.evaluate(() => {
+      window.__vesk_hydrated = false;
+      window.__vesk_hydration_promise = new Promise((resolve) => { window.__releaseHydration = resolve; });
+    });
+    await clickEl(page, '#icon-btn');
+    await new Promise(r => setTimeout(r, 250));
+    const held = await page.evaluate(() => ({
+      check: document.querySelector('#icon-btn .icon-check') !== null,
+      cross: document.querySelector('#icon-btn .icon-cross') !== null,
+    }));
+    assert(!held.check && held.cross, '30 click handler does not run while hydration is pending');
+
+    await page.evaluate(() => {
+      window.__vesk_hydrated = true;
+      window.__vesk_hydration_promise = null;
+      window.__releaseHydration();
+    });
+    await page.waitForFunction(() => document.querySelector('#icon-btn .icon-check') !== null, { timeout: 5000 });
+    const replayed = await page.evaluate(() => ({
+      check: document.querySelector('#icon-btn .icon-check') !== null,
+      extraneous: [...document.querySelectorAll('.icon-check, .icon-cross')].filter(n => !n.closest('#icon-btn')).length,
+    }));
+    assert(replayed.check, '30 deferred click replays after hydration settles');
+    assert(replayed.extraneous === 0, `30 deferred replay keeps icons inside the button (got ${replayed.extraneous})`);
+    assert(errors.length === 0, `30 zero pageerrors (got ${errors.length}: ${errors.join(', ')})`);
     await page.close();
   }
 

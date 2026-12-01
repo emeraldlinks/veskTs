@@ -2878,6 +2878,102 @@ describe('NavLink activeClass', () => {
 	});
 });
 
+describe('initial hydration navigation gate', () => {
+	function installPendingHydration() {
+		const g = globalThis as any;
+		const prevHydrated = g.__vesk_hydrated;
+		const prevPromise = g.__vesk_hydration_promise;
+		let release!: () => void;
+		let reject!: (error: unknown) => void;
+		const promise = new Promise<void>((resolve, rej) => {
+			release = () => { resolve(); };
+			reject = rej;
+		});
+		void promise.catch(() => {});
+		g.__vesk_hydrated = false;
+		g.__vesk_hydration_promise = promise;
+		return {
+			async settle() {
+				g.__vesk_hydrated = true;
+				g.__vesk_hydration_promise = null;
+				release();
+				await tick();
+			},
+			async fail(error: unknown) {
+				g.__vesk_hydrated = true;
+				g.__vesk_hydration_promise = null;
+				reject(error);
+				await tick();
+			},
+			restore() {
+				g.__vesk_hydrated = prevHydrated;
+				g.__vesk_hydration_promise = prevPromise;
+			},
+		};
+	}
+
+	function makeHydrationRouter(kind: 'file' | 'core') {
+		window.location.pathname = '/';
+		const container = document.createElement('div');
+		container.appendChild(document.createTextNode('SSR'));
+		const tree = buildRouteTree([
+			{ path: '/', page: () => document.createTextNode('Home') },
+			{ path: '/about', page: () => document.createTextNode('About') },
+		]);
+		const router = kind === 'file'
+			? createFileRouter(tree, { container })
+			: createRouter(tree, { container });
+		router.start();
+		return { container, router };
+	}
+
+	for (const kind of ['file', 'core'] as const) {
+		testAsync(`${kind} router defers navigate until initial hydration settles`, async () => {
+			const { container, router } = makeHydrationRouter(kind);
+			const hydration = installPendingHydration();
+			try {
+				const nav = router.navigate('/about');
+				expect(container.textContent).toBe('SSR');
+				await hydration.settle();
+				await nav;
+				expect(container.textContent).toBe('About');
+			} finally {
+				hydration.restore();
+			}
+		});
+
+		testAsync(`${kind} router still navigates when initial hydration rejects`, async () => {
+			const { container, router } = makeHydrationRouter(kind);
+			const hydration = installPendingHydration();
+			try {
+				const nav = router.navigate('/about');
+				expect(container.textContent).toBe('SSR');
+				await hydration.fail(new Error('hydration failed'));
+				await nav;
+				expect(container.textContent).toBe('About');
+			} finally {
+				hydration.restore();
+			}
+		});
+	}
+
+	testAsync('SSR no-match hydration keeps the hydrated flag false until it settles', async () => {
+		const prevPath = window.location.pathname;
+		window.location.pathname = '/not-a-route';
+		const container = document.createElement('div');
+		container.appendChild(document.createTextNode('SSR 404'));
+		const tree = buildRouteTree([{ path: '/', page: () => document.createTextNode('Home') }]);
+		try {
+			createFileRouter(tree, { container }).start();
+			expect((globalThis as any).__vesk_hydrated).toBe(false);
+			await tick();
+			expect((globalThis as any).__vesk_hydrated).toBe(true);
+		} finally {
+			window.location.pathname = prevPath;
+		}
+	});
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);
 console.log('All runtime router tests passed!');

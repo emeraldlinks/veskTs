@@ -506,6 +506,21 @@ test('typecheck: LoadingIndicator + useLoadingIndicator typecheck (statement mod
   }
 });
 
+test('typecheck: loops nested in JSX children are clean', () => {
+  const f = fixture({
+    'app/page.vsk': `component Page() {\n  const items = ['one', 'two']\n  <div class="list">\n    for (const item of items; key item) {\n      <span>{item}</span>\n    }\n  </div>\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected clean typecheck for nested JSX loops, got:\n${msgs}`);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('typecheck: const track decl typechecks (no "const let" regression)', () => {
   const f = fixture({
     'app/page.vsk': `component Page() {\n  const &[count] = track<number>(10)\n  <p>{count}</p>\n}\n`,

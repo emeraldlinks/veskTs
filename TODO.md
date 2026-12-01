@@ -5,6 +5,31 @@
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 
+**This session (hydration navigation gate):**
+
+- [x] Gated `router.navigate()` on the initial-hydration promise so early link
+      clicks and programmatic redirects cannot mutate `#root` mid-claim and
+      surface a client-side 500. Hydration flag/promise are tracked with an
+      identity guard, and rejected hydration still releases queued navigations.
+- [x] Removed premature `__vesk_hydrated = true` assignments from SSR
+      no-match/boundary startup paths.
+- [x] Threaded the hydration/navigation token through not-found, offline, and
+      error recovery renders so a late recovery cannot clobber a newer route.
+- [x] Gated compiler-emitted delegated and non-bubbling direct DOM handlers on
+      the same hydration promise. Early events replay once hydration settles;
+      click/submit defaults are suppressed so an early click cannot navigate
+      away before the handler runs.
+- [x] Added router tests for deferred navigation (both router factories),
+      rejected-hydration release, SSR no-match flag lifetime, client-codegen
+      tests for both dispatch paths, and a browser probe that clicks while
+      hydration is artificially pending.
+- [x] Fixed the production streaming assertion to request a fresh,
+      uncompressed response, since brotli content-length responses no longer
+      expose `Transfer-Encoding: chunked`.
+- [x] Verification: `npm run typecheck`, router 126/126, hydrate 113/113,
+      client-codegen 435/435, dev hydration 606/606, production hydration
+      603 passed / 3 skipped, `tests/production-hydration-test.mjs` 77/77.
+
 **This session (create-vesk AI contract):**
 
 - [x] Added generated `AGENTS.md` to `create-vesk` projects: a detailed,

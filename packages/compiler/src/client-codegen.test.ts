@@ -934,6 +934,22 @@ describe('Client Codegen — Event Handlers', () => {
 		expect(code).toContain('el = el.parentElement;');
 		expect(code).not.toContain("closest('[data-vsk-ev]')");
 	});
+
+	bothModes('delegated events defer until hydration settles', `
+		component App { return <button onClick={() => {}}>x</button>; }
+	`, (code) => {
+		expect(code).toContain('__vesk_dispatch_after_hydration(() => {');
+		expect(code).toContain('__vesk_hydration_promise');
+		expect(code).toContain('target.isConnected === false');
+		expect(code).toContain("event.type === 'click'");
+	});
+
+	bothModes('direct events defer until hydration settles', `
+		component App { return <input onBlur={() => {}} />; }
+	`, (code) => {
+		expect(code).toContain('addEventListener("blur", (e) => globalThis.__vesk_dispatch_after_hydration(');
+		expect(code).toContain('__vesk_hydration_promise');
+	});
 });
 
 describe('Client Codegen — Refs', () => {
