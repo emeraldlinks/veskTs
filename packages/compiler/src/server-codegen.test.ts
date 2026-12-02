@@ -1847,7 +1847,8 @@ describe('Root Event Delegation', () => {
 			let &[c] = track(0);
 			<button onClick={() => c.set(1)}>Click</button>
 		}`, 'App', { forceClient: true, hydrate: true });
-		expect(code).toContain('__vesk_dlg_click');
+		expect(code).toContain('__vesk_ensure_delegate("click")');
+		expect(code).not.toContain('__vesk_dlg_click');
 		expect(code).toContain('data-vsk-ev');
 		expect(code).toContain('__evh_click');
 	});

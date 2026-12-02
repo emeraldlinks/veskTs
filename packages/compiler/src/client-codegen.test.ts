@@ -878,13 +878,34 @@ describe('Client Codegen — layout slot scoping & claimed-sibling appends', () 
 
 });
 
+describe('Client Codegen — Component Activation', () => {
+	bothModes('hoists the active-component wrapper into the runtime helper', `
+		component App { let &[count] = track(0); <div>{count}</div> }
+	`, (code) => {
+		expect(code).toContain('__vesk_component(props, (props) => {');
+		expect(code).not.toContain('props = reactiveProps(props);');
+		expect(code).not.toContain('const __prev = getActiveComponent();');
+		expect(code).not.toContain('setActiveComponent(__prev);');
+	});
+
+	bothModes('async components use an async render callback', `
+		async component App {
+			const data = await Promise.resolve(1);
+			<div>{data}</div>
+		}
+	`, (code) => {
+		expect(code).toContain('__vesk_component(props, async (props) => {');
+	});
+});
+
 describe('Client Codegen — Event Handlers', () => {
 
 	// Expression mode
 	bothModes('addEventListener expression mode', `
 		component App { let &[count, c] = track(0); return <button onClick={() => c.set(count + 1)}>+</button>; }
 	`, (code) => {
-		expect(code).toContain('addEventListener');
+		expect(code).toContain('__vesk_ensure_delegate("click")');
+		expect(code).not.toContain('document.addEventListener("click"');
 		expect(code).toContain('click');
 		expect(code).toContain('c.set');
 		expect(code).toContain('get(c)');
@@ -896,7 +917,8 @@ describe('Client Codegen — Event Handlers', () => {
 			<button onClick={() => c.set(count + 1)}>+</button>
 		}
 	`, (code) => {
-		expect(code).toContain('addEventListener');
+		expect(code).toContain('__vesk_ensure_delegate("click")');
+		expect(code).not.toContain('document.addEventListener("click"');
 		expect(code).toContain('click');
 		expect(code).toContain('c.set');
 		expect(code).toContain('get(c)');
@@ -930,15 +952,17 @@ describe('Client Codegen — Event Handlers', () => {
 	bothModes('delegated events fall through an undefined handler to an ancestor', `
 		component App { return <div onClick={() => {}}><button onClick={undefined}>x</button></div>; }
 	`, (code) => {
-		expect(code).toContain('while (el && el.nodeType === 1)');
-		expect(code).toContain('el = el.parentElement;');
+		expect(code).toContain('__vesk_ensure_delegate("click")');
+		expect(code).not.toContain('while (el && el.nodeType === 1)');
+		expect(code).not.toContain('el = el.parentElement;');
 		expect(code).not.toContain("closest('[data-vsk-ev]')");
 	});
 
 	bothModes('delegated events defer until hydration settles', `
 		component App { return <button onClick={() => {}}>x</button>; }
 	`, (code) => {
-		expect(code).toContain('__vesk_dispatch_after_hydration(() => {');
+		expect(code).toContain('__vesk_ensure_delegate("click")');
+		expect(code).not.toContain('__vesk_dispatch_after_hydration(() => {');
 		expect(code).not.toContain('installHydrationEventDispatch');
 		expect(code).not.toContain('globalThis.__vesk_dispatch_after_hydration = function');
 	});
@@ -1356,11 +1380,12 @@ describe('Client Codegen — Sub-Component Static Extraction', () => {
 	`, (code, mode) => {
 		if (mode === 'hydrate') {
 			expect(code).toContain('nextElement');
-			expect(code).toContain('addEventListener');
+			expect(code).toContain('__evh_click');
 		} else {
 			expect(code).toContain('createElement');
-			expect(code).toContain('addEventListener');
+			expect(code).toContain('__evh_click');
 		}
+		expect(code).toContain('__vesk_ensure_delegate("click")');
 	});
 
 	// Track+dynamic inside client component: only dynamic nodes get matched

@@ -1,5 +1,6 @@
 import { get, scope, set_active_block } from '@vesk/runtime/src/ripple-runtime';
 import { root } from '@vesk/runtime/src/ripple-blocks';
+import { getActiveComponent, setActiveComponent } from '@vesk/runtime/src/context';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -211,6 +212,66 @@ export function reactiveProps<T extends Record<string, unknown>>(props: T): T {
 			}
 			return val;
 		},
+	});
+}
+
+export function __vesk_component<T>(props: Record<string, unknown>, render: (props: Record<string, unknown>) => T): T | Promise<T> {
+	const reactive = reactiveProps(props);
+	const prev = getActiveComponent();
+	setActiveComponent({ c: null, p: prev });
+	try {
+		const result = render(reactive);
+		if (result && typeof (result as { then?: unknown }).then === 'function') {
+			return (result as unknown as Promise<T>).then(
+				(value) => {
+					setActiveComponent(prev);
+					return value;
+				},
+				(error) => {
+					setActiveComponent(prev);
+					throw error;
+				},
+			);
+		}
+		setActiveComponent(prev);
+		return result;
+	} catch (error) {
+		setActiveComponent(prev);
+		throw error;
+	}
+}
+
+export function __vesk_ensure_delegate(type: string): void {
+	const g = globalThis as typeof globalThis & {
+		document?: Document & Record<string, unknown>;
+		__vesk_dispatch_after_hydration?: (dispatch: () => void, event: Event, target: Node | null) => void;
+	};
+	const doc = g.document;
+	if (!doc) return;
+	const guard = `__vesk_dlg_${type}`;
+	if (doc[guard]) return;
+	doc[guard] = true;
+	doc.addEventListener(type, (event) => {
+		let target = event.target as Node | null;
+		if (target && target.nodeType !== 1) target = target.parentElement;
+		const dispatch = () => {
+			let el = event.target as Node | null;
+			if (el && el.nodeType !== 1) el = el.parentElement;
+			const prop = `__evh_${type}`;
+			while (el && el.nodeType === 1) {
+				const handler = (el as unknown as Record<string, unknown>)[prop];
+				if (typeof handler === 'function') {
+					(handler as (event: Event) => void)(event);
+					break;
+				}
+				el = (el as Element).parentElement;
+			}
+		};
+		if (typeof g.__vesk_dispatch_after_hydration === 'function') {
+			g.__vesk_dispatch_after_hydration(dispatch, event, target);
+		} else {
+			dispatch();
+		}
 	});
 }
 

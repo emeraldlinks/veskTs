@@ -110,6 +110,26 @@ component ErrorPage(props: ErrorProps) {
     'simple app: event-defer helper is not duplicated into route chunks',
   );
   await assert(
+    simpleMain.includes('globalThis.__vesk_component = __vesk_component;'),
+    'simple app: component activation helper is globalized once',
+  );
+  await assert(
+    simpleMain.includes('globalThis.__vesk_ensure_delegate = __vesk_ensure_delegate;'),
+    'simple app: delegated-event helper is globalized once',
+  );
+  await assert(
+    simpleChunks.every(c => !c.code.includes('function __vesk_component') && !c.code.includes('function __vesk_ensure_delegate')),
+    'simple app: component/delegate helpers are not duplicated into route chunks',
+  );
+  await assert(
+    simpleChunks.every(c => c.code.includes('const __components = globalThis.__components;') && c.code.includes('const __hydrators = globalThis.__hydrators;')),
+    'simple app: route chunks alias registries without recreating them',
+  );
+  await assert(
+    simpleChunks.every(c => !c.code.includes('globalThis.__components || (globalThis.__components = {})')),
+    'simple app: route chunks do not re-create the component registry',
+  );
+  await assert(
     !simpleMain.includes('reconcile is not defined'),
     'simple app: no dead reconcile reference',
   );

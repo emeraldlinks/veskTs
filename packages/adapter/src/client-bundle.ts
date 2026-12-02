@@ -1168,7 +1168,7 @@ export async function generateClientBundle(
     }
 
     const chunkIIFE = (body: string): string =>
-      `(()=>{\nconst __components = globalThis.__components || (globalThis.__components = {});\nconst __hydrators = globalThis.__hydrators || (globalThis.__hydrators = {});\n${body}\n})();\n`;
+      `(()=>{\nconst __components = globalThis.__components;\nconst __hydrators = globalThis.__hydrators;\n${body}\n})();\n`;
 
     /**
      * Modules imported by MORE THAN ONE chunk are bundled ONCE and shipped
@@ -1360,7 +1360,7 @@ export async function generateClientBundle(
         // bundle entry.
         const tmpBase = mkdtempSync(join(resolve(appDir, '..'), 'tmp-vesk-chunk-'));
         const tmpFile = join(tmpBase, 'entry.js');
-        const toBundle = `const __components = globalThis.__components || (globalThis.__components = {});\nconst __hydrators = globalThis.__hydrators || (globalThis.__hydrators = {});\n${entry.code}\n`;
+        const toBundle = `const __components = globalThis.__components;\nconst __hydrators = globalThis.__hydrators;\n${entry.code}\n`;
         writeFileSync(tmpFile, toBundle);
         // Keeps a database driver out of a browser bundle. The interception has
         // to be here, inside the bundler, because that is the only place the
@@ -1953,7 +1953,7 @@ async function buildMainBundle(
   routeDataCache?: number,
   sharedModuleBundle = '',
 ): Promise<string> {
-  const baseRuntimeImports = ['createFileRouter', 'get', 'set', 'effect', 'track', 'destroy_block', 'getActiveComponent', 'setActiveComponent', 'NavLink', 'Link', 'reactiveProps', 'matchRoute', 'ensureChunk', 'toDomNode', 'rerenderNode'];
+  const baseRuntimeImports = ['createFileRouter', 'get', 'set', 'effect', 'track', 'destroy_block', 'getActiveComponent', 'setActiveComponent', 'NavLink', 'Link', 'reactiveProps', '__vesk_component', '__vesk_ensure_delegate', 'matchRoute', 'ensureChunk', 'toDomNode', 'rerenderNode'];
   const allRuntimeImports = runtimeImportNames && runtimeImportNames.size > 0
     ? [...new Set([...baseRuntimeImports, ...runtimeImportNames])]
     : baseRuntimeImports;
@@ -2109,7 +2109,8 @@ async function buildMainBundle(
     // them — otherwise an app without (say) keyed maps would reference an
     // unimported `reconcile` and kill the whole module.
     const globalNames = [
-      'reactiveProps', 'getActiveComponent', 'setActiveComponent', 'track',
+      'reactiveProps', '__vesk_component', '__vesk_ensure_delegate',
+      'getActiveComponent', 'setActiveComponent', 'track',
       'set', 'get', 'effect', 'destroy_block', 'reconcile', 'NavLink', 'Link',
       'createHydrateWalker', 'needsHydration', 'hydrate', 'hydrateViewport',
       'hydrateIdle', 'hydrateOnInteraction', 'collectVskMarkers',

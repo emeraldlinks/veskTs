@@ -1,4 +1,5 @@
-import { needsHydration, hydrationCount, createHydrateWalker, createHydrateChildWalker, hydrateOnInteraction, hydrateIdle, hydrate, assertFullyHydrated, auditHydration, setHydrateDevMode, setHydrateStrict, onHydrationMismatch, bumpNavEpoch, isVskMarkerText, parseVskMarker } from '@vesk/runtime/src/hydrate';
+import { needsHydration, hydrationCount, createHydrateWalker, createHydrateChildWalker, hydrateOnInteraction, hydrateIdle, hydrate, assertFullyHydrated, auditHydration, setHydrateDevMode, setHydrateStrict, onHydrationMismatch, bumpNavEpoch, isVskMarkerText, parseVskMarker, __vesk_component, __vesk_ensure_delegate } from '@vesk/runtime/src/hydrate';
+import { getActiveComponent, setActiveComponent } from '@vesk/runtime/src/context';
 import { reconcile, reconcileHydrated } from '@vesk/runtime/src/reconcile';
 import { Form } from '@vesk/runtime/src/form';
 import { effect } from '@vesk/runtime/src/ripple-blocks';
@@ -228,6 +229,65 @@ class BlockMock {
     this.tc = [() => { this.called = true; }];
   }
 }
+
+describe('component activation helper', () => {
+  it('proxies props and restores the previous active component', () => {
+    const prev = { c: null, p: null };
+    const source = { n: 1 };
+    let seenProps: unknown = null;
+    let seenActive: unknown = null;
+    setActiveComponent(prev as never);
+    const result = __vesk_component(source, (props) => {
+      seenProps = props;
+      seenActive = getActiveComponent();
+      return 42;
+    });
+    expect(result).toBe(42);
+    expect(seenProps === source).toBe(false);
+    expect(seenActive).toEqual({ c: null, p: prev });
+    expect(getActiveComponent()).toBe(prev);
+    setActiveComponent(null);
+  });
+});
+
+describe('delegated event helper', () => {
+  it('registers one listener and walks to the nearest handler', () => {
+    const listeners = new Map<string, (event: unknown) => void>();
+    const doc = {
+      __vesk_dlg_click: false,
+      addEventListener(type: string, fn: (event: unknown) => void) {
+        listeners.set(type, fn);
+      },
+    };
+    const g = globalThis as Record<string, unknown>;
+    const prevDocument = g.document;
+    const prevDispatch = g.__vesk_dispatch_after_hydration;
+    g.document = doc;
+    g.__vesk_dispatch_after_hydration = (dispatch: () => void) => dispatch();
+    try {
+      const calls: unknown[] = [];
+      const parent = { nodeType: 1, parentElement: null };
+      const child = {
+        nodeType: 1,
+        parentElement: parent,
+        __evh_click: (event: unknown) => calls.push(event),
+      };
+      __vesk_ensure_delegate('click');
+      __vesk_ensure_delegate('click');
+      expect(listeners.size).toBe(1);
+      const event = { target: child };
+      listeners.get('click')!(event);
+      expect(calls.length).toBe(1);
+      expect(calls[0]).toBe(event);
+      expect(doc.__vesk_dlg_click).toBe(true);
+    } finally {
+      if (prevDocument === undefined) delete g.document;
+      else g.document = prevDocument;
+      if (prevDispatch === undefined) delete g.__vesk_dispatch_after_hydration;
+      else g.__vesk_dispatch_after_hydration = prevDispatch;
+    }
+  });
+});
 
 describe('needsHydration', () => {
   it('returns false for container with no vsk markers', () => {

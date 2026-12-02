@@ -609,31 +609,10 @@ hydrate = false;
     return '\n' + this.effects.join('\n');
   }
   emitDelegates(): string {
-    if (this.delegatedEvents.size === 0 && this.directEvents.size === 0) return '';
+    if (this.delegatedEvents.size === 0) return '';
     const lines: string[] = [];
     for (const type of this.delegatedEvents) {
-      const guard = `__vesk_dlg_${type}`;
-      const prop = `__evh_${type}`;
-      lines.push(`if (!document.${guard}) {`);
-      lines.push(`\tdocument.${guard} = true;`);
-      lines.push(`\tdocument.addEventListener(${JSON.stringify(type)}, (e) => {`);
-      lines.push(`\t\tvar __target = e.target;`);
-      lines.push(`\t\tif (__target && __target.nodeType !== 1) __target = __target.parentElement;`);
-      lines.push(`\t\tglobalThis.__vesk_dispatch_after_hydration(() => {`);
-      // Walk up from the target to the nearest element that actually has a
-      // handler for this event. Using `closest('[data-vsk-ev]')` alone stops at
-      // the nearest event-capable element even when its handler is undefined
-      // (`<Button/>` forwards an optional onClick that was never passed), which
-      // shadows a real handler on an ancestor (e.g. a Popover trigger wrapper).
-      lines.push(`\t\t\tvar el = e.target;`);
-      lines.push(`\t\t\tif (el && el.nodeType !== 1) el = el.parentElement;`);
-      lines.push(`\t\t\twhile (el && el.nodeType === 1) {`);
-      lines.push(`\t\t\t\tif (el.${prop}) { el.${prop}(e); break; }`);
-      lines.push(`\t\t\t\tel = el.parentElement;`);
-      lines.push(`\t\t\t}`);
-      lines.push(`\t\t}, e, __target);`);
-      lines.push(`\t});`);
-      lines.push(`}`);
+      lines.push(`__vesk_ensure_delegate(${JSON.stringify(type)});`);
     }
     return '\n' + lines.join('\n');
   }
@@ -2726,10 +2705,7 @@ function generateComponent(comp: ComponentIR, importedNames: Set<string> = new S
   ctx.isAsyncScope = comp.isAsync || asyncComps.has(comp.name);
 
   ctx.push(hydrate ? (ctx.isAsyncScope ? 'async (props, __registry, __hydrate) => {' : '(props, __registry, __hydrate) => {') : (ctx.isAsyncScope ? 'async (props) => {' : '(props) => {'));
-  ctx.push(indent(`props = reactiveProps(props);`));
-  ctx.push(indent(`const __prev = getActiveComponent();`));
-  ctx.push(indent(`setActiveComponent({ c: null, p: __prev });`));
-  ctx.push(indent(`try {`));
+  ctx.push(indent(`return __vesk_component(props, ${ctx.isAsyncScope ? 'async ' : ''}(props) => {`));
 
   if (comp.style) {
     const key = `vesk-${comp.name}`;
@@ -2903,9 +2879,7 @@ function generateComponent(comp: ComponentIR, importedNames: Set<string> = new S
     }
     ctx.push(indent(hasBareSlot ? `return $root;` : `return __pendingChild || $root;`));
   }
-  ctx.push(indent(`} finally {`));
-  ctx.push(indent(`\tsetActiveComponent(__prev);`));
-  ctx.push(indent(`}`));
+  ctx.push(indent(`});`));
   ctx.push(`}`);
 
   return ctx.getCode();
@@ -3322,7 +3296,7 @@ function emitClientFromIR(ir: IRRoot, options: { forceClient?: boolean; hydrate?
 
   // `toDomNode` normalizes a component call's return (a primitive/leaf string)
   // into a Node; it is emitted at every call site, so it is always needed.
-  const runtimeNames: string[] = ['track', 'get', 'set', 'destroy_block', 'getActiveComponent', 'setActiveComponent', 'reactiveProps', 'applyStyle', 'toDomNode', 'rerenderNode'];
+  const runtimeNames: string[] = ['track', 'get', 'set', 'destroy_block', 'getActiveComponent', 'setActiveComponent', 'reactiveProps', '__vesk_component', '__vesk_ensure_delegate', 'applyStyle', 'toDomNode', 'rerenderNode'];
   if (ir.components.some(c => !isStaticIR(c.body))) runtimeNames.push('effect');
   for (const name of usedRuntimeBindings(ir)) runtimeNames.push(name);
   for (const name of ['derived']) {
