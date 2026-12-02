@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.2 — 2026-12-02
+
+_No breaking changes._
+
+### Performance
+
+- dedupe route chunk hydration helpers
+
 ## 0.8.1 — 2026-12-01
 
 _No breaking changes._
