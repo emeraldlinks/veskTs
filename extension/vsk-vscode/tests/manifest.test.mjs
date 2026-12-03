@@ -42,8 +42,24 @@ const themePath = resolve(root, theme.path);
 assert.equal(existsSync(themePath), true, `icon theme is missing: ${theme.path}`);
 const themeJson = JSON.parse(readFileSync(themePath, 'utf8'));
 assert.deepEqual(themeJson.fileExtensions, { vsk: '_vsk_file' });
+
+// VS Code supports a direct language icon independent of selecting an icon
+// theme. Keep this plus the theme payload so .vsk files have icons immediately.
+assert.ok(manifest.contributes.languages[0].icon, 'manifest is missing direct language icon');
+assert.equal(manifest.contributes.languages[0].icon.light, './icons/vsk-file-icon.png');
+assert.equal(manifest.contributes.languages[0].icon.dark, './icons/vsk-file-icon.png');
+assert.equal(existsSync(resolve(root, 'icons/vsk-file-icon.png')), true);
+assert.equal(existsSync(resolve(root, 'icons/vsk-icon-theme.json')), true);
+
 const def = themeJson.iconDefinitions[themeJson.fileExtensions.vsk];
 assert.ok(def, 'fileExtensions.vsk points at an undefined icon definition');
 assert.equal(existsSync(resolve(dirname(themePath), def.iconPath)), true, 'icon theme iconPath does not resolve');
+
+const grammar = JSON.parse(readFileSync(resolve(root, 'syntaxes/vsk.tmLanguage.json'), 'utf8'));
+assert.ok(grammar.patterns.some((pattern) => pattern.include === '#type-declarations'));
+const grammarSource = JSON.stringify(grammar.repository);
+for (const token of ['interface', 'satisfies', 'keyof', 'infer', 'readonly', 'implements', 'override']) {
+  assert.ok(grammarSource.includes(token), `TextMate grammar is missing TypeScript token ${token}`);
+}
 
 console.log('VS Code extension manifest/integration contract: PASS');

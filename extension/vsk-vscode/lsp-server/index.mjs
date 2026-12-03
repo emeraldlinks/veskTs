@@ -1,18 +1,18 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, join as join$2, dirname as dirname$2 } from 'node:path';
 import { fileURLToPath as fileURLToPath$1 } from 'node:url';
-import require$$0$3 from 'node:util';
+import require$$0$4 from 'node:util';
 import * as require$$0$1 from 'util';
 import require$$0__default, { format as format$1, inspect } from 'util';
 import * as path3 from 'path';
 import path3__default, { dirname as dirname$1 } from 'path';
-import require$$2 from 'os';
+import require$$1$1 from 'os';
 import require$$3 from 'crypto';
 import require$$4 from 'net';
 import * as require$$0$2 from 'url';
 import require$$0__default$1, { fileURLToPath, pathToFileURL } from 'url';
-import * as require$$1$1 from 'fs';
-import require$$1__default, { realpathSync, statSync } from 'fs';
+import * as require$$0$3 from 'fs';
+import require$$0__default$2, { realpathSync, statSync } from 'fs';
 import require$$3$1 from 'child_process';
 import assert2, { ok, strictEqual } from 'assert';
 import require$$1$2 from 'events';
@@ -3083,7 +3083,7 @@ function requireConnection$1 () {
 		    });
 		    return connection;
 		}
-		exports.createMessageConnection = createMessageConnection; 
+		exports.createMessageConnection = createMessageConnection;
 	} (connection$1));
 	return connection$1;
 }
@@ -3173,7 +3173,7 @@ function requireApi$2 () {
 		Object.defineProperty(exports, "CancellationStrategy", { enumerable: true, get: function () { return connection_1.CancellationStrategy; } });
 		Object.defineProperty(exports, "MessageStrategy", { enumerable: true, get: function () { return connection_1.MessageStrategy; } });
 		const ral_1 = requireRal$1();
-		exports.RAL = ral_1.default; 
+		exports.RAL = ral_1.default;
 	} (api$2));
 	return api$2;
 }
@@ -3376,7 +3376,7 @@ function requireMain$6 () {
 		// Install the node runtime abstract.
 		ril_1.default.install();
 		const path = path3__default;
-		const os = require$$2;
+		const os = require$$1$1;
 		const crypto_1 = require$$3;
 		const net_1 = require$$4;
 		const api_1 = requireApi$2();
@@ -3607,7 +3607,7 @@ function requireMain$6 () {
 		    }
 		    return (0, api_1.createMessageConnection)(reader, writer, logger, options);
 		}
-		exports.createMessageConnection = createMessageConnection; 
+		exports.createMessageConnection = createMessageConnection;
 	} (main$5));
 	return main$5;
 }
@@ -5905,7 +5905,7 @@ function requireMain$5 () {
 		        }
 		        Is.typedArray = typedArray;
 		    })(Is || (Is = {}));
-		}); 
+		});
 	} (main$4, main$4.exports));
 	return main$4.exports;
 }
@@ -8117,7 +8117,7 @@ function requireProtocol$1 () {
 		    ApplyWorkspaceEditRequest.method = 'workspace/applyEdit';
 		    ApplyWorkspaceEditRequest.messageDirection = messages_1.MessageDirection.serverToClient;
 		    ApplyWorkspaceEditRequest.type = new messages_1.ProtocolRequestType('workspace/applyEdit');
-		})(ApplyWorkspaceEditRequest || (exports.ApplyWorkspaceEditRequest = ApplyWorkspaceEditRequest = {})); 
+		})(ApplyWorkspaceEditRequest || (exports.ApplyWorkspaceEditRequest = ApplyWorkspaceEditRequest = {}));
 	} (protocol$1));
 	return protocol$1;
 }
@@ -8227,7 +8227,7 @@ function requireApi$1 () {
 		    * @since 3.16.0
 		    */
 		    LSPErrorCodes.lspReservedErrorRangeEnd = -32800;
-		})(LSPErrorCodes || (exports.LSPErrorCodes = LSPErrorCodes = {})); 
+		})(LSPErrorCodes || (exports.LSPErrorCodes = LSPErrorCodes = {}));
 	} (api$1));
 	return api$1;
 }
@@ -8264,7 +8264,7 @@ function requireMain$4 () {
 		function createProtocolConnection(input, output, logger, options) {
 		    return (0, node_1.createMessageConnection)(input, output, logger, options);
 		}
-		exports.createProtocolConnection = createProtocolConnection; 
+		exports.createProtocolConnection = createProtocolConnection;
 	} (main$6));
 	return main$6;
 }
@@ -10396,7 +10396,7 @@ function requireFiles () {
 	files.resolveModulePath = files.FileSystem = files.resolveGlobalYarnPath = files.resolveGlobalNodePath = files.resolve = files.uriToFilePath = void 0;
 	const url = require$$0__default$1;
 	const path = path3__default;
-	const fs = require$$1__default;
+	const fs = require$$0__default$2;
 	const child_process_1 = require$$3$1;
 	/**
 	 * @deprecated Use the `vscode-uri` npm module which provides a more
@@ -10743,7 +10743,7 @@ function requireApi () {
 		        __brand: 'features',
 		        languages: ic.InlineCompletionFeature
 		    };
-		})(ProposedFeatures || (exports.ProposedFeatures = ProposedFeatures = {})); 
+		})(ProposedFeatures || (exports.ProposedFeatures = ProposedFeatures = {}));
 	} (api));
 	return api;
 }
@@ -10775,7 +10775,7 @@ function requireMain$3 () {
 		};
 		Object.defineProperty(exports, "__esModule", { value: true });
 		exports.createConnection = exports.Files = void 0;
-		const node_util_1 = require$$0$3;
+		const node_util_1 = require$$0$4;
 		const Is = requireIs$2();
 		const server_1 = requireServer$1();
 		const fm = requireFiles();
@@ -11015,7 +11015,7 @@ function requireMain$3 () {
 		    console.warn = function warn(...args) {
 		        logger.warn(serialize(args));
 		    };
-		} 
+		}
 	} (main$7));
 	return main$7;
 }
@@ -11079,7 +11079,7 @@ function requireBinarySearch () {
 	    const finalHigh = Math.min(Math.max(low, high, 0), values.length - 1);
 	    return { low: finalLow, high: finalHigh, match };
 	}
-	
+
 	return binarySearch;
 }
 
@@ -11145,7 +11145,7 @@ function requireTranslateOffset () {
 	        }
 	    }
 	}
-	
+
 	return translateOffset;
 }
 
@@ -11257,7 +11257,7 @@ function requireSourceMap$1 () {
 	function getLengths(mapping, key) {
 	    return key === 'sourceOffsets' ? mapping.lengths : mapping.generatedLengths ?? mapping.lengths;
 	}
-	
+
 	return sourceMap;
 }
 
@@ -11284,7 +11284,7 @@ function requireSourceMap () {
 		Object.defineProperty(exports, "__esModule", { value: true });
 		__exportStar(requireSourceMap$1(), exports);
 		__exportStar(requireTranslateOffset(), exports);
-		
+
 	} (sourceMap$1));
 	return sourceMap$1;
 }
@@ -11479,7 +11479,7 @@ function requireEditor () {
 	        end,
 	    };
 	}
-	
+
 	return editor;
 }
 
@@ -11504,7 +11504,7 @@ function requireLinkedCodeMap () {
 	    }
 	}
 	linkedCodeMap.LinkedCodeMap = LinkedCodeMap;
-	
+
 	return linkedCodeMap;
 }
 
@@ -11516,7 +11516,7 @@ function requireTypes$2 () {
 	if (hasRequiredTypes$2) return types$5;
 	hasRequiredTypes$2 = 1;
 	Object.defineProperty(types$5, "__esModule", { value: true });
-	
+
 	return types$5;
 }
 
@@ -11561,7 +11561,7 @@ function requireUtils$1 () {
 	    }
 	}
 	utils$3.FileMap = FileMap;
-	
+
 	return utils$3;
 }
 
@@ -11808,7 +11808,7 @@ function requireLanguageCore () {
 		        }
 		    }
 		}
-		
+
 	} (languageCore));
 	return languageCore;
 }
@@ -11826,7 +11826,7 @@ function requireUmd () {
 	hasRequiredUmd = 1;
 	(function (module, exports) {
 		!function(t,e){module.exports=e();}(umd,(()=>(()=>{var t={975:t=>{function e(t){if("string"!=typeof t)throw new TypeError("Path must be a string. Received "+JSON.stringify(t))}function r(t,e){for(var r,n="",i=0,o=-1,s=0,a=0;a<=t.length;++a){if(a<t.length)r=t.charCodeAt(a);else {if(47===r)break;r=47;}if(47===r){if(o===a-1||1===s);else if(o!==a-1&&2===s){if(n.length<2||2!==i||46!==n.charCodeAt(n.length-1)||46!==n.charCodeAt(n.length-2))if(n.length>2){var h=n.lastIndexOf("/");if(h!==n.length-1){ -1===h?(n="",i=0):i=(n=n.slice(0,h)).length-1-n.lastIndexOf("/"),o=a,s=0;continue}}else if(2===n.length||1===n.length){n="",i=0,o=a,s=0;continue}e&&(n.length>0?n+="/..":n="..",i=2);}else n.length>0?n+="/"+t.slice(o+1,a):n=t.slice(o+1,a),i=a-o-1;o=a,s=0;}else 46===r&&-1!==s?++s:s=-1;}return n}var n={resolve:function(){for(var t,n="",i=false,o=arguments.length-1;o>=-1&&!i;o--){var s;o>=0?s=arguments[o]:(void 0===t&&(t=process.cwd()),s=t),e(s),0!==s.length&&(n=s+"/"+n,i=47===s.charCodeAt(0));}return n=r(n,!i),i?n.length>0?"/"+n:"/":n.length>0?n:"."},normalize:function(t){if(e(t),0===t.length)return ".";var n=47===t.charCodeAt(0),i=47===t.charCodeAt(t.length-1);return 0!==(t=r(t,!n)).length||n||(t="."),t.length>0&&i&&(t+="/"),n?"/"+t:t},isAbsolute:function(t){return e(t),t.length>0&&47===t.charCodeAt(0)},join:function(){if(0===arguments.length)return ".";for(var t,r=0;r<arguments.length;++r){var i=arguments[r];e(i),i.length>0&&(void 0===t?t=i:t+="/"+i);}return void 0===t?".":n.normalize(t)},relative:function(t,r){if(e(t),e(r),t===r)return "";if((t=n.resolve(t))===(r=n.resolve(r)))return "";for(var i=1;i<t.length&&47===t.charCodeAt(i);++i);for(var o=t.length,s=o-i,a=1;a<r.length&&47===r.charCodeAt(a);++a);for(var h=r.length-a,c=s<h?s:h,f=-1,u=0;u<=c;++u){if(u===c){if(h>c){if(47===r.charCodeAt(a+u))return r.slice(a+u+1);if(0===u)return r.slice(a+u)}else s>c&&(47===t.charCodeAt(i+u)?f=u:0===u&&(f=0));break}var l=t.charCodeAt(i+u);if(l!==r.charCodeAt(a+u))break;47===l&&(f=u);}var d="";for(u=i+f+1;u<=o;++u)u!==o&&47!==t.charCodeAt(u)||(0===d.length?d+="..":d+="/..");return d.length>0?d+r.slice(a+f):(a+=f,47===r.charCodeAt(a)&&++a,r.slice(a))},_makeLong:function(t){return t},dirname:function(t){if(e(t),0===t.length)return ".";for(var r=t.charCodeAt(0),n=47===r,i=-1,o=true,s=t.length-1;s>=1;--s)if(47===(r=t.charCodeAt(s))){if(!o){i=s;break}}else o=false;return  -1===i?n?"/":".":n&&1===i?"//":t.slice(0,i)},basename:function(t,r){if(void 0!==r&&"string"!=typeof r)throw new TypeError('"ext" argument must be a string');e(t);var n,i=0,o=-1,s=true;if(void 0!==r&&r.length>0&&r.length<=t.length){if(r.length===t.length&&r===t)return "";var a=r.length-1,h=-1;for(n=t.length-1;n>=0;--n){var c=t.charCodeAt(n);if(47===c){if(!s){i=n+1;break}}else  -1===h&&(s=false,h=n+1),a>=0&&(c===r.charCodeAt(a)?-1==--a&&(o=n):(a=-1,o=h));}return i===o?o=h:-1===o&&(o=t.length),t.slice(i,o)}for(n=t.length-1;n>=0;--n)if(47===t.charCodeAt(n)){if(!s){i=n+1;break}}else  -1===o&&(s=false,o=n+1);return  -1===o?"":t.slice(i,o)},extname:function(t){e(t);for(var r=-1,n=0,i=-1,o=true,s=0,a=t.length-1;a>=0;--a){var h=t.charCodeAt(a);if(47!==h) -1===i&&(o=false,i=a+1),46===h?-1===r?r=a:1!==s&&(s=1):-1!==r&&(s=-1);else if(!o){n=a+1;break}}return  -1===r||-1===i||0===s||1===s&&r===i-1&&r===n+1?"":t.slice(r,i)},format:function(t){if(null===t||"object"!=typeof t)throw new TypeError('The "pathObject" argument must be of type Object. Received type '+typeof t);return function(t,e){var r=e.dir||e.root,n=e.base||(e.name||"")+(e.ext||"");return r?r===e.root?r+n:r+"/"+n:n}(0,t)},parse:function(t){e(t);var r={root:"",dir:"",base:"",ext:"",name:""};if(0===t.length)return r;var n,i=t.charCodeAt(0),o=47===i;o?(r.root="/",n=1):n=0;for(var s=-1,a=0,h=-1,c=true,f=t.length-1,u=0;f>=n;--f)if(47!==(i=t.charCodeAt(f))) -1===h&&(c=false,h=f+1),46===i?-1===s?s=f:1!==u&&(u=1):-1!==s&&(u=-1);else if(!c){a=f+1;break}return  -1===s||-1===h||0===u||1===u&&s===h-1&&s===a+1?-1!==h&&(r.base=r.name=0===a&&o?t.slice(1,h):t.slice(a,h)):(0===a&&o?(r.name=t.slice(1,s),r.base=t.slice(1,h)):(r.name=t.slice(a,s),r.base=t.slice(a,h)),r.ext=t.slice(s,h)),a>0?r.dir=t.slice(0,a-1):o&&(r.dir="/"),r},sep:"/",delimiter:":",win32:null,posix:null};n.posix=n,t.exports=n;},70:(t,e)=>{if(Object.defineProperty(e,"__esModule",{value:true}),e.isWindows=void 0,"object"==typeof process)e.isWindows="win32"===process.platform;else if("object"==typeof navigator){let t=navigator.userAgent;e.isWindows=t.indexOf("Windows")>=0;}},231:(t,e,r)=>{Object.defineProperty(e,"__esModule",{value:true}),e.uriToFsPath=e.URI=void 0;const n=r(70),i=/^\w[\w\d+.-]*$/,o=/^\//,s=/^\/\//;function a(t,e){if(!t.scheme&&e)throw new Error(`[UriError]: Scheme is missing: {scheme: "", authority: "${t.authority}", path: "${t.path}", query: "${t.query}", fragment: "${t.fragment}"}`);if(t.scheme&&!i.test(t.scheme))throw new Error("[UriError]: Scheme contains illegal characters.");if(t.path)if(t.authority){if(!o.test(t.path))throw new Error('[UriError]: If a URI contains an authority component, then the path component must either be empty or begin with a slash ("/") character')}else if(s.test(t.path))throw new Error('[UriError]: If a URI does not contain an authority component, then the path cannot begin with two slash characters ("//")')}const h="",c="/",f=/^(([^:/?#]+?):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;class u{static isUri(t){return t instanceof u||!!t&&"string"==typeof t.authority&&"string"==typeof t.fragment&&"string"==typeof t.path&&"string"==typeof t.query&&"string"==typeof t.scheme&&"string"==typeof t.fsPath&&"function"==typeof t.with&&"function"==typeof t.toString}scheme;authority;path;query;fragment;constructor(t,e,r,n,i,o=false){"object"==typeof t?(this.scheme=t.scheme||h,this.authority=t.authority||h,this.path=t.path||h,this.query=t.query||h,this.fragment=t.fragment||h):(this.scheme=function(t,e){return t||e?t:"file"}(t,o),this.authority=e||h,this.path=function(t,e){switch(t){case "https":case "http":case "file":e?e[0]!==c&&(e=c+e):e=c;}return e}(this.scheme,r||h),this.query=n||h,this.fragment=i||h,a(this,o));}get fsPath(){return v(this,false)}with(t){if(!t)return this;let{scheme:e,authority:r,path:n,query:i,fragment:o}=t;return void 0===e?e=this.scheme:null===e&&(e=h),void 0===r?r=this.authority:null===r&&(r=h),void 0===n?n=this.path:null===n&&(n=h),void 0===i?i=this.query:null===i&&(i=h),void 0===o?o=this.fragment:null===o&&(o=h),e===this.scheme&&r===this.authority&&n===this.path&&i===this.query&&o===this.fragment?this:new d(e,r,n,i,o)}static parse(t,e=false){const r=f.exec(t);return r?new d(r[2]||h,w(r[4]||h),w(r[5]||h),w(r[7]||h),w(r[9]||h),e):new d(h,h,h,h,h)}static file(t){let e=h;if(n.isWindows&&(t=t.replace(/\\/g,c)),t[0]===c&&t[1]===c){const r=t.indexOf(c,2);-1===r?(e=t.substring(2),t=c):(e=t.substring(2,r),t=t.substring(r)||c);}return new d("file",e,t,h,h)}static from(t){const e=new d(t.scheme,t.authority,t.path,t.query,t.fragment);return a(e,true),e}toString(t=false){return y(this,t)}toJSON(){return this}static revive(t){if(t){if(t instanceof u)return t;{const e=new d(t);return e._formatted=t.external,e._fsPath=t._sep===l?t.fsPath:null,e}}return t}}e.URI=u;const l=n.isWindows?1:void 0;class d extends u{_formatted=null;_fsPath=null;get fsPath(){return this._fsPath||(this._fsPath=v(this,false)),this._fsPath}toString(t=false){return t?y(this,true):(this._formatted||(this._formatted=y(this,false)),this._formatted)}toJSON(){const t={$mid:1};return this._fsPath&&(t.fsPath=this._fsPath,t._sep=l),this._formatted&&(t.external=this._formatted),this.path&&(t.path=this.path),this.scheme&&(t.scheme=this.scheme),this.authority&&(t.authority=this.authority),this.query&&(t.query=this.query),this.fragment&&(t.fragment=this.fragment),t}}const p={58:"%3A",47:"%2F",63:"%3F",35:"%23",91:"%5B",93:"%5D",64:"%40",33:"%21",36:"%24",38:"%26",39:"%27",40:"%28",41:"%29",42:"%2A",43:"%2B",44:"%2C",59:"%3B",61:"%3D",32:"%20"};function g(t,e,r){let n,i=-1;for(let o=0;o<t.length;o++){const s=t.charCodeAt(o);if(s>=97&&s<=122||s>=65&&s<=90||s>=48&&s<=57||45===s||46===s||95===s||126===s||e&&47===s||r&&91===s||r&&93===s||r&&58===s) -1!==i&&(n+=encodeURIComponent(t.substring(i,o)),i=-1),void 0!==n&&(n+=t.charAt(o));else { void 0===n&&(n=t.substr(0,o));const e=p[s];void 0!==e?(-1!==i&&(n+=encodeURIComponent(t.substring(i,o)),i=-1),n+=e):-1===i&&(i=o);}}return  -1!==i&&(n+=encodeURIComponent(t.substring(i))),void 0!==n?n:t}function m(t){let e;for(let r=0;r<t.length;r++){const n=t.charCodeAt(r);35===n||63===n?(void 0===e&&(e=t.substr(0,r)),e+=p[n]):void 0!==e&&(e+=t[r]);}return void 0!==e?e:t}function v(t,e){let r;return r=t.authority&&t.path.length>1&&"file"===t.scheme?`//${t.authority}${t.path}`:47===t.path.charCodeAt(0)&&(t.path.charCodeAt(1)>=65&&t.path.charCodeAt(1)<=90||t.path.charCodeAt(1)>=97&&t.path.charCodeAt(1)<=122)&&58===t.path.charCodeAt(2)?e?t.path.substr(1):t.path[1].toLowerCase()+t.path.substr(2):t.path,n.isWindows&&(r=r.replace(/\//g,"\\")),r}function y(t,e){const r=e?m:g;let n="",{scheme:i,authority:o,path:s,query:a,fragment:h}=t;if(i&&(n+=i,n+=":"),(o||"file"===i)&&(n+=c,n+=c),o){let t=o.indexOf("@");if(-1!==t){const e=o.substr(0,t);o=o.substr(t+1),t=e.lastIndexOf(":"),-1===t?n+=r(e,false,false):(n+=r(e.substr(0,t),false,false),n+=":",n+=r(e.substr(t+1),false,true)),n+="@";}o=o.toLowerCase(),t=o.lastIndexOf(":"),-1===t?n+=r(o,false,true):(n+=r(o.substr(0,t),false,true),n+=o.substr(t));}if(s){if(s.length>=3&&47===s.charCodeAt(0)&&58===s.charCodeAt(2)){const t=s.charCodeAt(1);t>=65&&t<=90&&(s=`/${String.fromCharCode(t+32)}:${s.substr(3)}`);}else if(s.length>=2&&58===s.charCodeAt(1)){const t=s.charCodeAt(0);t>=65&&t<=90&&(s=`${String.fromCharCode(t+32)}:${s.substr(2)}`);}n+=r(s,true,false);}return a&&(n+="?",n+=r(a,false,false)),h&&(n+="#",n+=e?h:g(h,false,false)),n}function b(t){try{return decodeURIComponent(t)}catch{return t.length>3?t.substr(0,3)+b(t.substr(3)):t}}e.uriToFsPath=v;const C=/(%[0-9A-Za-z][0-9A-Za-z])+/g;function w(t){return t.match(C)?t.replace(C,(t=>b(t))):t}},552:function(t,e,r){var n=this&&this.__createBinding||(Object.create?function(t,e,r,n){ void 0===n&&(n=r);var i=Object.getOwnPropertyDescriptor(e,r);i&&!("get"in i?!e.__esModule:i.writable||i.configurable)||(i={enumerable:true,get:function(){return e[r]}}),Object.defineProperty(t,n,i);}:function(t,e,r,n){ void 0===n&&(n=r),t[n]=e[r];}),i=this&&this.__setModuleDefault||(Object.create?function(t,e){Object.defineProperty(t,"default",{enumerable:true,value:e});}:function(t,e){t.default=e;}),o=this&&this.__importStar||function(t){if(t&&t.__esModule)return t;var e={};if(null!=t)for(var r in t)"default"!==r&&Object.prototype.hasOwnProperty.call(t,r)&&n(e,t,r);return i(e,t),e};Object.defineProperty(e,"__esModule",{value:true}),e.Utils=void 0;const s=o(r(975)),a=s.posix||s,h="/";var c;!function(t){t.joinPath=function(t,...e){return t.with({path:a.join(t.path,...e)})},t.resolvePath=function(t,...e){let r=t.path,n=false;r[0]!==h&&(r=h+r,n=true);let i=a.resolve(r,...e);return n&&i[0]===h&&!t.authority&&(i=i.substring(1)),t.with({path:i})},t.dirname=function(t){if(0===t.path.length||t.path===h)return t;let e=a.dirname(t.path);return 1===e.length&&46===e.charCodeAt(0)&&(e=""),t.with({path:e})},t.basename=function(t){return a.basename(t.path)},t.extname=function(t){return a.extname(t.path)};}(c||(e.Utils=c={}));}},e={};function r(n){var i=e[n];if(void 0!==i)return i.exports;var o=e[n]={exports:{}};return t[n].call(o.exports,o,o.exports,r),o.exports}var n={};return (()=>{var t=n;Object.defineProperty(t,"__esModule",{value:true}),t.Utils=t.URI=void 0;const e=r(231);Object.defineProperty(t,"URI",{enumerable:true,get:function(){return e.URI}});const i=r(552);Object.defineProperty(t,"Utils",{enumerable:true,get:function(){return i.Utils}});})(),n})()));
-		
+
 	} (umd$1));
 	return umd$1.exports;
 }
@@ -11844,7 +11844,7 @@ function requireCancellation () {
 	    isCancellationRequested: false,
 	    onCancellationRequested: () => ({ dispose: () => { } }),
 	};
-	
+
 	return cancellation;
 }
 
@@ -11973,7 +11973,7 @@ function requireDedupe$1 () {
 	    }
 	    return [...map.values()];
 	}
-	
+
 	return dedupe$1;
 }
 
@@ -12150,7 +12150,7 @@ function requireFeatureWorkers () {
 	        yield document.positionAt(linkedPosition);
 	    }
 	}
-	
+
 	return featureWorkers;
 }
 
@@ -12623,7 +12623,7 @@ function requireTransform$1 () {
 	        arr.push(item);
 	    }
 	}
-	
+
 	return transform$1;
 }
 
@@ -12772,7 +12772,7 @@ function requireProvideRenameEdits () {
 	        }
 	    }
 	}
-	
+
 	return provideRenameEdits;
 }
 
@@ -13085,7 +13085,7 @@ function requireProvideAutoInsertSnippet () {
 	        }, snippet => snippet);
 	    };
 	}
-	
+
 	return provideAutoInsertSnippet;
 }
 
@@ -13334,7 +13334,7 @@ function requireProvideCallHierarchyItems () {
 	        }
 	    }
 	}
-	
+
 	return provideCallHierarchyItems;
 }
 
@@ -13439,7 +13439,7 @@ function requireProvideCodeActions () {
 	            .filter(action => !!action), arr => dedupe.withCodeAction(arr.flat()));
 	    };
 	}
-	
+
 	return provideCodeActions;
 }
 
@@ -13512,7 +13512,7 @@ function requireProvideCodeLenses () {
 	        }, arr => arr.flat()) ?? [];
 	    };
 	}
-	
+
 	return provideCodeLenses;
 }
 
@@ -13567,7 +13567,7 @@ function requireProvideColorPresentations () {
 	        });
 	    };
 	}
-	
+
 	return provideColorPresentations;
 }
 
@@ -13785,7 +13785,7 @@ function requireProvideCompletionItems () {
 	        }
 	    };
 	}
-	
+
 	return provideCompletionItems;
 }
 
@@ -13924,7 +13924,7 @@ function requireProvideDefinition () {
 	    }
 	    return result;
 	}
-	
+
 	return provideDefinition;
 }
 
@@ -13973,7 +13973,7 @@ function requireCommon$2 () {
 	function sleep(ms) {
 	    return new Promise(resolve => setTimeout(resolve, ms));
 	}
-	
+
 	return common$2;
 }
 
@@ -14052,7 +14052,7 @@ function requireUriMap () {
 	        return rawUriToNormalizedUri.get(rawUri);
 	    }
 	}
-	
+
 	return uriMap;
 }
 
@@ -14302,7 +14302,7 @@ function requireProvideDiagnostics () {
 	    }
 	    return false;
 	}
-	
+
 	return provideDiagnostics;
 }
 
@@ -14343,7 +14343,7 @@ function requireProvideDocumentColors () {
 	        }, arr => arr.flat());
 	    };
 	}
-	
+
 	return provideDocumentColors;
 }
 
@@ -14378,7 +14378,7 @@ function requireProvideDocumentDropEdits () {
 	        });
 	    };
 	}
-	
+
 	return provideDocumentDropEdits;
 }
 
@@ -14618,7 +14618,7 @@ function requireProvideDocumentFormattingEdits () {
 	    }
 	    return Math.floor(nChars / tabSize);
 	}
-	
+
 	return provideDocumentFormattingEdits;
 }
 
@@ -14698,7 +14698,7 @@ function requireProvideDocumentHighlights () {
 	            .filter(highlight => !!highlight), arr => arr.flat());
 	    };
 	}
-	
+
 	return provideDocumentHighlights;
 }
 
@@ -14760,7 +14760,7 @@ function requireProvideDocumentLinks () {
 	        }, arr => arr.flat()) ?? [];
 	    };
 	}
-	
+
 	return provideDocumentLinks;
 }
 
@@ -14814,7 +14814,7 @@ function requireSemanticTokensBuilder () {
 	    }
 	};
 	SemanticTokensBuilder.SemanticTokensBuilder = SemanticTokensBuilder$1;
-	
+
 	return SemanticTokensBuilder;
 }
 
@@ -14891,7 +14891,7 @@ function requireProvideDocumentSemanticTokens () {
 	    }
 	    return builder.build();
 	}
-	
+
 	return provideDocumentSemanticTokens;
 }
 
@@ -14953,7 +14953,7 @@ function requireProvideDocumentSymbols () {
 	        yield symbol;
 	    }
 	}
-	
+
 	return provideDocumentSymbols;
 }
 
@@ -15001,7 +15001,7 @@ function requireProvideFileReferences () {
 	            .filter(reference => !!reference), arr => dedupe.withLocations(arr.flat()));
 	    };
 	}
-	
+
 	return provideFileReferences;
 }
 
@@ -15040,7 +15040,7 @@ function requireProvideFileRenameEdits () {
 	        }
 	    };
 	}
-	
+
 	return provideFileRenameEdits;
 }
 
@@ -15072,7 +15072,7 @@ function requireProvideFoldingRanges () {
 	        }, arr => arr.flat());
 	    };
 	}
-	
+
 	return provideFoldingRanges;
 }
 
@@ -15171,7 +15171,7 @@ function requireProvideHover () {
 	        }
 	    }
 	}
-	
+
 	return provideHover;
 }
 
@@ -15243,7 +15243,7 @@ function requireProvideInlayHints () {
 	        }, arr => arr.flat());
 	    };
 	}
-	
+
 	return provideInlayHints;
 }
 
@@ -15282,7 +15282,7 @@ function requireProvideInlineValue () {
 	        }, results => results.flat());
 	    };
 	}
-	
+
 	return provideInlineValue;
 }
 
@@ -15322,7 +15322,7 @@ function requireProvideLinkedEditingRanges () {
 	        });
 	    };
 	}
-	
+
 	return provideLinkedEditingRanges;
 }
 
@@ -15348,7 +15348,7 @@ function requireProvideMoniker () {
 	        }, result => result, results => results.flat());
 	    };
 	}
-	
+
 	return provideMoniker;
 }
 
@@ -15440,7 +15440,7 @@ function requireProvideReferences () {
 	        }, arr => dedupe.withLocations(arr.flat()));
 	    };
 	}
-	
+
 	return provideReferences;
 }
 
@@ -15481,7 +15481,7 @@ function requireProvideRenameRange () {
 	        });
 	    };
 	}
-	
+
 	return provideRenameRange;
 }
 
@@ -15560,7 +15560,7 @@ function requireProvideSelectionRanges () {
 	        });
 	    };
 	}
-	
+
 	return provideSelectionRanges;
 }
 
@@ -15596,7 +15596,7 @@ function requireProvideSignatureHelp () {
 	        }, data => data);
 	    };
 	}
-	
+
 	return provideSignatureHelp;
 }
 
@@ -15673,7 +15673,7 @@ function requireProvideWorkspaceDiagnostics () {
 	        return allItems;
 	    };
 	}
-	
+
 	return provideWorkspaceDiagnostics;
 }
 
@@ -15746,7 +15746,7 @@ function requireProvideWorkspaceSymbols () {
 	        return symbolsList.flat();
 	    };
 	}
-	
+
 	return provideWorkspaceSymbols;
 }
 
@@ -15784,7 +15784,7 @@ function requireResolveCodeAction () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveCodeAction;
 }
 
@@ -15823,7 +15823,7 @@ function requireResolveCodeLens () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveCodeLens;
 }
 
@@ -15872,7 +15872,7 @@ function requireResolveCompletionItem () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveCompletionItem;
 }
 
@@ -15906,7 +15906,7 @@ function requireResolveDocumentLink () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveDocumentLink;
 }
 
@@ -15936,7 +15936,7 @@ function requireResolveInlayHint () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveInlayHint;
 }
 
@@ -15966,7 +15966,7 @@ function requireResolveWorkspaceSymbol () {
 	        return item;
 	    };
 	}
-	
+
 	return resolveWorkspaceSymbol;
 }
 
@@ -16208,7 +16208,7 @@ function requireLanguageService$1 () {
 		        context,
 		    };
 		}
-		
+
 	} (languageService));
 	return languageService;
 }
@@ -16229,7 +16229,7 @@ function requireTypes$1 () {
 	    FileType[FileType["Directory"] = 2] = "Directory";
 	    FileType[FileType["SymbolicLink"] = 64] = "SymbolicLink";
 	})(FileType || (types$4.FileType = FileType = {}));
-	
+
 	return types$4;
 }
 
@@ -16262,7 +16262,7 @@ function requireLanguageService () {
 		__exportStar(requireTypes$1(), exports);
 		__exportStar(requireTransform$1(), exports);
 		__exportStar(requireUriMap(), exports);
-		
+
 	} (languageService$1));
 	return languageService$1;
 }
@@ -16275,7 +16275,7 @@ function requireMain$2 () {
 	if (hasRequiredMain$2) return main$2;
 	hasRequiredMain$2 = 1;
 	(function (exports) {
-		(()=>{var e={46:(e,t)=>{Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e,t,{signal:r}={}){return new Promise(((o,n)=>{function s(){null==r||r.removeEventListener("abort",s),e.removeListener(t,a),e.removeListener("error",u);}function a(...e){s(),o(e);}function u(e){s(),n(e);}null==r||r.addEventListener("abort",s),e.on(t,a),e.on("error",u);}))};},54:function(e,t,r){var o=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};const n=r(361),s=o(r(374)),a=o(r(304)),u=s.default("agent-base");function i(){const{stack:e}=new Error;return "string"==typeof e&&e.split("\n").some((e=>-1!==e.indexOf("(https.js:")||-1!==e.indexOf("node:https:")))}function c(e,t){return new c.Agent(e,t)}!function(e){class t extends n.EventEmitter{constructor(e,t){super();let r=t;"function"==typeof e?this.callback=e:e&&(r=e),this.timeout=null,r&&"number"==typeof r.timeout&&(this.timeout=r.timeout),this.maxFreeSockets=1,this.maxSockets=1,this.maxTotalSockets=1/0,this.sockets={},this.freeSockets={},this.requests={},this.options={};}get defaultPort(){return "number"==typeof this.explicitDefaultPort?this.explicitDefaultPort:i()?443:80}set defaultPort(e){this.explicitDefaultPort=e;}get protocol(){return "string"==typeof this.explicitProtocol?this.explicitProtocol:i()?"https:":"http:"}set protocol(e){this.explicitProtocol=e;}callback(e,t,r){throw new Error('"agent-base" has no default implementation, you must subclass and override `callback()`')}addRequest(e,t){const r=Object.assign({},t);"boolean"!=typeof r.secureEndpoint&&(r.secureEndpoint=i()),null==r.host&&(r.host="localhost"),null==r.port&&(r.port=r.secureEndpoint?443:80),null==r.protocol&&(r.protocol=r.secureEndpoint?"https:":"http:"),r.host&&r.path&&delete r.path,delete r.agent,delete r.hostname,delete r._defaultAgent,delete r.defaultPort,delete r.createConnection,e._last=true,e.shouldKeepAlive=false;let o=false,n=null;const s=r.timeout||this.timeout,c=t=>{e._hadError||(e.emit("error",t),e._hadError=true);},l=()=>{n=null,o=true;const e=new Error(`A "socket" was not created for HTTP request before ${s}ms`);e.code="ETIMEOUT",c(e);},d=e=>{o||(null!==n&&(clearTimeout(n),n=null),c(e));},f=t=>{if(o)return;if(null!=n&&(clearTimeout(n),n=null),s=t,Boolean(s)&&"function"==typeof s.addRequest)return u("Callback returned another Agent instance %o",t.constructor.name),void t.addRequest(e,r);var s;if(t)return t.once("free",(()=>{this.freeSocket(t,r);})),void e.onSocket(t);const a=new Error(`no Duplex stream was returned to agent-base for \`${e.method} ${e.path}\``);c(a);};if("function"==typeof this.callback){this.promisifiedCallback||(this.callback.length>=3?(u("Converting legacy callback function to promise"),this.promisifiedCallback=a.default(this.callback)):this.promisifiedCallback=this.callback),"number"==typeof s&&s>0&&(n=setTimeout(l,s)),"port"in r&&"number"!=typeof r.port&&(r.port=Number(r.port));try{u("Resolving socket for %o request: %o",r.protocol,`${e.method} ${e.path}`),Promise.resolve(this.promisifiedCallback(e,r)).then(f,d);}catch(e){Promise.reject(e).catch(d);}}else c(new Error("`callback` is not defined"));}freeSocket(e,t){u("Freeing socket %o %o",e.constructor.name,t),e.destroy();}destroy(){u("Destroying agent %o",this.constructor.name);}}e.Agent=t,e.prototype=e.Agent.prototype;}(c||(c={})),e.exports=c;},304:(e,t)=>{Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e){return function(t,r){return new Promise(((o,n)=>{e.call(this,t,r,((e,t)=>{e?n(e):o(t);}));}))}};},370:function(e,t,r){var o=this&&this.__awaiter||function(e,t,r,o){return new(r||(r=Promise))((function(n,s){function a(e){try{i(o.next(e));}catch(e){s(e);}}function u(e){try{i(o.throw(e));}catch(e){s(e);}}function i(e){var t;e.done?n(e.value):(t=e.value,t instanceof r?t:new r((function(e){e(t);}))).then(a,u);}i((o=o.apply(e,t||[])).next());}))},n=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const s=n(r(808)),a=n(r(404)),u=n(r(310)),i=n(r(374)),c=n(r(46)),l=r(54),d=(0, i.default)("http-proxy-agent");class f extends l.Agent{constructor(e){let t;if(t="string"==typeof e?u.default.parse(e):e,!t)throw new Error("an HTTP(S) proxy server `host` and `port` must be specified!");d("Creating new HttpProxyAgent instance: %o",t),super(t);const r=Object.assign({},t);var o;this.secureProxy=t.secureProxy||"string"==typeof(o=r.protocol)&&/^https:?$/i.test(o),r.host=r.hostname||r.host,"string"==typeof r.port&&(r.port=parseInt(r.port,10)),!r.port&&r.host&&(r.port=this.secureProxy?443:80),r.host&&r.path&&(delete r.path,delete r.pathname),this.proxy=r;}callback(e,t){return o(this,void 0,void 0,(function*(){const{proxy:r,secureProxy:o}=this,n=u.default.parse(e.path);let i;if(n.protocol||(n.protocol="http:"),n.hostname||(n.hostname=t.hostname||t.host||null),null==n.port&&(t.port,1)&&(n.port=String(t.port)),"80"===n.port&&(n.port=""),e.path=u.default.format(n),r.auth&&e.setHeader("Proxy-Authorization",`Basic ${Buffer.from(r.auth).toString("base64")}`),o?(d("Creating `tls.Socket`: %o",r),i=a.default.connect(r)):(d("Creating `net.Socket`: %o",r),i=s.default.connect(r)),e._header){let t,r;d("Regenerating stored HTTP header string for request"),e._header=null,e._implicitHeader(),e.output&&e.output.length>0?(d("Patching connection write() output buffer with updated header"),t=e.output[0],r=t.indexOf("\r\n\r\n")+4,e.output[0]=e._header+t.substring(r),d("Output buffer: %o",e.output)):e.outputData&&e.outputData.length>0&&(d("Patching connection write() output buffer with updated header"),t=e.outputData[0].data,r=t.indexOf("\r\n\r\n")+4,e.outputData[0].data=e._header+t.substring(r),d("Output buffer: %o",e.outputData[0].data));}return yield (0, c.default)(i,"connect"),i}))}}t.default=f;},201:function(e,t,r){const o=(this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}})(r(370));function n(e){return new o.default(e)}!function(e){e.HttpProxyAgent=o.default,e.prototype=o.default.prototype;}(n||(n={})),e.exports=n;},146:function(e,t,r){var o=this&&this.__awaiter||function(e,t,r,o){return new(r||(r=Promise))((function(n,s){function a(e){try{i(o.next(e));}catch(e){s(e);}}function u(e){try{i(o.throw(e));}catch(e){s(e);}}function i(e){var t;e.done?n(e.value):(t=e.value,t instanceof r?t:new r((function(e){e(t);}))).then(a,u);}i((o=o.apply(e,t||[])).next());}))},n=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const s=n(r(808)),a=n(r(404)),u=n(r(310)),i=n(r(491)),c=n(r(374)),l=r(54),d=n(r(829)),f=c.default("https-proxy-agent:agent");class p extends l.Agent{constructor(e){let t;if(t="string"==typeof e?u.default.parse(e):e,!t)throw new Error("an HTTP(S) proxy server `host` and `port` must be specified!");f("creating new HttpsProxyAgent instance: %o",t),super(t);const r=Object.assign({},t);var o;this.secureProxy=t.secureProxy||"string"==typeof(o=r.protocol)&&/^https:?$/i.test(o),r.host=r.hostname||r.host,"string"==typeof r.port&&(r.port=parseInt(r.port,10)),!r.port&&r.host&&(r.port=this.secureProxy?443:80),this.secureProxy&&!("ALPNProtocols"in r)&&(r.ALPNProtocols=["http 1.1"]),r.host&&r.path&&(delete r.path,delete r.pathname),this.proxy=r;}callback(e,t){return o(this,void 0,void 0,(function*(){const{proxy:r,secureProxy:o}=this;let n;o?(f("Creating `tls.Socket`: %o",r),n=a.default.connect(r)):(f("Creating `net.Socket`: %o",r),n=s.default.connect(r));const u=Object.assign({},r.headers);let c=`CONNECT ${t.host}:${t.port} HTTP/1.1\r\n`;r.auth&&(u["Proxy-Authorization"]=`Basic ${Buffer.from(r.auth).toString("base64")}`);let{host:l,port:p,secureEndpoint:g}=t;((function(e,t){return Boolean(!t&&80===e||t&&443===e)}))(p,g)||(l+=`:${p}`),u.Host=l,u.Connection="close";for(const e of Object.keys(u))c+=`${e}: ${u[e]}\r\n`;const v=d.default(n);n.write(`${c}\r\n`);const{statusCode:m,buffered:y}=yield v;if(200===m){if(e.once("socket",h),t.secureEndpoint){f("Upgrading socket connection to TLS");const e=t.servername||t.host;return a.default.connect(Object.assign(Object.assign({},function(e,...t){const r={};let o;for(o in e)t.includes(o)||(r[o]=e[o]);return r}(t,"host","hostname","path","port")),{socket:n,servername:e}))}return n}n.destroy();const b=new s.default.Socket({writable:false});return b.readable=true,e.once("socket",(e=>{f("replaying proxy buffer for failed request"),i.default(e.listenerCount("data")>0),e.push(y),e.push(null);})),b}))}}function h(e){e.resume();}t.default=p;},18:function(e,t,r){const o=(this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}})(r(146));function n(e){return new o.default(e)}!function(e){e.HttpsProxyAgent=o.default,e.prototype=o.default.prototype;}(n||(n={})),e.exports=n;},829:function(e,t,r){var o=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const n=o(r(374)).default("https-proxy-agent:parse-proxy-response");t.default=function(e){return new Promise(((t,r)=>{let o=0;const s=[];function a(){const r=e.read();r?function(e){s.push(e),o+=e.length;const r=Buffer.concat(s,o);if(-1===r.indexOf("\r\n\r\n"))return n("have not received end of HTTP headers yet..."),void a();const u=r.toString("ascii",0,r.indexOf("\r\n")),i=+u.split(" ")[1];n("got proxy server response: %o",u),t({statusCode:i,buffered:r});}(r):e.once("readable",a);}function u(e){n("onclose had error %o",e);}function i(){n("onend");}e.on("error",(function t(o){e.removeListener("end",i),e.removeListener("error",t),e.removeListener("close",u),e.removeListener("readable",a),n("onerror %o",o),r(o);})),e.on("close",u),e.on("end",i),a();}))};},539:function(e,t,r){var o,n=this&&this.__extends||(o=function(e,t){return o=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,t){e.__proto__=t;}||function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r]);},o(e,t)},function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e;}o(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r);}),s=this&&this.__assign||function(){return s=Object.assign||function(e){for(var t,r=1,o=arguments.length;r<o;r++)for(var n in t=arguments[r])Object.prototype.hasOwnProperty.call(t,n)&&(e[n]=t[n]);return e},s.apply(this,arguments)};Object.defineProperty(t,"__esModule",{value:true}),t.getErrorStatusDescription=t.xhr=t.configure=void 0;var a=r(685),u=r(687),i=r(310),c=r(472),l=r(796),d=r(201),f=r(18);if(process.env.VSCODE_NLS_CONFIG){var p=process.env.VSCODE_NLS_CONFIG;c.config(JSON.parse(p));}var h=c.loadMessageBundle(),g=void 0,v=true;function m(e){var t;return new Promise((function(r,o){var n=(0, i.parse)(e.url),s={hostname:n.hostname,agent:!!e.agent&&e.agent,port:n.port?parseInt(n.port):"https:"===n.protocol?443:80,path:n.path,method:e.type||"GET",headers:e.headers,rejectUnauthorized:"boolean"!=typeof e.strictSSL||e.strictSSL};e.user&&e.password&&(s.auth=e.user+":"+e.password);var c=function(o){if(o.statusCode>=300&&o.statusCode<400&&e.followRedirects&&e.followRedirects>0&&o.headers.location){var s=o.headers.location;s.startsWith("/")&&(s=(0, i.format)({protocol:n.protocol,hostname:n.hostname,port:n.port,pathname:s})),r(m(function(e){for(var t=[],r=1;r<arguments.length;r++)t[r-1]=arguments[r];return t.forEach((function(t){return Object.keys(t).forEach((function(r){return e[r]=t[r]}))})),e}({},e,{url:s,followRedirects:e.followRedirects-1})));}else r({req:t,res:o});};(t="https:"===n.protocol?u.request(s,c):a.request(s,c)).on("error",o),e.timeout&&t.setTimeout(e.timeout),e.data&&t.write(e.data),t.end(),e.token&&(e.token.isCancellationRequested&&t.destroy(new y),e.token.onCancellationRequested((function(){t.destroy(new y);})));}))}t.configure=function(e,t){g=e,v=t;},t.xhr=function(e){return "boolean"!=typeof(e=s({},e)).strictSSL&&(e.strictSSL=v),e.agent||(e.agent=function(e,t){ void 0===t&&(t={});var r=(0, i.parse)(e),o=t.proxyUrl||function(e){return "http:"===e.protocol?process.env.HTTP_PROXY||process.env.http_proxy||null:"https:"===e.protocol&&(process.env.HTTPS_PROXY||process.env.https_proxy||process.env.HTTP_PROXY||process.env.http_proxy)||null}(r);if(!o)return null;var n=(0, i.parse)(o);if(!/^https?:$/.test(n.protocol))return null;var s={host:n.hostname,port:Number(n.port),auth:n.auth,rejectUnauthorized:"boolean"!=typeof t.strictSSL||t.strictSSL,protocol:n.protocol};return "http:"===r.protocol?d(s):f(s)}(e.url,{proxyUrl:g,strictSSL:v})),"number"!=typeof e.followRedirects&&(e.followRedirects=5),m(e).then((function(r){return new Promise((function(o,n){var s,a,u=r.res,c=u,d=false,f=u.headers&&u.headers["content-encoding"];if(f&&(s=e.type,a=r.res.statusCode,!("HEAD"===s||a>=100&&a<200||204===a||304===a))){var p={flush:l.constants.Z_SYNC_FLUSH,finishFlush:l.constants.Z_SYNC_FLUSH};if("gzip"===f){var g=l.createGunzip(p);u.pipe(g),c=g;}else if("deflate"===f){var v=l.createInflate(p);u.pipe(v),c=v;}}var m=[];c.on("data",(function(e){return m.push(e)})),c.on("end",(function(){if(!d){if(d=true,e.followRedirects>0&&(u.statusCode>=300&&u.statusCode<=303||307===u.statusCode)){var r=u.headers.location;if(r.startsWith("/")){var s=(0, i.parse)(e.url);r=(0, i.format)({protocol:s.protocol,hostname:s.hostname,port:s.port,pathname:r});}if(r){var a={type:e.type,url:r,user:e.user,password:e.password,headers:e.headers,timeout:e.timeout,followRedirects:e.followRedirects-1,data:e.data,token:e.token};return void(0, t.xhr)(a).then(o,n)}}var c=Buffer.concat(m),l={responseText:c.toString(),body:c,status:u.statusCode,headers:u.headers||{}};u.statusCode>=200&&u.statusCode<300||1223===u.statusCode?o(l):n(l);}})),c.on("error",(function(t){var r;r=y.is(t)?t:{responseText:h("error","Unable to access {0}. Error: {1}",e.url,t.message),body:Buffer.concat(m),status:500,headers:{}},d=true,n(r);})),e.token&&(e.token.isCancellationRequested&&c.destroy(new y),e.token.onCancellationRequested((function(){c.destroy(new y);})));}))}),(function(t){var r;return r=y.is(t)?t:{responseText:e.agent?h("error.cannot.connect.proxy","Unable to connect to {0} through a proxy. Error: {1}",e.url,t.message):h("error.cannot.connect","Unable to connect to {0}. Error: {1}",e.url,t.message),body:Buffer.concat([]),status:404,headers:{}},Promise.reject(r)}))},t.getErrorStatusDescription=function(e){if(!(e<400))switch(e){case 400:return h("status.400","Bad request. The request cannot be fulfilled due to bad syntax.");case 401:return h("status.401","Unauthorized. The server is refusing to respond.");case 403:return h("status.403","Forbidden. The server is refusing to respond.");case 404:return h("status.404","Not Found. The requested location could not be found.");case 405:return h("status.405","Method not allowed. A request was made using a request method not supported by that location.");case 406:return h("status.406","Not Acceptable. The server can only generate a response that is not accepted by the client.");case 407:return h("status.407","Proxy Authentication Required. The client must first authenticate itself with the proxy.");case 408:return h("status.408","Request Timeout. The server timed out waiting for the request.");case 409:return h("status.409","Conflict. The request could not be completed because of a conflict in the request.");case 410:return h("status.410","Gone. The requested page is no longer available.");case 411:return h("status.411",'Length Required. The "Content-Length" is not defined.');case 412:return h("status.412","Precondition Failed. The precondition given in the request evaluated to false by the server.");case 413:return h("status.413","Request Entity Too Large. The server will not accept the request, because the request entity is too large.");case 414:return h("status.414","Request-URI Too Long. The server will not accept the request, because the URL is too long.");case 415:return h("status.415","Unsupported Media Type. The server will not accept the request, because the media type is not supported.");case 500:return h("status.500","Internal Server Error.");case 501:return h("status.501","Not Implemented. The server either does not recognize the request method, or it lacks the ability to fulfill the request.");case 502:return h("status.502","Bad Gateway. The upstream server did not respond.");case 503:return h("status.503","Service Unavailable. The server is currently unavailable (overloaded or down).");default:return h("status.416","HTTP status code {0}",e)}};var y=function(e){function t(){var r=e.call(this,"The user aborted a request")||this;return r.name="AbortError",Object.setPrototypeOf(r,t.prototype),r}return n(t,e),t.is=function(e){return e instanceof t},t}(Error);},800:(e,t,r)=>{Object.defineProperty(t,"__esModule",{value:true}),t.config=t.loadMessageBundle=t.localize=t.format=t.setPseudo=t.isPseudo=t.isDefined=t.BundleFormat=t.MessageFormat=void 0;var o,n,s,a=r(926);function u(e){return void 0!==e}function i(e,r){return t.isPseudo&&(e="［"+e.replace(/[aouei]/g,"$&$&")+"］"),0===r.length?e:e.replace(/\{(\d+)\}/g,(function(e,t){var o=t[0],n=r[o],s=e;return "string"==typeof n?s=n:"number"!=typeof n&&"boolean"!=typeof n&&null!=n||(s=String(n)),s}))}(s=t.MessageFormat||(t.MessageFormat={})).file="file",s.bundle="bundle",s.both="both",(n=t.BundleFormat||(t.BundleFormat={})).standalone="standalone",n.languagePack="languagePack",function(e){e.is=function(e){var t=e;return t&&u(t.key)&&u(t.comment)};}(o||(o={})),t.isDefined=u,t.isPseudo=false,t.setPseudo=function(e){t.isPseudo=e;},t.format=i,t.localize=function(e,t){for(var r=[],o=2;o<arguments.length;o++)r[o-2]=arguments[o];return i(t,r)},t.loadMessageBundle=function(e){return (0, a.default)().loadMessageBundle(e)},t.config=function(e){return (0, a.default)().config(e)};},926:(e,t)=>{var r;function o(){if(void 0===r)throw new Error("No runtime abstraction layer installed");return r}Object.defineProperty(t,"__esModule",{value:true}),function(e){e.install=function(e){if(void 0===e)throw new Error("No runtime abstraction layer provided");r=e;};}(o||(o={})),t.default=o;},472:(e,t,r)=>{Object.defineProperty(t,"__esModule",{value:true}),t.config=t.loadMessageBundle=t.BundleFormat=t.MessageFormat=void 0;var o=r(17),n=r(147),s=r(926),a=r(800),u=r(800);Object.defineProperty(t,"MessageFormat",{enumerable:true,get:function(){return u.MessageFormat}}),Object.defineProperty(t,"BundleFormat",{enumerable:true,get:function(){return u.BundleFormat}});var i,c,l=Object.prototype.toString;function d(e){return "[object Number]"===l.call(e)}function f(e){return "[object String]"===l.call(e)}function p(e){return JSON.parse(n.readFileSync(e,"utf8"))}function h(e){return function(t,r){for(var o=[],n=2;n<arguments.length;n++)o[n-2]=arguments[n];return d(t)?t>=e.length?void console.error("Broken localize call found. Index out of bounds. Stacktrace is\n: ".concat(new Error("").stack)):(0, a.format)(e[t],o):f(r)?(console.warn("Message ".concat(r," didn't get externalized correctly.")),(0, a.format)(r,o)):void console.error("Broken localize call found. Stacktrace is\n: ".concat(new Error("").stack))}}function g(e,t){return i[e]=t,t}function v(e){try{return function(e){var t=p(o.join(e,"nls.metadata.json")),r=Object.create(null);for(var n in t){var s=t[n];r[n]=s.messages;}return r}(e)}catch(e){return void console.log("Generating default bundle from meta data failed.",e)}}function m(e,t){var r;if(true===c.languagePackSupport&&void 0!==c.cacheRoot&&void 0!==c.languagePackId&&void 0!==c.translationsConfigFile&&void 0!==c.translationsConfig)try{r=function(e,t){var r,s,a,u=o.join(c.cacheRoot,"".concat(e.id,"-").concat(e.hash,".json")),i=!1,l=!1;try{return r=JSON.parse(n.readFileSync(u,{encoding:"utf8",flag:"r"})),s=u,a=new Date,n.utimes(s,a,a,(function(){})),r}catch(e){if("ENOENT"===e.code)l=!0;else {if(!(e instanceof SyntaxError))throw e;console.log("Syntax error parsing message bundle: ".concat(e.message,".")),n.unlink(u,(function(e){e&&console.error("Deleting corrupted bundle ".concat(u," failed."));})),i=!0;}}if(r=function(e,t){var r=c.translationsConfig[e.id];if(r){var n=p(r).contents,s=p(o.join(t,"nls.metadata.json")),a=Object.create(null);for(var u in s){var i=s[u],l=n["".concat(e.outDir,"/").concat(u)];if(l){for(var d=[],h=0;h<i.keys.length;h++){var g=i.keys[h],v=l[f(g)?g:g.key];void 0===v&&(v=i.messages[h]),d.push(v);}a[u]=d;}else a[u]=i.messages;}return a}}(e,t),!r||i)return r;if(l)try{n.writeFileSync(u,JSON.stringify(r),{encoding:"utf8",flag:"wx"});}catch(e){if("EEXIST"===e.code)return r;throw e}return r}(e,t);}catch(e){console.log("Load or create bundle failed ",e);}if(!r){if(c.languagePackSupport)return v(t);var s=function(e){for(var t=c.language;t;){var r=o.join(e,"nls.bundle.".concat(t,".json"));if(n.existsSync(r))return r;var s=t.lastIndexOf("-");t=s>0?t.substring(0,s):void 0;}if(void 0===t&&(r=o.join(e,"nls.bundle.json"),n.existsSync(r)))return r}(t);if(s)try{return p(s)}catch(e){console.log("Loading in the box message bundle failed.",e);}r=v(t);}return r}function y(e){if(!e)return a.localize;var t=o.extname(e);if(t&&(e=e.substr(0,e.length-t.length)),c.messageFormat===a.MessageFormat.both||c.messageFormat===a.MessageFormat.bundle){var r=function(e){for(var t,r=o.dirname(e);t=o.join(r,"nls.metadata.header.json"),!n.existsSync(t);){var s=o.dirname(r);if(s===r){t=void 0;break}r=s;}return t}(e);if(r){var s=o.dirname(r),u=i[s];if(void 0===u)try{var l=JSON.parse(n.readFileSync(r,"utf8"));try{var d=m(l,s);u=g(s,d?{header:l,nlsBundle:d}:null);}catch(e){console.error("Failed to load nls bundle",e),u=g(s,null);}}catch(e){console.error("Failed to read header file",e),u=g(s,null);}if(u){var f=e.substr(s.length+1).replace(/\\/g,"/"),v=u.nlsBundle[f];return void 0===v?(console.error("Messages for file ".concat(e," not found. See console for details.")),function(){return "Messages not found."}):h(v)}}}if(c.messageFormat===a.MessageFormat.both||c.messageFormat===a.MessageFormat.file)try{var y=p(function(e){var t;if(c.cacheLanguageResolution&&t);else {if(a.isPseudo||!c.language)t=".nls.json";else for(var r=c.language;r;){var o=".nls."+r+".json";if(n.existsSync(e+o)){t=o;break}var s=r.lastIndexOf("-");s>0?r=r.substring(0,s):(t=".nls.json",r=null);}c.cacheLanguageResolution;}return e+t}(e));return Array.isArray(y)?h(y):(0,a.isDefined)(y.messages)&&(0,a.isDefined)(y.keys)?h(y.messages):(console.error("String bundle '".concat(e,"' uses an unsupported format.")),function(){return "File bundle has unsupported format. See console for details"})}catch(e){"ENOENT"!==e.code&&console.error("Failed to load single file bundle",e);}return console.error("Failed to load message bundle for file ".concat(e)),function(){return "Failed to load message bundle. See console for details."}}function b(e){return e&&(f(e.locale)&&(c.locale=e.locale.toLowerCase(),c.language=c.locale,i=Object.create(null)),void 0!==e.messageFormat&&(c.messageFormat=e.messageFormat),e.bundleFormat===a.BundleFormat.standalone&&true===c.languagePackSupport&&(c.languagePackSupport=false)),(0, a.setPseudo)("pseudo"===c.locale),y}!function(){if(c={locale:void 0,language:void 0,languagePackSupport:false,cacheLanguageResolution:true,messageFormat:a.MessageFormat.bundle},f(process.env.VSCODE_NLS_CONFIG))try{var e=JSON.parse(process.env.VSCODE_NLS_CONFIG),t=void 0;if(e.availableLanguages){var r=e.availableLanguages["*"];f(r)&&(t=r);}if(f(e.locale)&&(c.locale=e.locale.toLowerCase()),void 0===t?c.language=c.locale:"en"!==t&&(c.language=t),function(e){return !0===e||!1===e}(e._languagePackSupport)&&(c.languagePackSupport=e._languagePackSupport),f(e._cacheRoot)&&(c.cacheRoot=e._cacheRoot),f(e._languagePackId)&&(c.languagePackId=e._languagePackId),f(e._translationsConfigFile)){c.translationsConfigFile=e._translationsConfigFile;try{c.translationsConfig=p(c.translationsConfigFile);}catch(t){if(e._corruptedFile){var s=o.dirname(e._corruptedFile);n.exists(s,(function(t){t&&n.writeFile(e._corruptedFile,"corrupted","utf8",(function(e){console.error(e);}));}));}}}}catch(e){}(0, a.setPseudo)("pseudo"===c.locale),i=Object.create(null);}(),t.loadMessageBundle=y,t.config=b,s.default.install(Object.freeze({loadMessageBundle:y,config:b}));},374:(e,t)=>{function r(){}Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e){return r};},491:e=>{e.exports=assert2;},361:e=>{e.exports=require$$1$2;},147:e=>{e.exports=require$$1__default;},685:e=>{e.exports=require$$3$2;},687:e=>{e.exports=require$$4$1;},808:e=>{e.exports=require$$4;},17:e=>{e.exports=path3__default;},404:e=>{e.exports=require$$7;},310:e=>{e.exports=require$$0__default$1;},796:e=>{e.exports=require$$9;}},t={},r=function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o].call(s.exports,s,s.exports,r),s.exports}(539),o=exports;for(var n in r)o[n]=r[n];r.__esModule&&Object.defineProperty(o,"__esModule",{value:true});})(); 
+		(()=>{var e={46:(e,t)=>{Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e,t,{signal:r}={}){return new Promise(((o,n)=>{function s(){null==r||r.removeEventListener("abort",s),e.removeListener(t,a),e.removeListener("error",u);}function a(...e){s(),o(e);}function u(e){s(),n(e);}null==r||r.addEventListener("abort",s),e.on(t,a),e.on("error",u);}))};},54:function(e,t,r){var o=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};const n=r(361),s=o(r(374)),a=o(r(304)),u=s.default("agent-base");function i(){const{stack:e}=new Error;return "string"==typeof e&&e.split("\n").some((e=>-1!==e.indexOf("(https.js:")||-1!==e.indexOf("node:https:")))}function c(e,t){return new c.Agent(e,t)}!function(e){class t extends n.EventEmitter{constructor(e,t){super();let r=t;"function"==typeof e?this.callback=e:e&&(r=e),this.timeout=null,r&&"number"==typeof r.timeout&&(this.timeout=r.timeout),this.maxFreeSockets=1,this.maxSockets=1,this.maxTotalSockets=1/0,this.sockets={},this.freeSockets={},this.requests={},this.options={};}get defaultPort(){return "number"==typeof this.explicitDefaultPort?this.explicitDefaultPort:i()?443:80}set defaultPort(e){this.explicitDefaultPort=e;}get protocol(){return "string"==typeof this.explicitProtocol?this.explicitProtocol:i()?"https:":"http:"}set protocol(e){this.explicitProtocol=e;}callback(e,t,r){throw new Error('"agent-base" has no default implementation, you must subclass and override `callback()`')}addRequest(e,t){const r=Object.assign({},t);"boolean"!=typeof r.secureEndpoint&&(r.secureEndpoint=i()),null==r.host&&(r.host="localhost"),null==r.port&&(r.port=r.secureEndpoint?443:80),null==r.protocol&&(r.protocol=r.secureEndpoint?"https:":"http:"),r.host&&r.path&&delete r.path,delete r.agent,delete r.hostname,delete r._defaultAgent,delete r.defaultPort,delete r.createConnection,e._last=true,e.shouldKeepAlive=false;let o=false,n=null;const s=r.timeout||this.timeout,c=t=>{e._hadError||(e.emit("error",t),e._hadError=true);},l=()=>{n=null,o=true;const e=new Error(`A "socket" was not created for HTTP request before ${s}ms`);e.code="ETIMEOUT",c(e);},d=e=>{o||(null!==n&&(clearTimeout(n),n=null),c(e));},f=t=>{if(o)return;if(null!=n&&(clearTimeout(n),n=null),s=t,Boolean(s)&&"function"==typeof s.addRequest)return u("Callback returned another Agent instance %o",t.constructor.name),void t.addRequest(e,r);var s;if(t)return t.once("free",(()=>{this.freeSocket(t,r);})),void e.onSocket(t);const a=new Error(`no Duplex stream was returned to agent-base for \`${e.method} ${e.path}\``);c(a);};if("function"==typeof this.callback){this.promisifiedCallback||(this.callback.length>=3?(u("Converting legacy callback function to promise"),this.promisifiedCallback=a.default(this.callback)):this.promisifiedCallback=this.callback),"number"==typeof s&&s>0&&(n=setTimeout(l,s)),"port"in r&&"number"!=typeof r.port&&(r.port=Number(r.port));try{u("Resolving socket for %o request: %o",r.protocol,`${e.method} ${e.path}`),Promise.resolve(this.promisifiedCallback(e,r)).then(f,d);}catch(e){Promise.reject(e).catch(d);}}else c(new Error("`callback` is not defined"));}freeSocket(e,t){u("Freeing socket %o %o",e.constructor.name,t),e.destroy();}destroy(){u("Destroying agent %o",this.constructor.name);}}e.Agent=t,e.prototype=e.Agent.prototype;}(c||(c={})),e.exports=c;},304:(e,t)=>{Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e){return function(t,r){return new Promise(((o,n)=>{e.call(this,t,r,((e,t)=>{e?n(e):o(t);}));}))}};},370:function(e,t,r){var o=this&&this.__awaiter||function(e,t,r,o){return new(r||(r=Promise))((function(n,s){function a(e){try{i(o.next(e));}catch(e){s(e);}}function u(e){try{i(o.throw(e));}catch(e){s(e);}}function i(e){var t;e.done?n(e.value):(t=e.value,t instanceof r?t:new r((function(e){e(t);}))).then(a,u);}i((o=o.apply(e,t||[])).next());}))},n=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const s=n(r(808)),a=n(r(404)),u=n(r(310)),i=n(r(374)),c=n(r(46)),l=r(54),d=(0, i.default)("http-proxy-agent");class f extends l.Agent{constructor(e){let t;if(t="string"==typeof e?u.default.parse(e):e,!t)throw new Error("an HTTP(S) proxy server `host` and `port` must be specified!");d("Creating new HttpProxyAgent instance: %o",t),super(t);const r=Object.assign({},t);var o;this.secureProxy=t.secureProxy||"string"==typeof(o=r.protocol)&&/^https:?$/i.test(o),r.host=r.hostname||r.host,"string"==typeof r.port&&(r.port=parseInt(r.port,10)),!r.port&&r.host&&(r.port=this.secureProxy?443:80),r.host&&r.path&&(delete r.path,delete r.pathname),this.proxy=r;}callback(e,t){return o(this,void 0,void 0,(function*(){const{proxy:r,secureProxy:o}=this,n=u.default.parse(e.path);let i;if(n.protocol||(n.protocol="http:"),n.hostname||(n.hostname=t.hostname||t.host||null),null==n.port&&(t.port,1)&&(n.port=String(t.port)),"80"===n.port&&(n.port=""),e.path=u.default.format(n),r.auth&&e.setHeader("Proxy-Authorization",`Basic ${Buffer.from(r.auth).toString("base64")}`),o?(d("Creating `tls.Socket`: %o",r),i=a.default.connect(r)):(d("Creating `net.Socket`: %o",r),i=s.default.connect(r)),e._header){let t,r;d("Regenerating stored HTTP header string for request"),e._header=null,e._implicitHeader(),e.output&&e.output.length>0?(d("Patching connection write() output buffer with updated header"),t=e.output[0],r=t.indexOf("\r\n\r\n")+4,e.output[0]=e._header+t.substring(r),d("Output buffer: %o",e.output)):e.outputData&&e.outputData.length>0&&(d("Patching connection write() output buffer with updated header"),t=e.outputData[0].data,r=t.indexOf("\r\n\r\n")+4,e.outputData[0].data=e._header+t.substring(r),d("Output buffer: %o",e.outputData[0].data));}return yield (0, c.default)(i,"connect"),i}))}}t.default=f;},201:function(e,t,r){const o=(this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}})(r(370));function n(e){return new o.default(e)}!function(e){e.HttpProxyAgent=o.default,e.prototype=o.default.prototype;}(n||(n={})),e.exports=n;},146:function(e,t,r){var o=this&&this.__awaiter||function(e,t,r,o){return new(r||(r=Promise))((function(n,s){function a(e){try{i(o.next(e));}catch(e){s(e);}}function u(e){try{i(o.throw(e));}catch(e){s(e);}}function i(e){var t;e.done?n(e.value):(t=e.value,t instanceof r?t:new r((function(e){e(t);}))).then(a,u);}i((o=o.apply(e,t||[])).next());}))},n=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const s=n(r(808)),a=n(r(404)),u=n(r(310)),i=n(r(491)),c=n(r(374)),l=r(54),d=n(r(829)),f=c.default("https-proxy-agent:agent");class p extends l.Agent{constructor(e){let t;if(t="string"==typeof e?u.default.parse(e):e,!t)throw new Error("an HTTP(S) proxy server `host` and `port` must be specified!");f("creating new HttpsProxyAgent instance: %o",t),super(t);const r=Object.assign({},t);var o;this.secureProxy=t.secureProxy||"string"==typeof(o=r.protocol)&&/^https:?$/i.test(o),r.host=r.hostname||r.host,"string"==typeof r.port&&(r.port=parseInt(r.port,10)),!r.port&&r.host&&(r.port=this.secureProxy?443:80),this.secureProxy&&!("ALPNProtocols"in r)&&(r.ALPNProtocols=["http 1.1"]),r.host&&r.path&&(delete r.path,delete r.pathname),this.proxy=r;}callback(e,t){return o(this,void 0,void 0,(function*(){const{proxy:r,secureProxy:o}=this;let n;o?(f("Creating `tls.Socket`: %o",r),n=a.default.connect(r)):(f("Creating `net.Socket`: %o",r),n=s.default.connect(r));const u=Object.assign({},r.headers);let c=`CONNECT ${t.host}:${t.port} HTTP/1.1\r\n`;r.auth&&(u["Proxy-Authorization"]=`Basic ${Buffer.from(r.auth).toString("base64")}`);let{host:l,port:p,secureEndpoint:g}=t;((function(e,t){return Boolean(!t&&80===e||t&&443===e)}))(p,g)||(l+=`:${p}`),u.Host=l,u.Connection="close";for(const e of Object.keys(u))c+=`${e}: ${u[e]}\r\n`;const v=d.default(n);n.write(`${c}\r\n`);const{statusCode:m,buffered:y}=yield v;if(200===m){if(e.once("socket",h),t.secureEndpoint){f("Upgrading socket connection to TLS");const e=t.servername||t.host;return a.default.connect(Object.assign(Object.assign({},function(e,...t){const r={};let o;for(o in e)t.includes(o)||(r[o]=e[o]);return r}(t,"host","hostname","path","port")),{socket:n,servername:e}))}return n}n.destroy();const b=new s.default.Socket({writable:false});return b.readable=true,e.once("socket",(e=>{f("replaying proxy buffer for failed request"),i.default(e.listenerCount("data")>0),e.push(y),e.push(null);})),b}))}}function h(e){e.resume();}t.default=p;},18:function(e,t,r){const o=(this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}})(r(146));function n(e){return new o.default(e)}!function(e){e.HttpsProxyAgent=o.default,e.prototype=o.default.prototype;}(n||(n={})),e.exports=n;},829:function(e,t,r){var o=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(t,"__esModule",{value:true});const n=o(r(374)).default("https-proxy-agent:parse-proxy-response");t.default=function(e){return new Promise(((t,r)=>{let o=0;const s=[];function a(){const r=e.read();r?function(e){s.push(e),o+=e.length;const r=Buffer.concat(s,o);if(-1===r.indexOf("\r\n\r\n"))return n("have not received end of HTTP headers yet..."),void a();const u=r.toString("ascii",0,r.indexOf("\r\n")),i=+u.split(" ")[1];n("got proxy server response: %o",u),t({statusCode:i,buffered:r});}(r):e.once("readable",a);}function u(e){n("onclose had error %o",e);}function i(){n("onend");}e.on("error",(function t(o){e.removeListener("end",i),e.removeListener("error",t),e.removeListener("close",u),e.removeListener("readable",a),n("onerror %o",o),r(o);})),e.on("close",u),e.on("end",i),a();}))};},539:function(e,t,r){var o,n=this&&this.__extends||(o=function(e,t){return o=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,t){e.__proto__=t;}||function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r]);},o(e,t)},function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e;}o(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r);}),s=this&&this.__assign||function(){return s=Object.assign||function(e){for(var t,r=1,o=arguments.length;r<o;r++)for(var n in t=arguments[r])Object.prototype.hasOwnProperty.call(t,n)&&(e[n]=t[n]);return e},s.apply(this,arguments)};Object.defineProperty(t,"__esModule",{value:true}),t.getErrorStatusDescription=t.xhr=t.configure=void 0;var a=r(685),u=r(687),i=r(310),c=r(472),l=r(796),d=r(201),f=r(18);if(process.env.VSCODE_NLS_CONFIG){var p=process.env.VSCODE_NLS_CONFIG;c.config(JSON.parse(p));}var h=c.loadMessageBundle(),g=void 0,v=true;function m(e){var t;return new Promise((function(r,o){var n=(0, i.parse)(e.url),s={hostname:n.hostname,agent:!!e.agent&&e.agent,port:n.port?parseInt(n.port):"https:"===n.protocol?443:80,path:n.path,method:e.type||"GET",headers:e.headers,rejectUnauthorized:"boolean"!=typeof e.strictSSL||e.strictSSL};e.user&&e.password&&(s.auth=e.user+":"+e.password);var c=function(o){if(o.statusCode>=300&&o.statusCode<400&&e.followRedirects&&e.followRedirects>0&&o.headers.location){var s=o.headers.location;s.startsWith("/")&&(s=(0, i.format)({protocol:n.protocol,hostname:n.hostname,port:n.port,pathname:s})),r(m(function(e){for(var t=[],r=1;r<arguments.length;r++)t[r-1]=arguments[r];return t.forEach((function(t){return Object.keys(t).forEach((function(r){return e[r]=t[r]}))})),e}({},e,{url:s,followRedirects:e.followRedirects-1})));}else r({req:t,res:o});};(t="https:"===n.protocol?u.request(s,c):a.request(s,c)).on("error",o),e.timeout&&t.setTimeout(e.timeout),e.data&&t.write(e.data),t.end(),e.token&&(e.token.isCancellationRequested&&t.destroy(new y),e.token.onCancellationRequested((function(){t.destroy(new y);})));}))}t.configure=function(e,t){g=e,v=t;},t.xhr=function(e){return "boolean"!=typeof(e=s({},e)).strictSSL&&(e.strictSSL=v),e.agent||(e.agent=function(e,t){ void 0===t&&(t={});var r=(0, i.parse)(e),o=t.proxyUrl||function(e){return "http:"===e.protocol?process.env.HTTP_PROXY||process.env.http_proxy||null:"https:"===e.protocol&&(process.env.HTTPS_PROXY||process.env.https_proxy||process.env.HTTP_PROXY||process.env.http_proxy)||null}(r);if(!o)return null;var n=(0, i.parse)(o);if(!/^https?:$/.test(n.protocol))return null;var s={host:n.hostname,port:Number(n.port),auth:n.auth,rejectUnauthorized:"boolean"!=typeof t.strictSSL||t.strictSSL,protocol:n.protocol};return "http:"===r.protocol?d(s):f(s)}(e.url,{proxyUrl:g,strictSSL:v})),"number"!=typeof e.followRedirects&&(e.followRedirects=5),m(e).then((function(r){return new Promise((function(o,n){var s,a,u=r.res,c=u,d=false,f=u.headers&&u.headers["content-encoding"];if(f&&(s=e.type,a=r.res.statusCode,!("HEAD"===s||a>=100&&a<200||204===a||304===a))){var p={flush:l.constants.Z_SYNC_FLUSH,finishFlush:l.constants.Z_SYNC_FLUSH};if("gzip"===f){var g=l.createGunzip(p);u.pipe(g),c=g;}else if("deflate"===f){var v=l.createInflate(p);u.pipe(v),c=v;}}var m=[];c.on("data",(function(e){return m.push(e)})),c.on("end",(function(){if(!d){if(d=true,e.followRedirects>0&&(u.statusCode>=300&&u.statusCode<=303||307===u.statusCode)){var r=u.headers.location;if(r.startsWith("/")){var s=(0, i.parse)(e.url);r=(0, i.format)({protocol:s.protocol,hostname:s.hostname,port:s.port,pathname:r});}if(r){var a={type:e.type,url:r,user:e.user,password:e.password,headers:e.headers,timeout:e.timeout,followRedirects:e.followRedirects-1,data:e.data,token:e.token};return void(0, t.xhr)(a).then(o,n)}}var c=Buffer.concat(m),l={responseText:c.toString(),body:c,status:u.statusCode,headers:u.headers||{}};u.statusCode>=200&&u.statusCode<300||1223===u.statusCode?o(l):n(l);}})),c.on("error",(function(t){var r;r=y.is(t)?t:{responseText:h("error","Unable to access {0}. Error: {1}",e.url,t.message),body:Buffer.concat(m),status:500,headers:{}},d=true,n(r);})),e.token&&(e.token.isCancellationRequested&&c.destroy(new y),e.token.onCancellationRequested((function(){c.destroy(new y);})));}))}),(function(t){var r;return r=y.is(t)?t:{responseText:e.agent?h("error.cannot.connect.proxy","Unable to connect to {0} through a proxy. Error: {1}",e.url,t.message):h("error.cannot.connect","Unable to connect to {0}. Error: {1}",e.url,t.message),body:Buffer.concat([]),status:404,headers:{}},Promise.reject(r)}))},t.getErrorStatusDescription=function(e){if(!(e<400))switch(e){case 400:return h("status.400","Bad request. The request cannot be fulfilled due to bad syntax.");case 401:return h("status.401","Unauthorized. The server is refusing to respond.");case 403:return h("status.403","Forbidden. The server is refusing to respond.");case 404:return h("status.404","Not Found. The requested location could not be found.");case 405:return h("status.405","Method not allowed. A request was made using a request method not supported by that location.");case 406:return h("status.406","Not Acceptable. The server can only generate a response that is not accepted by the client.");case 407:return h("status.407","Proxy Authentication Required. The client must first authenticate itself with the proxy.");case 408:return h("status.408","Request Timeout. The server timed out waiting for the request.");case 409:return h("status.409","Conflict. The request could not be completed because of a conflict in the request.");case 410:return h("status.410","Gone. The requested page is no longer available.");case 411:return h("status.411",'Length Required. The "Content-Length" is not defined.');case 412:return h("status.412","Precondition Failed. The precondition given in the request evaluated to false by the server.");case 413:return h("status.413","Request Entity Too Large. The server will not accept the request, because the request entity is too large.");case 414:return h("status.414","Request-URI Too Long. The server will not accept the request, because the URL is too long.");case 415:return h("status.415","Unsupported Media Type. The server will not accept the request, because the media type is not supported.");case 500:return h("status.500","Internal Server Error.");case 501:return h("status.501","Not Implemented. The server either does not recognize the request method, or it lacks the ability to fulfill the request.");case 502:return h("status.502","Bad Gateway. The upstream server did not respond.");case 503:return h("status.503","Service Unavailable. The server is currently unavailable (overloaded or down).");default:return h("status.416","HTTP status code {0}",e)}};var y=function(e){function t(){var r=e.call(this,"The user aborted a request")||this;return r.name="AbortError",Object.setPrototypeOf(r,t.prototype),r}return n(t,e),t.is=function(e){return e instanceof t},t}(Error);},800:(e,t,r)=>{Object.defineProperty(t,"__esModule",{value:true}),t.config=t.loadMessageBundle=t.localize=t.format=t.setPseudo=t.isPseudo=t.isDefined=t.BundleFormat=t.MessageFormat=void 0;var o,n,s,a=r(926);function u(e){return void 0!==e}function i(e,r){return t.isPseudo&&(e="［"+e.replace(/[aouei]/g,"$&$&")+"］"),0===r.length?e:e.replace(/\{(\d+)\}/g,(function(e,t){var o=t[0],n=r[o],s=e;return "string"==typeof n?s=n:"number"!=typeof n&&"boolean"!=typeof n&&null!=n||(s=String(n)),s}))}(s=t.MessageFormat||(t.MessageFormat={})).file="file",s.bundle="bundle",s.both="both",(n=t.BundleFormat||(t.BundleFormat={})).standalone="standalone",n.languagePack="languagePack",function(e){e.is=function(e){var t=e;return t&&u(t.key)&&u(t.comment)};}(o||(o={})),t.isDefined=u,t.isPseudo=false,t.setPseudo=function(e){t.isPseudo=e;},t.format=i,t.localize=function(e,t){for(var r=[],o=2;o<arguments.length;o++)r[o-2]=arguments[o];return i(t,r)},t.loadMessageBundle=function(e){return (0, a.default)().loadMessageBundle(e)},t.config=function(e){return (0, a.default)().config(e)};},926:(e,t)=>{var r;function o(){if(void 0===r)throw new Error("No runtime abstraction layer installed");return r}Object.defineProperty(t,"__esModule",{value:true}),function(e){e.install=function(e){if(void 0===e)throw new Error("No runtime abstraction layer provided");r=e;};}(o||(o={})),t.default=o;},472:(e,t,r)=>{Object.defineProperty(t,"__esModule",{value:true}),t.config=t.loadMessageBundle=t.BundleFormat=t.MessageFormat=void 0;var o=r(17),n=r(147),s=r(926),a=r(800),u=r(800);Object.defineProperty(t,"MessageFormat",{enumerable:true,get:function(){return u.MessageFormat}}),Object.defineProperty(t,"BundleFormat",{enumerable:true,get:function(){return u.BundleFormat}});var i,c,l=Object.prototype.toString;function d(e){return "[object Number]"===l.call(e)}function f(e){return "[object String]"===l.call(e)}function p(e){return JSON.parse(n.readFileSync(e,"utf8"))}function h(e){return function(t,r){for(var o=[],n=2;n<arguments.length;n++)o[n-2]=arguments[n];return d(t)?t>=e.length?void console.error("Broken localize call found. Index out of bounds. Stacktrace is\n: ".concat(new Error("").stack)):(0, a.format)(e[t],o):f(r)?(console.warn("Message ".concat(r," didn't get externalized correctly.")),(0, a.format)(r,o)):void console.error("Broken localize call found. Stacktrace is\n: ".concat(new Error("").stack))}}function g(e,t){return i[e]=t,t}function v(e){try{return function(e){var t=p(o.join(e,"nls.metadata.json")),r=Object.create(null);for(var n in t){var s=t[n];r[n]=s.messages;}return r}(e)}catch(e){return void console.log("Generating default bundle from meta data failed.",e)}}function m(e,t){var r;if(true===c.languagePackSupport&&void 0!==c.cacheRoot&&void 0!==c.languagePackId&&void 0!==c.translationsConfigFile&&void 0!==c.translationsConfig)try{r=function(e,t){var r,s,a,u=o.join(c.cacheRoot,"".concat(e.id,"-").concat(e.hash,".json")),i=!1,l=!1;try{return r=JSON.parse(n.readFileSync(u,{encoding:"utf8",flag:"r"})),s=u,a=new Date,n.utimes(s,a,a,(function(){})),r}catch(e){if("ENOENT"===e.code)l=!0;else {if(!(e instanceof SyntaxError))throw e;console.log("Syntax error parsing message bundle: ".concat(e.message,".")),n.unlink(u,(function(e){e&&console.error("Deleting corrupted bundle ".concat(u," failed."));})),i=!0;}}if(r=function(e,t){var r=c.translationsConfig[e.id];if(r){var n=p(r).contents,s=p(o.join(t,"nls.metadata.json")),a=Object.create(null);for(var u in s){var i=s[u],l=n["".concat(e.outDir,"/").concat(u)];if(l){for(var d=[],h=0;h<i.keys.length;h++){var g=i.keys[h],v=l[f(g)?g:g.key];void 0===v&&(v=i.messages[h]),d.push(v);}a[u]=d;}else a[u]=i.messages;}return a}}(e,t),!r||i)return r;if(l)try{n.writeFileSync(u,JSON.stringify(r),{encoding:"utf8",flag:"wx"});}catch(e){if("EEXIST"===e.code)return r;throw e}return r}(e,t);}catch(e){console.log("Load or create bundle failed ",e);}if(!r){if(c.languagePackSupport)return v(t);var s=function(e){for(var t=c.language;t;){var r=o.join(e,"nls.bundle.".concat(t,".json"));if(n.existsSync(r))return r;var s=t.lastIndexOf("-");t=s>0?t.substring(0,s):void 0;}if(void 0===t&&(r=o.join(e,"nls.bundle.json"),n.existsSync(r)))return r}(t);if(s)try{return p(s)}catch(e){console.log("Loading in the box message bundle failed.",e);}r=v(t);}return r}function y(e){if(!e)return a.localize;var t=o.extname(e);if(t&&(e=e.substr(0,e.length-t.length)),c.messageFormat===a.MessageFormat.both||c.messageFormat===a.MessageFormat.bundle){var r=function(e){for(var t,r=o.dirname(e);t=o.join(r,"nls.metadata.header.json"),!n.existsSync(t);){var s=o.dirname(r);if(s===r){t=void 0;break}r=s;}return t}(e);if(r){var s=o.dirname(r),u=i[s];if(void 0===u)try{var l=JSON.parse(n.readFileSync(r,"utf8"));try{var d=m(l,s);u=g(s,d?{header:l,nlsBundle:d}:null);}catch(e){console.error("Failed to load nls bundle",e),u=g(s,null);}}catch(e){console.error("Failed to read header file",e),u=g(s,null);}if(u){var f=e.substr(s.length+1).replace(/\\/g,"/"),v=u.nlsBundle[f];return void 0===v?(console.error("Messages for file ".concat(e," not found. See console for details.")),function(){return "Messages not found."}):h(v)}}}if(c.messageFormat===a.MessageFormat.both||c.messageFormat===a.MessageFormat.file)try{var y=p(function(e){var t;if(c.cacheLanguageResolution&&t);else {if(a.isPseudo||!c.language)t=".nls.json";else for(var r=c.language;r;){var o=".nls."+r+".json";if(n.existsSync(e+o)){t=o;break}var s=r.lastIndexOf("-");s>0?r=r.substring(0,s):(t=".nls.json",r=null);}c.cacheLanguageResolution;}return e+t}(e));return Array.isArray(y)?h(y):(0,a.isDefined)(y.messages)&&(0,a.isDefined)(y.keys)?h(y.messages):(console.error("String bundle '".concat(e,"' uses an unsupported format.")),function(){return "File bundle has unsupported format. See console for details"})}catch(e){"ENOENT"!==e.code&&console.error("Failed to load single file bundle",e);}return console.error("Failed to load message bundle for file ".concat(e)),function(){return "Failed to load message bundle. See console for details."}}function b(e){return e&&(f(e.locale)&&(c.locale=e.locale.toLowerCase(),c.language=c.locale,i=Object.create(null)),void 0!==e.messageFormat&&(c.messageFormat=e.messageFormat),e.bundleFormat===a.BundleFormat.standalone&&true===c.languagePackSupport&&(c.languagePackSupport=false)),(0, a.setPseudo)("pseudo"===c.locale),y}!function(){if(c={locale:void 0,language:void 0,languagePackSupport:false,cacheLanguageResolution:true,messageFormat:a.MessageFormat.bundle},f(process.env.VSCODE_NLS_CONFIG))try{var e=JSON.parse(process.env.VSCODE_NLS_CONFIG),t=void 0;if(e.availableLanguages){var r=e.availableLanguages["*"];f(r)&&(t=r);}if(f(e.locale)&&(c.locale=e.locale.toLowerCase()),void 0===t?c.language=c.locale:"en"!==t&&(c.language=t),function(e){return !0===e||!1===e}(e._languagePackSupport)&&(c.languagePackSupport=e._languagePackSupport),f(e._cacheRoot)&&(c.cacheRoot=e._cacheRoot),f(e._languagePackId)&&(c.languagePackId=e._languagePackId),f(e._translationsConfigFile)){c.translationsConfigFile=e._translationsConfigFile;try{c.translationsConfig=p(c.translationsConfigFile);}catch(t){if(e._corruptedFile){var s=o.dirname(e._corruptedFile);n.exists(s,(function(t){t&&n.writeFile(e._corruptedFile,"corrupted","utf8",(function(e){console.error(e);}));}));}}}}catch(e){}(0, a.setPseudo)("pseudo"===c.locale),i=Object.create(null);}(),t.loadMessageBundle=y,t.config=b,s.default.install(Object.freeze({loadMessageBundle:y,config:b}));},374:(e,t)=>{function r(){}Object.defineProperty(t,"__esModule",{value:true}),t.default=function(e){return r};},491:e=>{e.exports=assert2;},361:e=>{e.exports=require$$1$2;},147:e=>{e.exports=require$$0__default$2;},685:e=>{e.exports=require$$3$2;},687:e=>{e.exports=require$$4$1;},808:e=>{e.exports=require$$4;},17:e=>{e.exports=path3__default;},404:e=>{e.exports=require$$7;},310:e=>{e.exports=require$$0__default$1;},796:e=>{e.exports=require$$9;}},t={},r=function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o].call(s.exports,s,s.exports,r),s.exports}(539),o=exports;for(var n in r)o[n]=r[n];r.__esModule&&Object.defineProperty(o,"__esModule",{value:true});})();
 	} (main$2));
 	return main$2;
 }
@@ -16329,7 +16329,7 @@ function requireHttp () {
 	        return Promise.reject(error.responseText || (0, request_light_1.getErrorStatusDescription)(error.status) || error);
 	    });
 	}
-	
+
 	return http;
 }
 
@@ -16343,7 +16343,7 @@ function requireNode$1 () {
 	Object.defineProperty(node, "__esModule", { value: true });
 	node.provider = void 0;
 	const language_service_1 = requireLanguageService();
-	const fs = require$$1__default;
+	const fs = require$$0__default$2;
 	node.provider = {
 	    stat(uri) {
 	        try {
@@ -16396,7 +16396,7 @@ function requireNode$1 () {
 	        }
 	    },
 	};
-	
+
 	return node;
 }
 
@@ -16457,7 +16457,7 @@ function requireConfigurations () {
 	            ?? undefined /* replace null to undefined */;
 	    }
 	}
-	
+
 	return configurations;
 }
 
@@ -16546,7 +16546,7 @@ function requireProtocol () {
 		(function (GetVirtualCodeRequest) {
 		    GetVirtualCodeRequest.type = new protocol$1.RequestType('volar/client/virtualFile');
 		})(GetVirtualCodeRequest || (exports.GetVirtualCodeRequest = GetVirtualCodeRequest = {}));
-		
+
 	} (protocol));
 	return protocol;
 }
@@ -16656,7 +16656,7 @@ function requireEditorFeatures () {
 	        });
 	    });
 	}
-	
+
 	return editorFeatures;
 }
 
@@ -16726,7 +16726,7 @@ function requireFileSystem () {
 	        },
 	    };
 	}
-	
+
 	return fileSystem;
 }
 
@@ -16798,7 +16798,7 @@ function requireFileWatcher () {
 	        };
 	    }
 	}
-	
+
 	return fileWatcher;
 }
 
@@ -17601,7 +17601,7 @@ function requireLanguageFeatures () {
 	function sleep(ms) {
 	    return new Promise(resolve => setTimeout(resolve, ms));
 	}
-	
+
 	return languageFeatures;
 }
 
@@ -17642,7 +17642,7 @@ function requireCombineChangeRanges () {
 	    const newLength = aDiff + bDiff + length;
 	    return { span: { start, length }, newLength };
 	}
-	
+
 	return combineChangeRanges;
 }
 
@@ -17769,7 +17769,7 @@ function requireSnapshotDocument () {
 	    }
 	}
 	snapshotDocument.SnapshotDocument = SnapshotDocument;
-	
+
 	return snapshotDocument;
 }
 
@@ -17830,7 +17830,7 @@ function requireTextDocuments () {
 	        }
 	    }
 	}
-	
+
 	return textDocuments;
 }
 
@@ -17906,7 +17906,7 @@ function requireWorkspaceFolders () {
 	        };
 	    }
 	}
-	
+
 	return workspaceFolders;
 }
 
@@ -17983,7 +17983,7 @@ function requireServer () {
 	    };
 	    return server;
 	}
-	
+
 	return server;
 }
 
@@ -17997,7 +17997,7 @@ function requireTypes () {
 	if (hasRequiredTypes) return types$3;
 	hasRequiredTypes = 1;
 	Object.defineProperty(types$3, "__esModule", { value: true });
-	
+
 	return types$3;
 }
 
@@ -18028,7 +18028,7 @@ function requireLanguageServer () {
 		__exportStar(requireTypes$2(), exports);
 		__exportStar(requireTypes$1(), exports);
 		__exportStar(requireMain$3(), exports);
-		
+
 	} (languageServer));
 	return languageServer;
 }
@@ -18087,7 +18087,7 @@ function requireSimpleProject () {
 	        onDidChangeWatchedFiles: server.fileWatcher.onDidChangeWatchedFiles,
 	    };
 	}
-	
+
 	return simpleProject;
 }
 
@@ -18674,7 +18674,7 @@ function requireInferredCompilerOptions () {
 	        return projectConfig;
 	    }
 	}
-	
+
 	return inferredCompilerOptions;
 }
 
@@ -18714,7 +18714,7 @@ function requireCommon$1 () {
 	            return 'json';
 	    }
 	}
-	
+
 	return common$1;
 }
 
@@ -18819,7 +18819,7 @@ function requireResolveModuleName () {
 	        return false;
 	    }
 	}
-	
+
 	return resolveModuleName;
 }
 
@@ -18875,7 +18875,7 @@ function requireUtils () {
 	    sourceFile.impliedNodeFormat = impliedNodeFormat;
 	    return () => sourceFile.impliedNodeFormat = undefined;
 	}
-	
+
 	return utils$2;
 }
 
@@ -19029,7 +19029,7 @@ function requireDecorateLanguageServiceHost () {
 	    const parsed = ts.parseJsonSourceFileConfigFileContent(config, parseHost, project.getCurrentDirectory());
 	    return parsed.fileNames;
 	}
-	
+
 	return decorateLanguageServiceHost;
 }
 
@@ -19309,7 +19309,7 @@ function requireTransform () {
 	    const sourceScript = language.scripts.fromVirtualCode(serviceScript.code);
 	    return sourceScript.snapshot.getLength();
 	}
-	
+
 	return transform;
 }
 
@@ -19401,7 +19401,7 @@ function requireDecorateProgram () {
 	        return sourceFile;
 	    };
 	}
-	
+
 	return decorateProgram;
 }
 
@@ -19604,7 +19604,7 @@ function requireProxyCreateProgram () {
 	        throw new Error(message);
 	    }
 	}
-	
+
 	return proxyCreateProgram;
 }
 
@@ -19633,7 +19633,7 @@ function requireDedupe () {
 	    }
 	    return [...map.values()];
 	}
-	
+
 	return dedupe;
 }
 
@@ -20611,7 +20611,7 @@ function requireProxyLanguageService () {
 	    }
 	    return '';
 	}
-	
+
 	return proxyLanguageService;
 }
 
@@ -20905,7 +20905,7 @@ function requireCreateProject () {
 	    }
 	    return true;
 	}
-	
+
 	return createProject;
 }
 
@@ -21249,7 +21249,7 @@ function requireCore () {
 	function startsWith(str, prefix) {
 	    return str.lastIndexOf(prefix, 0) === 0;
 	}
-	
+
 	return core;
 }
 
@@ -21661,7 +21661,7 @@ function requirePath () {
 		    }
 		    return true;
 		}
-		
+
 	} (path));
 	return path;
 }
@@ -21924,7 +21924,7 @@ function requireUtilities () {
 	    }
 	    return absolute.substring(0, absolute.lastIndexOf(path_1.directorySeparator, wildcardOffset));
 	}
-	
+
 	return utilities;
 }
 
@@ -22305,7 +22305,7 @@ function requireCreateSys () {
 	        return caseSensitive ? fileName : fileName.toLowerCase();
 	    }
 	}
-	
+
 	return createSys;
 }
 
@@ -22337,7 +22337,7 @@ function requireTypescript$1 () {
 		__exportStar(requireProxyLanguageService(), exports);
 		__exportStar(requireCreateProject(), exports);
 		__exportStar(requireCreateSys(), exports);
-		
+
 	} (typescript$3));
 	return typescript$3;
 }
@@ -22577,7 +22577,7 @@ function requireTypescriptProjectLs () {
 	        return content;
 	    }
 	}
-	
+
 	return typescriptProjectLs;
 }
 
@@ -22908,7 +22908,7 @@ function requireTypescriptProject () {
 	    }
 	    return uri.with({ path: '/' });
 	}
-	
+
 	return typescriptProject;
 }
 
@@ -22995,7 +22995,7 @@ function requireNode () {
 		        catch { }
 		    }
 		}
-		
+
 	} (node$4));
 	return node$4;
 }
@@ -25305,7 +25305,7 @@ function requireMain$1 () {
 	main$1 = __toCommonJS(main_exports);
 
 	// src/node/reader.ts
-	var import_fs = require$$1__default;
+	var import_fs = require$$0__default$2;
 	var import_promises = fs2__default;
 	async function readFileFromUri(uri) {
 	  if (uri.protocol === "file:") {
@@ -27640,7 +27640,7 @@ function getMissingBaselineBrowsers(browsers) {
             browsers[browser.name] = browser.name;
             return browsers;
         }
-        // distinguish between platforms when applicable 
+        // distinguish between platforms when applicable
         browsers[browser.name] = `${browser.name} on ${browser.platform}`;
         return browsers;
     }, {})));
@@ -38719,7 +38719,7 @@ module.exports.Options = Options;
 /************************************************************************/
 /******/ 	// The module cache
 /******/ 	var __webpack_module_cache__ = {};
-/******/ 	
+/******/
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
@@ -38733,22 +38733,22 @@ module.exports.Options = Options;
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
 /******/ 		};
-/******/ 	
+/******/
 /******/ 		// Execute the module function
 /******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
-/******/ 	
+/******/
 /******/ 		// Return the exports of the module
 /******/ 		return module.exports;
 /******/ 	}
-/******/ 	
+/******/
 /************************************************************************/
-/******/ 	
+/******/
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	var __webpack_exports__ = __webpack_require__(15);
 /******/ 	legacy_beautify_css = __webpack_exports__;
-/******/ 	
+/******/
 /******/ })()
 ;
 
@@ -84332,7 +84332,7 @@ function requireVolarServiceCss () {
 	    }
 	    return false;
 	}
-	
+
 	return volarServiceCss;
 }
 
@@ -91423,6 +91423,7 @@ function generateJsxParser(acorn, acornTypeScript, Parser, jsxOptions) {
           return node;
         case tok.jsxTagStart:
         case tt.string:
+        case tt.backQuote:
           return this.parseExprAtom();
         default:
           this.raise(this.start, "JSX value should be either an expression or a quoted JSX text");
@@ -91693,8 +91694,7 @@ function keywordTypeFromName(value) {
   }
 }
 function tsPlugin(options) {
-  const { dts = false } = options || {};
-  const disallowAmbiguousJSXLike = true;
+  const { dts = false, disallowAmbiguousJSXLike = true } = options || {};
   return function(Parser) {
     const _acorn = Parser.acorn || acornNamespace;
     const acornTypeScript = generateAcornTypeScript(_acorn);
@@ -93313,7 +93313,7 @@ function tsPlugin(options) {
         }
       }
       tsParseTypeAssertion() {
-        {
+        if (disallowAmbiguousJSXLike) {
           this.raise(this.start, TypeScriptError.ReservedTypeAssertion);
         }
         const result = this.tryParse(() => {
@@ -95730,6 +95730,8 @@ function looksLikeGenericArrowAt(input, pos) {
     if (input.charCodeAt(i) !== 62)
         return false; // '>'
     i++;
+    if (input.indexOf(`</${name}>`, i) !== -1)
+        return false;
     while (i < input.length && isWsChar(input.charCodeAt(i)))
         i++;
     if (input.charCodeAt(i) !== 40)
@@ -95782,6 +95784,8 @@ function looksLikeTypeAssertionAt(input, pos) {
     if (input.charCodeAt(i) !== 62)
         return false; // '>'
     i++;
+    if (input.indexOf(`</${name}>`, i) !== -1)
+        return false;
     while (i < input.length && isWsChar(input.charCodeAt(i)))
         i++;
     if (i >= input.length)
@@ -95839,10 +95843,10 @@ function withStandaloneTokens(fn) {
     }
 }
 function VeskParserPlugin(config = {}) {
-    return (Parser) => {
-        const tt = Parser.tokTypes || types$1;
-        const tstt = Parser.acornTypeScript?.tokTypes;
-        class VeskParser extends Parser {
+    return (Parser$1) => {
+        const tt = Parser$1.tokTypes || types$1;
+        const tstt = Parser$1.acornTypeScript?.tokTypes;
+        class VeskParser extends Parser$1 {
             #componentDepth = 0;
             #closeTagName = null;
             #jsxStartsStatement = false;
@@ -96152,6 +96156,10 @@ function VeskParserPlugin(config = {}) {
                     }
                     return super.readToken(this.input.codePointAt(this.pos));
                 }
+                if (this.#jsxAllowed() && code === 60 && looksLikeTypeAssertionAt(this.input, this.pos)) {
+                    this.#jsxStartsStatement = false;
+                    return Parser.prototype.readToken.call(this, code);
+                }
                 if (this.#jsxAllowed() && code === 60 && this.#isBlockContext()) {
                     const next = this.input.charCodeAt(this.pos + 1);
                     const startsNewStatement = this.hasPrecedingLineBreak();
@@ -96205,6 +96213,16 @@ function VeskParserPlugin(config = {}) {
                 }
                 this.#jsxStartsStatement = false;
                 return super.readToken(code);
+            }
+            parseMaybeUnary(refExpressionErrors, sawUnary, incDec, forInit) {
+                if (this.type === tt.relational &&
+                    this.value === '<' &&
+                    looksLikeTypeAssertionAt(this.input, this.start)) {
+                    this.#jsxStartsStatement = false;
+                    return this.tsParseTypeAssertion();
+                }
+                const baseParser = Object.getPrototypeOf(VeskParser.prototype);
+                return baseParser.parseMaybeUnary.call(this, refExpressionErrors, sawUnary, incDec, forInit);
             }
             isLet(context) {
                 if (!this.isContextual('let'))
@@ -96289,7 +96307,7 @@ function VeskParserPlugin(config = {}) {
                     this.semicolon();
                     return node;
                 }
-                if (this.#componentDepth > 0 && this.type === tt.privateId && (this.value === 'server' || this.value === 'client' || this.value === 'empty')) {
+                if (this.#componentDepth > 0 && this.type === tt.privateId && (this.value === 'server' || this.value === 'client' || this.value === 'empty' || this.value === 'pending' || this.value === 'fallback')) {
                     let p = this.end;
                     while (p < this.input.length && isWsChar(this.input.charCodeAt(p)))
                         p++;
@@ -96304,13 +96322,13 @@ function VeskParserPlugin(config = {}) {
                         return this.finishNode(node, 'VeskBlock');
                     }
                 }
-                if (this.#componentDepth > 0 && this.type === tt.name && this.value === 'empty') {
+                if (this.#componentDepth > 0 && this.type === tt.name && (this.value === 'empty' || this.value === 'pending' || this.value === 'fallback')) {
                     let p = this.end;
                     while (p < this.input.length && isWsChar(this.input.charCodeAt(p)))
                         p++;
                     if (this.input.charCodeAt(p) === 123) {
                         const node = this.startNode();
-                        node.tag = 'empty';
+                        node.tag = this.value;
                         this.next();
                         node.body = this.parseBlock(false).body;
                         return this.finishNode(node, 'VeskBlock');
@@ -97052,7 +97070,10 @@ class VeskError extends Error {
     suggestions;
     nextSteps;
     tip;
+    /** The V-diagnostic code, e.g. `V0501`. */
     code;
+    /** The rendered code frame. Used to be written into `code`, which silently replaced the V-code. */
+    frame;
     constructor(message, opts = {}) {
         super(message);
         this.name = 'VeskError';
@@ -97062,8 +97083,13 @@ class VeskError extends Error {
         this.suggestions = opts.suggestions || [];
         this.nextSteps = opts.nextSteps || [];
         this.tip = opts.tip || '';
-        if (opts.code !== undefined)
+        // The diagnostic code owns `code`. The code frame used to be written there
+        // too, which silently replaced `V0501` with a wall of source text — the
+        // report lost the one thing that identifies it.
+        if (opts.code !== undefined && !opts.code.includes('\n'))
             this.code = opts.code;
+        if (opts.frame !== undefined)
+            this.frame = opts.frame;
     }
     static notFound(name, candidates = [], context = {}) {
         const allCandidates = [...new Set([...candidates, ...VESK_BUILTINS])];
@@ -97106,6 +97132,39 @@ class VeskError extends Error {
      * - `value` — `ns.max` read as a value. Component tags resolve; plain value
      *   reads do not, because nothing binds `ns` at runtime.
      */
+    /**
+     * An imported `.ts`/`.js` module could not be parsed.
+     *
+     * This used to be silent, and that is the whole point of the diagnostic. A
+     * parse failure meant the module's RAW, untranspiled source was substituted,
+     * so TypeScript syntax reached `new Function` and the module blew up much
+     * later with a bare `Unexpected token ':'` — attributed to no file, at a
+     * point in the build far from the code that caused it. It also poisoned the
+     * whole shared module graph: one unparseable module left its exports
+     * undefined, so unrelated consumers failed with `X is not iterable`.
+     *
+     * Two real constructs hit this: a parameter annotation that survived the
+     * stripper only when the parameter also had a default value, and a generic
+     * arrow's type parameter list, which the JSX tokenizer cannot read at all.
+     * Both are fixed; this error exists so the NEXT such gap is reported at the
+     * right file with the right line instead of surfacing three modules later.
+     */
+    static moduleParseFailed(context = {}) {
+        return new VeskError(`Could not parse an imported module${context.reason ? `: ${context.reason}` : '.'}`, {
+            ...context,
+            code: context.code || 'V0901',
+            suggestions: [
+                'Check the line the ^ marker points at — it is the construct the parser stopped on.',
+                'If it is TypeScript syntax the stripper does not handle, simplifying it here fixes every module that imports this file.',
+                'This is a bug in the compiler, not in your code, if the construct is ordinary TypeScript — please report it with the source line.',
+            ],
+            nextSteps: [
+                'A module that fails to parse is substituted with its raw source, so every type annotation it contains becomes a runtime SyntaxError.',
+                'The failure is reported here, at the offending file and line, rather than as an `Unexpected token` in whichever module happened to import it.',
+            ],
+            tip: 'Ordinary TypeScript should parse; if this fires on valid TS, the parser is missing a construct.',
+        });
+    }
     static vskNamespaceMember(context = {}) {
         const nested = context.form === 'nested';
         return new VeskError(nested
@@ -97145,6 +97204,75 @@ class VeskError extends Error {
                 'Vesk components compile to reactive blocks — classes cannot participate in signal tracking.',
             ],
             tip: 'Use plain objects for data and factory functions for constructors inside .vsk files.',
+        });
+    }
+    /**
+     * A browser-only global used in code the SERVER evaluates.
+     *
+     * On the server these are either absent (`window is not defined`) or, worse,
+     * silently present-but-wrong (`navigator` exists in modern Node, so
+     * `navigator.onLine` is `undefined` and a page renders as if it were offline).
+     * A raw `ReferenceError` at request time is the worst possible report: it
+     * names neither the component nor the fix. This points at the line.
+     */
+    static ssrUnsafeGlobal(name, context = {}) {
+        return new VeskError(`\`${name}\` is browser-only, and this component body runs during SSR.`, {
+            ...context,
+            code: context.code || 'V0501',
+            suggestions: [
+                `Wrap the part that needs the DOM in a {#client} block.`,
+                `Move the code into an event handler — handlers never run on the server.`,
+                `Do the setup in on_destroy(), which the compiler only emits on the client.`,
+            ],
+            nextSteps: [
+                `component ${context.inComponent ?? 'this component'}: wrap the \`${name}\` access in {#client}...{/client}.`,
+                `Or guard it: if (typeof ${name} !== 'undefined') { ... }`,
+            ],
+            tip: 'SSR renders this component before the client exists. Reading a browser global here either throws during the request or (for `navigator`) silently returns undefined.',
+        });
+    }
+    /**
+     * The second name from `track()` called as a function.
+     *
+     * `const &[count, setCount] = track(0)` returns a CELL, not a setter function, so
+     * `setCount(1)` throws `setCount is not a function` from generated code with
+     * no line of user code in the message. The cell is the writer: `.set(v)`.
+     */
+    static cellCalledAsFunction(name, context = {}) {
+        return new VeskError(`\`${name}\` is a cell, not a function — cells are written with \`.set()\`.`, {
+            ...context,
+            code: context.code || 'V0502',
+            suggestions: [
+                `Use \`${name}.set(...)\` instead of \`${name}(...)\`.`,
+                `Or use the tracked spelling inside an event handler: set(${context.value ?? 'value'}, ...)`,
+            ],
+            nextSteps: [
+                `const &[${context.value ?? 'value'}, ${name}] = track(0) → \`${name}.set(v)\``,
+                'The value read in markup is the first name; the second is the cell object.',
+            ],
+            tip: `\`track()\` returns [value, cell]. \`${name}\` is the cell half.`,
+        });
+    }
+    /**
+     * `set(value, …)` used outside a rewritten expression.
+     *
+     * The compiler rewrites `set(count, v)` to `countCell.set(v)` inside JSX and
+     * event handlers — but a bare statement in the component body is NOT
+     * rewritten, so the runtime `set` receives the value and throws
+     * "Cannot read properties of undefined". Pass the CELL, not the value.
+     */
+    static setWithValueName(name, context = {}) {
+        return new VeskError(`\`set(${name}, …)\` needs the CELL, and \`${name}\` is the value half of track().`, {
+            ...context,
+            code: context.code || 'V0503',
+            suggestions: [
+                `Use \`set(${context.cell ?? 'cell'}, …)\` or \`${context.cell ?? 'cell'}.set(…)\`.`,
+                `Or move the set() into an event handler, where the compiler rewrites it for you.`,
+            ],
+            nextSteps: [
+                `const &[${name}, ${context.cell ?? 'cell'}] = track(0) → \`${context.cell ?? 'cell'}.set(v)\``,
+            ],
+            tip: 'set(cell, value) is only rewritten inside JSX and handlers; in a body statement it reaches the runtime untouched.',
         });
     }
     static serverBlockInClient(compName, context = {}) {
@@ -97224,38 +97352,146 @@ class VeskError extends Error {
             tip: 'JSX elements are content. They render inside an element or travel as a component prop — never as an attribute value on an HTML tag.',
         });
     }
+    /**
+     * A `{ ... }` block statement wrapping regular JS in statement mode.
+     * Vesk statement mode doesn't need braces around statements —
+     * `if (cond) { <jsx/> }` is written without the outer `{ }`.
+     */
+    static blockStatementInStatementMode(context = {}) {
+        return new VeskError('Unnecessary `{ ... }` block around statements in statement mode. Vesk statement mode does not use braces around `if`/`for`/`while`/etc. — write the statement directly.', {
+            ...context,
+            code: context.code || 'V0424',
+            suggestions: [
+                'Remove the outer `{ }` and write the statement directly:',
+                '  `{ if (cond) { <div/> } }` → `if (cond) { <div/> }`',
+                'Braces are only needed around JSX expression containers `{ expr }` inside JSX, not around statements.',
+            ],
+            nextSteps: [
+                'Delete the opening `{` and closing `}` that wrap the statement.',
+                'If you meant to group multiple statements, they can appear directly one after another in statement mode.',
+            ],
+            tip: 'Vesk statement mode accepts bare JSX, if/for/while/switch/try without wrapping braces — no `{ }` needed around statements.',
+        });
+    }
+    /**
+     * An opening JSX tag was never closed, e.g. `<div><span>hello</div>`.
+     * Acorn reports this as "Expected corresponding JSX closing tag for <span>"
+     * or, when wrapped in a component body, as a generic "Unexpected token".
+     */
+    static jsxUnclosedTag(tagName, context = {}) {
+        const closing = context.closingTag ?? `</${tagName}>`;
+        return new VeskError(`Unclosed JSX tag \`<${tagName}>\` — expected \`${closing}\` before the closing tag.`, {
+            ...context,
+            code: context.code || 'V0420',
+            suggestions: [
+                `Add \`${closing}\` to close the \`<${tagName}>\` tag.`,
+                `Every opening JSX tag must have a matching closing tag: \`<${tagName}></${tagName}>\`.`,
+            ],
+            nextSteps: [
+                context.suggestedFix ?? `Insert \`${closing}\` right before the tag that closes the parent element.`,
+                `Check that all JSX elements in this component are properly closed and nested.`,
+            ],
+            tip: `The \`<${tagName}>\` tag on the marked line was opened but never closed.`,
+        });
+    }
+    /**
+     * A JSX closing tag doesn't match the most recent opening tag,
+     * e.g. `<div></span>`.
+     */
+    static jsxMismatchedTag(openingTag, closingTag, context = {}) {
+        return new VeskError(`Expected closing tag \`</${openingTag}>\` to match \`<${openingTag}>\`, but found \`</${closingTag}>\`.`, {
+            ...context,
+            code: context.code || 'V0421',
+            suggestions: [
+                `Change \`</${closingTag}>\` to \`</${openingTag}>\` to close the \`<${openingTag}>\` tag.`,
+                `Or change the opening tag to \`<${closingTag}>\` if that was the intended element.`,
+            ],
+            nextSteps: [
+                `Fix the mismatched tag on the marked line so opening and closing tags agree.`,
+            ],
+            tip: `JSX closing tags must match their opening tag: \`<${openingTag}></${openingTag}>\`, not \`<${openingTag}></${closingTag}>\`.`,
+        });
+    }
+    /**
+     * JSX content was never terminated before end of file, e.g. `<div>` with no `>`.
+     */
+    static jsxUnterminated(context = {}) {
+        return new VeskError('Unterminated JSX contents — the JSX block was never closed before the end of the file.', {
+            ...context,
+            code: context.code || 'V0422',
+            suggestions: [
+                'Close the JSX element with `>` or `/>` before the end of the file.',
+                'Make sure every `<` that opens a JSX tag has a matching `>` (or `/>`).',
+            ],
+            nextSteps: [
+                'Add the missing `>` or `/>` to close the JSX tag.',
+                'Check that no string or comment is swallowing the closing bracket.',
+            ],
+            tip: 'The JSX block on the marked line was opened but never terminated.',
+        });
+    }
+    /**
+     * An empty JSX expression container `{}`, which is not allowed.
+     */
+    static jsxEmptyExpression(context = {}) {
+        return new VeskError('Empty JSX expression container `{}` — JSX expressions must contain a value.', {
+            ...context,
+            code: context.code || 'V0423',
+            suggestions: [
+                'Fill the braces with an expression: `{ count }`, `{ item.name }`, or `{ true }`.',
+                'If you meant literal braces, escape them: `{ \'{\' }` and `{ \'}\' }`.',
+            ],
+            nextSteps: [
+                'Replace `{}` with a real expression, or remove the empty braces.',
+            ],
+            tip: '`{}` is not valid JSX — put a value inside the braces.',
+        });
+    }
     toString() {
-        let out = this.code ? `[vesk ${this.code}] ${this.message}` : `[vesk] ${this.message}`;
+        const lines = [];
+        // Header: `error[V####]: message` — rustc-style error code first.
+        lines.push(this.code ? `error[${this.code}]: ${this.message}` : `error: ${this.message}`);
+        // Location: `--> file:line:col`
+        let loc = '  --> ';
+        let hasLoc = false;
         if (this.file) {
-            out += `\n  File: ${this.file}`;
-            if (this.line) {
-                out += `:${this.line}`;
-                if (this.column)
-                    out += `:${this.column}`;
+            loc += this.file;
+            hasLoc = true;
+        }
+        if (this.line) {
+            loc += `:${this.line}`;
+            hasLoc = true;
+        }
+        if (this.column) {
+            loc += `:${this.column}`;
+            hasLoc = true;
+        }
+        if (hasLoc)
+            lines.push(loc);
+        // Code frame: source context with a `^` caret under the offending column.
+        if (this.frame) {
+            lines.push('  |');
+            for (const frameLine of this.frame.split('\n')) {
+                lines.push(`  ${frameLine}`);
             }
-            if (this.line && this.column)
-                out += ` (line ${this.line}, column ${this.column})`;
-            else if (this.line)
-                out += ` (line ${this.line})`;
         }
         else if (this.line) {
-            out += `\n  at line ${this.line}${this.column ? `, column ${this.column}` : ''}`;
+            lines.push('  |');
         }
-        if (this.code)
-            out += `\n\n${this.code}`;
-        if (this.suggestions.length) {
-            out += '\n\n  Suggestions:';
-            for (const s of this.suggestions.slice(0, 4))
-                out += `\n    • ${s}`;
-        }
-        if (this.nextSteps.length) {
-            out += '\n\n  Next steps:';
-            for (const s of this.nextSteps.slice(0, 4))
-                out += `\n    • ${s}`;
-        }
+        // Help lines, rustc-style `= help:` — tip first, then next steps / suggestions.
+        const help = [];
         if (this.tip)
-            out += `\n\n  Tip: ${this.tip}`;
-        return out;
+            help.push(this.tip);
+        for (const s of this.nextSteps)
+            help.push(s);
+        for (const s of this.suggestions)
+            help.push(s);
+        if (help.length) {
+            lines.push('  |');
+            for (const h of help)
+                lines.push(`= help: ${h}`);
+        }
+        return lines.join('\n');
     }
     toJSON() {
         return {
@@ -97315,6 +97551,50 @@ function tokenizeCode(code) {
             return null;
         }
     });
+}
+/** Token labels whose source text is a quoted literal (string or template). */
+const QUOTED_LABELS = new Set(['string', 'template', '`', 'backQuote']);
+/**
+ * Returns the set of offsets at which a `"`, `'` or `` ` `` in `code` really
+ * opens a quoted literal, or `null` when the code cannot be tokenized.
+ *
+ * A character-level scanner cannot tell an apostrophe in JSX text
+ * (`<th>Joe Christopher's Standing</th>`) or inside an attribute value
+ * (`class="Bob's"`) from the opening quote of a JavaScript string, and the
+ * mistake is unbounded: the scanner skips to the next quote it can find — or to
+ * end of file — and everything in between is invisible to it. That is how the
+ * `; key …` clause of a `for` loop could go un-blanked and surface as
+ * `Unexpected token` at a header hundreds of lines away from the real cause.
+ *
+ * The tokenizer has no such ambiguity, so this hands the decision to it. A
+ * quote is a delimiter when a quoted-literal token starts there (ordinary JS
+ * strings and template backticks) or when no token covers it at all — which is
+ * how a JSX attribute value arrives, since acorn's JSX reader consumes the
+ * attribute's opening quote before tokenizing its content.
+ *
+ * Callers must fall back to their own lexical skip when this returns `null`;
+ * tokenizing fails on input that is mid-edit or otherwise unparsable, and the
+ * character scanners have to keep working there.
+ */
+function collectStringDelimiters(code, tokens) {
+    const t = tokens == null ? tokenizeCode(code) : tokens;
+    if (t === null)
+        return null;
+    const starts = new Set();
+    // `t` is ordered by offset, so one pointer answers "is this offset
+    // inside a token?" for the whole source without materialising a bitmap.
+    let ti = 0;
+    for (let i = 0; i < code.length; i++) {
+        const c = code.charCodeAt(i);
+        if (c !== 34 && c !== 39 && c !== 96)
+            continue;
+        while (ti < t.length && t[ti].end <= i)
+            ti++;
+        const covered = ti < t.length && t[ti].start <= i;
+        if (!covered || QUOTED_LABELS.has(t[ti].label))
+            starts.add(i);
+    }
+    return starts;
 }
 /**
  * True when `code` contains the identifier `name` (as a plain identifier or
@@ -97424,22 +97704,22 @@ function manualIsIdentifierImported(code, name) {
  * with no binding — apart from an ordinary JS/TS declaration, whose
  * `export { name }` must keep native module semantics.
  */
-function hasTopLevelValueDeclaration(code, name) {
-    const tokens = tokenizeCode(code);
-    if (tokens === null)
+function hasTopLevelValueDeclaration(code, name, tokens) {
+    const t = tokens == null ? tokenizeCode(code) : tokens;
+    if (t === null)
         return false;
     const declWords = ['const', 'let', 'var', 'function', 'class'];
-    for (let i = 1; i < tokens.length; i++) {
-        if (tokens[i].label !== 'name' || tokens[i].value !== name)
+    for (let i = 1; i < t.length; i++) {
+        if (t[i].label !== 'name' || t[i].value !== name)
             continue;
-        const prev = tokens[i - 1];
+        const prev = t[i - 1];
         // Declaration keywords carry their own token label (`const`, `var`,
         // `function`, `class`); `let` arrives as a plain name. Match on value.
         if (!prev || !declWords.includes(prev.value))
             continue;
         // `export const X` / `export function X` are preceded by `export`.
         if (i >= 2) {
-            const pp = tokens[i - 2];
+            const pp = t[i - 2];
             if (pp && pp.label === 'name' && pp.value === 'export')
                 continue;
         }
@@ -97457,24 +97737,24 @@ function hasTopLevelValueDeclaration(code, name) {
  * `export const A = 1`) and re-exports (`export … from '…'`) are left alone:
  * those parse fine and are handled in the IR generator.
  */
-function findSpecifierExports(code) {
-    const tokens = tokenizeCode(code);
-    if (tokens === null)
+function findSpecifierExports(code, tokens) {
+    const t = tokens == null ? tokenizeCode(code) : tokens;
+    if (t === null)
         return [];
     const out = [];
-    for (let i = 0; i < tokens.length; i++) {
-        if (tokens[i].label !== 'export')
+    for (let i = 0; i < t.length; i++) {
+        if (t[i].label !== 'export')
             continue;
         // A specifier list starts with `{`. `export default`, `export const` and
         // `export *` take another route and are left for the IR generator.
-        if (!tokens[i + 1] || tokens[i + 1].label !== '{')
+        if (!t[i + 1] || t[i + 1].label !== '{')
             continue;
         // Find this statement's `}` and note any module source, which makes it a
         // re-export (`export { A } from './x.vsk'`) rather than a specifier list.
         let k = i + 2;
         let depth = 1;
-        for (; k < tokens.length; k++) {
-            const lbl = tokens[k].label;
+        for (; k < t.length; k++) {
+            const lbl = t[k].label;
             if (lbl === 'string') {
                 continue;
             }
@@ -97488,8 +97768,8 @@ function findSpecifierExports(code) {
         }
         // A re-export puts `from '…'` AFTER the closing brace, so check past it.
         let isReexport = false;
-        for (let j = k + 1; j < tokens.length; j++) {
-            const lbl = tokens[j].label;
+        for (let j = k + 1; j < t.length; j++) {
+            const lbl = t[j].label;
             if (lbl === 'string') {
                 isReexport = true;
                 break;
@@ -97499,12 +97779,12 @@ function findSpecifierExports(code) {
         }
         if (depth !== 0 || isReexport)
             continue;
-        const pairs = readSpecifierPairs(code, tokens[i + 1].end, tokens[k].end);
+        const pairs = readSpecifierPairs(code, t[i + 1].end, t[k].end);
         if (pairs === null)
             continue;
-        const stmtEnd = tokens[k].end;
+        const stmtEnd = t[k].end;
         for (const [local, exported] of pairs)
-            out.push({ local, exported, start: tokens[i].start, end: stmtEnd });
+            out.push({ local, exported, start: t[i].start, end: stmtEnd });
         i = k;
     }
     return out;
@@ -97571,8 +97851,18 @@ function offsetToLineCol(source, offset) {
  * Scans the source and blanks `; key <expr>` / `; index <ident>` clauses
  * found in `for (...)` headers, returning the rewritten code (same length
  * as the input, so every source offset is preserved) plus annotations.
+ *
+ * `delimiters` — the real string/template delimiters from
+ * `collectStringDelimiters` — is optional. Without it the scan assumes every
+ * `"`, `'` and `` ` `` opens a literal, which is wrong for JSX: an apostrophe
+ * in text (`<th>Joe Christopher's Standing</th>`) or in an attribute value
+ * opens a "string" that runs to the next quote anywhere in the file, so every
+ * `for` loop in between is invisible and its `; key …` clause reaches acorn
+ * un-blanked as `Unexpected token` at the header. Callers that can afford the
+ * tokenization pass it in; when it is unavailable the scan falls back to the
+ * plain lexical skip so mid-edit source never crashes it.
  */
-function preprocessForClauses(source) {
+function preprocessForClauses(source, delimiters, filename = '') {
     const annotations = [];
     const chars = source.split('');
     const isString = (ch) => ch === '"' || ch === "'" || ch === '`';
@@ -97581,6 +97871,13 @@ function preprocessForClauses(source) {
         const ch = source[i];
         // Skip strings and comments (nested backtick templates keep depth).
         if (isString(ch)) {
+            // A quote the tokenizer says is not a delimiter is literal JSX text (or
+            // a quote inside a literal); step over the single character instead of
+            // swallowing the rest of the file.
+            if (delimiters && !delimiters.has(i)) {
+                i++;
+                continue;
+            }
             const quote = ch;
             let j = i + 1;
             let tplDepth = 0;
@@ -97722,6 +98019,7 @@ function preprocessForClauses(source) {
                         let clauseCode = clause;
                         let keyRange;
                         let indexName;
+                        let indexRange;
                         // `clause` starts with the `;` — parse the keyword by hand so no
                         // regex is involved: `; key <expr>` or `; index <ident>`.
                         let q = start;
@@ -97745,9 +98043,11 @@ function preprocessForClauses(source) {
                                     // through used to emit a broken reconciliation key.
                                     const { line, column } = offsetToLineCol(source, start);
                                     throw new VeskError(`Invalid \`; key\` clause — write the key expression after \`key\` without a colon: \`key ${expr.slice(1).trim()}\`.`, {
+                                        file: filename || '',
                                         line,
                                         column,
-                                        code: codeFrame(source, line, column),
+                                        code: 'V0411',
+                                        frame: codeFrame(source, line, column),
                                         nextSteps: [
                                             'Use `; key <expr>` (no colon), e.g. `for (const item of items; key item.id)`.',
                                             'For the iteration index use `; index <name>`, e.g. `for (const item of items; key item.id; index i)`.',
@@ -97771,6 +98071,7 @@ function preprocessForClauses(source) {
                                 m++;
                             if (ident && m === end) {
                                 indexName = ident;
+                                indexRange = [identStart, k];
                                 clauseCode = ' '.repeat(clause.length);
                             }
                         }
@@ -97784,6 +98085,7 @@ function preprocessForClauses(source) {
                                 clauseEnd: end,
                                 ...(keyRange ? { keyRange } : {}),
                                 ...(indexName !== undefined ? { indexName } : {}),
+                                ...(indexRange ? { indexRange } : {}),
                             });
                         }
                     }
@@ -97796,20 +98098,311 @@ function preprocessForClauses(source) {
     }
     return { code: chars.join(''), annotations };
 }
+/**
+ * Blanks the type parameter list of a GENERIC ARROW function:
+ *
+ *   const read = <T,>(key: string, fallback: T): T => fallback;
+ *
+ * The list is type-only information the TS stripper deletes anyway, and it is
+ * unrepresentable in the tokenizer this parser uses: a `<` in expression
+ * position is read as `jsxTagStart`, and inside it the tokenizer emits
+ * `jsxName` / `jsxTagEnd` — never type tokens. So the construct could not be
+ * parsed at all, while `function f<T>(…)` and `async <T,>(…)` both could.
+ *
+ * That failure was silent rather than loud. `readSsrSource` treats a parse
+ * error as "not a module we understand" and substitutes the RAW, untranspiled
+ * source, so the parse error surfaced much later as
+ * `Unexpected token ':'` while the emitted module was being evaluated.
+ *
+ * Blanked IN PLACE — same character length, so every source offset, and
+ * therefore every AST node position, is preserved. This runs alongside the
+ * `{#clause}` and specifier-export passes for the same reason.
+ *
+ * The disambiguation is structural, not textual: the `>` must be followed by the
+ * arrow's PARAMETER list and then (after an optional return type) by `=>`. That
+ * is what separates `const f = <T,>(k: T): T => k` from the JSX
+ * `const a = <div>(hi)</div>`, where the `>` is also followed by `(` but never
+ * by `=>`. Type arguments (`f<T>(x)`) and comparisons fail the same test, so
+ * they are left untouched. A `<` inside a string, template or comment is
+ * skipped by the lexical scan before any of this runs.
+ */
+function blankGenericArrowTypeParams(source) {
+    let changed = false;
+    const chars = source.split('');
+    let i = 0;
+    while (i < source.length) {
+        const ch = source[i];
+        // Skip strings, templates and comments — the same lexical discipline the
+        // clause pass uses, so a `<T,>` inside a string or comment is never touched.
+        if (ch === '"' || ch === "'" || ch === '`') {
+            const quote = ch;
+            let j = i + 1;
+            while (j < source.length) {
+                if (source[j] === '\\') {
+                    j += 2;
+                    continue;
+                }
+                if (source[j] === quote) {
+                    j++;
+                    break;
+                }
+                if (quote === '`' && source[j] === '$' && source[j + 1] === '{') {
+                    let depth = 1;
+                    j += 2;
+                    while (j < source.length && depth > 0) {
+                        if (source[j] === '{')
+                            depth++;
+                        else if (source[j] === '}')
+                            depth--;
+                        j++;
+                    }
+                    continue;
+                }
+                j++;
+            }
+            i = j;
+            continue;
+        }
+        if (ch === '/' && source[i + 1] === '/') {
+            while (i < source.length && source[i] !== '\n')
+                i++;
+            continue;
+        }
+        if (ch === '/' && source[i + 1] === '*') {
+            i += 2;
+            while (i < source.length && !(source[i] === '*' && source[i + 1] === '/'))
+                i++;
+            i += 2;
+            continue;
+        }
+        if (ch === '/' && source[i + 1] !== '/' && source[i + 1] !== '*' && canStartRegex(source, i)) {
+            const end = regexLiteralEnd(source, i);
+            if (end !== -1) {
+                i = end;
+                continue;
+            }
+        }
+        if (ch !== '<') {
+            i++;
+            continue;
+        }
+        // A candidate `<` in expression position: find the matching `>`, tracking
+        // angle depth and skipping bracketed groups (a `>` inside `(…)`/`[…]`/`{…}`
+        // is a comparison or a nested type argument, never the terminator).
+        let j = i + 1;
+        let angle = 1;
+        let end = -1;
+        let bail = false;
+        while (j < source.length) {
+            const c = source[j];
+            if (c === '<') {
+                angle++;
+                j++;
+                continue;
+            }
+            if (c === '>') {
+                angle--;
+                j++;
+                if (angle === 0) {
+                    end = j;
+                    break;
+                }
+                continue;
+            }
+            if (c === '(' || c === '[' || c === '{') {
+                const close = c === '(' ? ')' : c === '[' ? ']' : '}';
+                let depth = 0;
+                while (j < source.length) {
+                    const d = source[j];
+                    if (d === c)
+                        depth++;
+                    else if (d === close) {
+                        depth--;
+                        if (depth === 0) {
+                            j++;
+                            break;
+                        }
+                    }
+                    j++;
+                }
+                continue;
+            }
+            if (c === ';' || c === '\n') {
+                bail = true;
+                break;
+            }
+            j++;
+        }
+        if (bail || end < 0) {
+            i++;
+            continue;
+        }
+        // Must be an arrow: `>` then a parameter list, then an optional return
+        // type, then `=>`. Scanning to the `=>` is what distinguishes this from a
+        // JSX element that happens to be followed by a parenthesized text run.
+        if (!isArrowParameterList(source, end)) {
+            i = end;
+            continue;
+        }
+        for (let p = i; p < end; p++) {
+            if (chars[p] !== '\n')
+                chars[p] = ' ';
+        }
+        changed = true;
+        i = end;
+    }
+    return changed ? chars.join('') : source;
+}
+/**
+ * True when `source` continues from `from` with `( … )` — optionally followed
+ * by a `: ReturnType` — and then `=>`. Balances brackets so the arrow inside a
+ * default value (`(cb = () => 1) => …`) is not mistaken for the terminator.
+ */
+function isArrowParameterList(source, from) {
+    let i = from;
+    while (i < source.length && isSpaceChar(source[i]))
+        i++;
+    if (source[i] !== '(')
+        return false;
+    let depth = 0;
+    while (i < source.length) {
+        const ch = source[i];
+        if (ch === '(' || ch === '[' || ch === '{') {
+            depth++;
+            i++;
+            continue;
+        }
+        if (ch === ')' || ch === ']' || ch === '}') {
+            depth--;
+            i++;
+            if (depth === 0)
+                break;
+            continue;
+        }
+        i++;
+    }
+    if (depth !== 0)
+        return false;
+    while (i < source.length && isSpaceChar(source[i]))
+        i++;
+    // Optional return type: `: T` up to the `=>` at depth zero.
+    if (source[i] === ':') {
+        i++;
+        let tdepth = 0;
+        while (i < source.length) {
+            const ch = source[i];
+            if (ch === '(' || ch === '[' || ch === '{') {
+                tdepth++;
+                i++;
+                continue;
+            }
+            if (ch === ')' || ch === ']' || ch === '}') {
+                if (tdepth === 0)
+                    return false;
+                tdepth--;
+                i++;
+                continue;
+            }
+            if (tdepth === 0 && ch === '=' && source[i + 1] === '>')
+                return true;
+            // A statement boundary ends the scan ONLY at depth zero. An object
+            // LITERAL type is full of them and is perfectly legal inside a return
+            // annotation: `{ roles: R[]; changed: boolean }` has a `;` (and, when it
+            // wraps, a newline) inside the braces. Bailing on those is what made
+            // `<R extends { id: string }>(a: R[], b: R[]): { roles: R[]; changed:
+            // boolean } => a` the one generic-arrow shape that still failed — it needs
+            // a generic arrow AND a braced constraint AND a return annotation, which
+            // is why dropping any ONE of the three parsed cleanly.
+            if (tdepth === 0 && (ch === ';' || ch === '\n'))
+                return false;
+            i++;
+        }
+        return false;
+    }
+    return source[i] === '=' && source[i + 1] === '>';
+}
+function isSpaceChar(ch) {
+    return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f' || ch === '\v';
+}
+const REGEX_PREFIX_KEYWORDS = new Set([
+    'return', 'throw', 'case', 'delete', 'void', 'typeof', 'instanceof',
+    'in', 'of', 'new', 'yield', 'await', 'else', 'do',
+]);
+function regexLiteralEnd(source, start) {
+    let i = start + 1;
+    let inClass = false;
+    while (i < source.length) {
+        const ch = source[i];
+        if (ch === '\\') {
+            i += 2;
+            continue;
+        }
+        if (ch === '\n' && !inClass)
+            return -1;
+        if (ch === '[')
+            inClass = true;
+        else if (ch === ']')
+            inClass = false;
+        else if (ch === '/' && !inClass)
+            return i + 1;
+        i++;
+    }
+    return -1;
+}
+function canStartRegex(source, start) {
+    let i = start - 1;
+    while (true) {
+        while (i >= 0 && isSpaceChar(source[i]))
+            i--;
+        if (i >= 1 && source[i] === '/' && source[i - 1] === '*') {
+            i -= 2;
+            while (i >= 1 && !(source[i - 1] === '/' && source[i] === '*'))
+                i--;
+            i -= 2;
+            continue;
+        }
+        if (i >= 1 && source[i] === '/' && source[i - 1] === '/') {
+            i -= 2;
+            while (i >= 0 && source[i] !== '\n')
+                i--;
+            continue;
+        }
+        break;
+    }
+    if (i < 0)
+        return true;
+    const ch = source[i];
+    if ('=([{,:;!?&|+-*%^~<>'.includes(ch))
+        return true;
+    if (isIdentChar(ch.charCodeAt(0))) {
+        let begin = i;
+        while (begin > 0 && isIdentChar(source[begin - 1].charCodeAt(0)))
+            begin--;
+        return REGEX_PREFIX_KEYWORDS.has(source.slice(begin, i + 1));
+    }
+    return false;
+}
 function createBaseParser() {
-    return Parser.extend(tsPlugin({}), VeskParserPlugin());
+    return Parser.extend(tsPlugin({ disallowAmbiguousJSXLike: false }), VeskParserPlugin());
 }
 function parse$1(source, options = {}) {
     const ParserClass = createBaseParser();
-    const { code, annotations } = preprocessForClauses(blankComments(source));
+    // Tokenize once for both delimiter detection and specifier-export filtering
+    // to avoid duplicate lexing/parsing overhead.
+    const sourceTokens = tokenizeCode(source);
+    const delimiters = sourceTokens === null
+        ? null
+        : collectStringDelimiters(source, sourceTokens);
+    const filename = options.filename || '';
+    const { code, annotations } = preprocessForClauses(blankGenericArrowTypeParams(blankComments(source)), delimiters, filename);
     // Acorn validates that every `export { X }` names a real top-level binding.
     // A `.vsk` component is a registry entry, not a binding, so acorn rejects
     // `export { MyComponent }`. Remove only those specifier lists — one whose
     // local IS a real declaration keeps native module semantics — and carry the
     // pairs on the AST; the IR generator turns them into registry aliases.
     const vskSource = !options.filename || String(options.filename).endsWith('.vsk');
-    const specifierExports = vskSource
-        ? findSpecifierExports(code).filter((e) => !hasTopLevelValueDeclaration(code, e.local))
+    const specifierExports = vskSource && sourceTokens !== null
+        ? findSpecifierExports(code, sourceTokens).filter((e) => !hasTopLevelValueDeclaration(code, e.local, sourceTokens))
         : [];
     let parseable = code;
     if (specifierExports.length > 0) {
@@ -97848,28 +98441,318 @@ function parse$1(source, options = {}) {
             column = (err.loc.column ?? 0) + 1;
         }
         else {
-            const m = err.message.match(/\((\d+):(\d+)\)/);
-            if (m) {
-                line = parseInt(m[1], 10);
-                column = parseInt(m[2], 10) + 1;
+            // Parse "(line:column)" from the message without regex.
+            const parenOpen = err.message.indexOf('(');
+            if (parenOpen >= 0) {
+                const parenClose = err.message.indexOf(')', parenOpen);
+                if (parenClose > parenOpen) {
+                    const inside = err.message.slice(parenOpen + 1, parenClose);
+                    const colon = inside.indexOf(':');
+                    if (colon > 0) {
+                        line = parseInt(inside.slice(0, colon), 10);
+                        column = parseInt(inside.slice(colon + 1), 10) + 1;
+                    }
+                }
             }
         }
-        const filename = options.filename || '';
-        const cleanMessage = err.message.replace(/\s*\(\d+:\d+\)\s*$/, '');
-        const frame = line > 0 ? codeFrame(source, line, column, 5, 5) : '';
+        // Strip the trailing "(line:column)" acorn appends, without regex.
+        let cleanMessage = err.message;
+        const lastParen = cleanMessage.lastIndexOf('(');
+        if (lastParen >= 0) {
+            const closeParen = cleanMessage.indexOf(')', lastParen);
+            if (closeParen > lastParen) {
+                const inside = cleanMessage.slice(lastParen + 1, closeParen);
+                const colon = inside.indexOf(':');
+                if (colon > 0 &&
+                    inside.slice(0, colon).split('').every((ch) => ch >= '0' && ch <= '9') &&
+                    inside.slice(colon + 1).split('').every((ch) => ch >= '0' && ch <= '9')) {
+                    cleanMessage = cleanMessage.slice(0, lastParen).trimEnd();
+                }
+            }
+        }
+        // --- Convert acorn's raw JSX errors into descriptive Vesk messages ---
+        let message = cleanMessage;
+        let errLine = line;
+        let errColumn = column;
+        let code;
+        const extraHelp = [];
+        const frame = errLine > 0 ? codeFrame(source, errLine, errColumn, 5, 5) : '';
         const hint = filename ? ` in ${filename}` : '';
-        throw new VeskError(`${cleanMessage}${hint}`, {
+        // "Unterminated JSX contents" — acorn hit EOF inside a JSX block.
+        if (cleanMessage.includes('Unterminated JSX contents')) {
+            throw VeskError.jsxUnterminated({
+                file: filename,
+                line: errLine,
+                column: errColumn,
+                frame,
+            });
+        }
+        // "JSX attributes must only be assigned a non-empty expression" — `{}`.
+        if (cleanMessage.includes('JSX attributes must only be assigned a non-empty expression')) {
+            throw VeskError.jsxEmptyExpression({
+                file: filename,
+                line: errLine,
+                column: errColumn,
+                frame,
+            });
+        }
+        // "Expected corresponding JSX closing tag for <X>" — acorn points at the
+        // opening tag, but it could mean either a mismatched closing tag
+        // (<div></span>) or a genuinely unclosed tag (<div><span>...</div>).
+        const jsxClosePrefix = 'Expected corresponding JSX closing tag for <';
+        if (cleanMessage.startsWith(jsxClosePrefix)) {
+            const mismatched = findMismatchedJsxTag(source, errLine);
+            if (mismatched) {
+                throw VeskError.jsxMismatchedTag(mismatched.openingTag, mismatched.closingTag, {
+                    file: filename,
+                    line: mismatched.line,
+                    column: mismatched.column,
+                    frame: codeFrame(source, mismatched.line, mismatched.column, 5, 5),
+                });
+            }
+            const rest = cleanMessage.slice(jsxClosePrefix.length);
+            const gt = rest.indexOf('>');
+            const tagName = gt >= 0 ? rest.slice(0, gt) : rest;
+            throw VeskError.jsxUnclosedTag(tagName, {
+                file: filename,
+                line: errLine,
+                column: errColumn,
+                frame,
+                suggestedFix: `Insert </${tagName}> before the tag that closes the parent element.`,
+            });
+        }
+        // "Unexpected token" inside a component body often means a JSX tag was
+        // opened but never closed — acorn reports it late, at the closing `}`.
+        if (cleanMessage.includes('Unexpected token') && errLine > 0) {
+            const srcLine = (source.split('\n')[errLine - 1] ?? '').trim();
+            const isBlockCloser = srcLine.startsWith('}') || srcLine.startsWith(')');
+            if (isBlockCloser) {
+                const unclosed = findUnclosedJsxTag(source, errLine);
+                if (unclosed) {
+                    throw VeskError.jsxUnclosedTag(unclosed.tagName, {
+                        file: filename,
+                        line: unclosed.line,
+                        column: unclosed.column,
+                        frame: errLine > 0 ? codeFrame(source, unclosed.line, unclosed.column, 5, 5) : '',
+                        suggestedFix: `Insert </${unclosed.tagName}> before the tag that closes the parent element.`,
+                    });
+                }
+            }
+            // `{if (cond) { <jsx/> }}` — LLMs often wrap statements in braces in
+            // statement mode, but Vesk doesn't need them. Look for `{` immediately
+            // before the offending token (skipping whitespace) followed by a
+            // statement keyword (`if`, `for`, `while`, `switch`, `try`, `const`,
+            // `let`, `var`, `function`, `class`, `return`).
+            if (errColumn > 1) {
+                const lineText = source.split('\n')[errLine - 1] ?? '';
+                // Walk back from the error column to find the `{` that opened the
+                // block (or JSX expression container) that shouldn't be there.
+                let j = errColumn - 2; // 0-based index of char before error token
+                while (j >= 0 && (lineText[j] === ' ' || lineText[j] === '\t'))
+                    j--;
+                if (j >= 0 && lineText[j] === '{') {
+                    // Read the keyword after `{` (skipping whitespace)
+                    let k = errColumn - 1; // 0-based index of error token start
+                    while (k < lineText.length && (lineText[k] === ' ' || lineText[k] === '\t'))
+                        k++;
+                    let keyword = '';
+                    while (k < lineText.length && ((lineText[k] >= 'a' && lineText[k] <= 'z') || (lineText[k] >= 'A' && lineText[k] <= 'Z') || lineText[k] === '_' || lineText[k] === '$')) {
+                        keyword += lineText[k];
+                        k++;
+                    }
+                    const statementKeywords = new Set(['if', 'for', 'while', 'switch', 'try', 'const', 'let', 'var', 'function', 'class', 'return', 'do', 'with']);
+                    if (statementKeywords.has(keyword)) {
+                        const startLine = errLine;
+                        const startColumn = j + 1; // 1-based column of `{`
+                        throw VeskError.blockStatementInStatementMode({
+                            file: filename,
+                            line: startLine,
+                            column: startColumn,
+                            frame: codeFrame(source, startLine, startColumn, 5, 5),
+                        });
+                    }
+                }
+            }
+        }
+        // Targeted help for a bare template literal used as a JSX attribute value,
+        // e.g. <Link href=`/admin/learners/${id}`>. JSX attributes must be a quoted
+        // string or a `{...}` expression; a backtick on its own is not valid JSX.
+        if (errLine > 0 &&
+            cleanMessage.includes('JSX value should be either an expression or a quoted JSX text')) {
+            const srcLine = (source.split('\n')[errLine - 1] ?? '');
+            if (srcLine.includes('`')) {
+                extraHelp.push('JSX attribute values must be a quoted string (`href="..."`) or a `{...}` expression (`href={expr}`).', 'A bare backtick template literal is not valid JSX — wrap it in braces:', '  href={`/admin/learners/${id}`}');
+            }
+        }
+        throw new VeskError(`${message}${hint}`, {
             file: filename,
-            line,
-            column,
-            code: frame,
-            nextSteps: [
-                'Check the line indicated by the ^ marker for missing brackets, quotes, or JSX syntax.',
-                'If you wrote literal { or } inside JSX text, escape them as {\'{\'} and {\'}\'} or use &lbrace; &rbrace;.',
-                'Ensure all JSX tags are properly closed and component names start with an uppercase letter.',
-            ],
+            line: errLine,
+            column: errColumn,
+            frame,
+            code,
+            nextSteps: extraHelp.length ? extraHelp : [],
         });
     }
+}
+/**
+ * Scan the source (character by character, no regex) tracking JSX opening and
+ * closing tags up to `upToLine`. Returns the most recently opened tag that
+ * was never closed, or `null` if all tags are balanced. Used only to produce
+ * a better error message when acorn reports a generic "Unexpected token"
+ * for an unclosed JSX tag.
+ */
+function findUnclosedJsxTag(source, upToLine) {
+    const stack = [];
+    let i = 0;
+    let currentLine = 1;
+    const isIdentStart = (code) => (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95; // a-z A-Z _
+    while (i < source.length) {
+        if (source[i] === '\n') {
+            currentLine++;
+            i++;
+            if (currentLine > upToLine)
+                break;
+            continue;
+        }
+        if (currentLine > upToLine)
+            break;
+        if (source[i] === '<') {
+            // Closing tag: </tagName>
+            if (i + 1 < source.length && source[i + 1] === '/') {
+                let j = i + 2;
+                while (j < source.length && source[j] !== '>' && source[j] !== '\n')
+                    j++;
+                const tagName = source.slice(i + 2, j);
+                // Only pop if it matches the most recently opened unclosed tag.
+                if (stack.length > 0 && stack[stack.length - 1].tagName === tagName) {
+                    stack.pop();
+                }
+                // Skip past the closing >.
+                while (j < source.length && source[j] !== '>')
+                    j++;
+                if (j < source.length)
+                    j++;
+                i = j;
+                continue;
+            }
+            // Opening tag: <tagName ...> (skip namespace prefixes like ns.)
+            let j = i + 1;
+            while (j < source.length &&
+                (source[j] === '.' || source[j] === ':' ||
+                    (source.charCodeAt(j) >= 97 && source.charCodeAt(j) <= 122) ||
+                    (source.charCodeAt(j) >= 65 && source.charCodeAt(j) <= 90) ||
+                    source.charCodeAt(j) === 95)) {
+                j++;
+            }
+            const tagName = source.slice(i + 1, j);
+            if (tagName.length > 0 && isIdentStart(tagName.charCodeAt(0))) {
+                // Check for self-closing: <tagName />
+                let k = j;
+                let selfClosing = false;
+                while (k < source.length && source[k] !== '>') {
+                    if (source[k] === '/' && k + 1 < source.length && source[k + 1] === '>') {
+                        selfClosing = true;
+                        break;
+                    }
+                    k++;
+                }
+                if (!selfClosing) {
+                    const loc = offsetToLineCol(source, i);
+                    stack.push({ tagName, line: loc.line, column: loc.column });
+                }
+            }
+            // Skip past the closing >.
+            while (j < source.length && source[j] !== '>')
+                j++;
+            if (j < source.length)
+                j++;
+            i = j;
+            continue;
+        }
+        i++;
+    }
+    // The most recently opened tag still on the stack is the unclosed one.
+    if (stack.length > 0) {
+        return stack[stack.length - 1];
+    }
+    return null;
+}
+/**
+ * Scan the source tracking JSX tags up to `upToLine`. Returns the first
+ * closing tag that does not match the most recently opened tag,
+ * e.g. `</span>` after `<div>`. Character scan only — no regex.
+ */
+function findMismatchedJsxTag(source, upToLine) {
+    const stack = [];
+    let i = 0;
+    let currentLine = 1;
+    const isIdentStart = (code) => (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95;
+    while (i < source.length) {
+        if (source[i] === '\n') {
+            currentLine++;
+            i++;
+            if (currentLine > upToLine)
+                break;
+            continue;
+        }
+        if (currentLine > upToLine)
+            break;
+        if (source[i] === '<') {
+            // Closing tag: </tagName>
+            if (i + 1 < source.length && source[i + 1] === '/') {
+                let j = i + 2;
+                while (j < source.length && source[j] !== '>' && source[j] !== '\n')
+                    j++;
+                const closingTag = source.slice(i + 2, j);
+                while (j < source.length && source[j] !== '>')
+                    j++;
+                if (j < source.length)
+                    j++;
+                const loc = offsetToLineCol(source, i);
+                // Mismatch: a closing tag that doesn't match the most recent opening tag.
+                if (stack.length > 0 && stack[stack.length - 1] !== closingTag) {
+                    return { openingTag: stack[stack.length - 1], closingTag, line: loc.line, column: loc.column };
+                }
+                // Match: pop the stack.
+                if (stack.length > 0)
+                    stack.pop();
+                i = j;
+                continue;
+            }
+            // Opening tag: <tagName ...>
+            let j = i + 1;
+            while (j < source.length &&
+                (source[j] === '.' || source[j] === ':' ||
+                    (source.charCodeAt(j) >= 97 && source.charCodeAt(j) <= 122) ||
+                    (source.charCodeAt(j) >= 65 && source.charCodeAt(j) <= 90) ||
+                    source.charCodeAt(j) === 95)) {
+                j++;
+            }
+            const tagName = source.slice(i + 1, j);
+            if (tagName.length > 0 && isIdentStart(tagName.charCodeAt(0))) {
+                // Self-closing: <tagName />
+                let k = j;
+                let selfClosing = false;
+                while (k < source.length && source[k] !== '>') {
+                    if (source[k] === '/' && k + 1 < source.length && source[k + 1] === '>') {
+                        selfClosing = true;
+                        break;
+                    }
+                    k++;
+                }
+                if (!selfClosing)
+                    stack.push(tagName);
+            }
+            while (j < source.length && source[j] !== '>')
+                j++;
+            if (j < source.length)
+                j++;
+            i = j;
+            continue;
+        }
+        i++;
+    }
+    return null;
 }
 
 class Expression {
@@ -97890,6 +98773,13 @@ class IRRoot {
     importedNames;
     staticProps;
     loadFn;
+    /**
+     * Source of `export const metadata = defineMetadata({...})`, when present.
+     * Static by construction: evaluated with only `defineMetadata` in scope, at
+     * build time where possible and in a sealed sandbox at request time
+     * otherwise, so the head never depends on the component's frame.
+     */
+    metadataSource;
     topLevelCode;
     /**
      * Same-file specifier exports (`export { A }`, `export { A as B }`) as
@@ -98136,6 +99026,8 @@ for (let i = 0; i < chars.length; i++) {
   charToInt[c] = i;
 }
 
+process.env.VESK_NO_NATIVE_ESBUILD === 'true';
+
 const ROOT_BLOCK = 1 << 1;
 const EFFECT_BLOCK = 1 << 3;
 const BRANCH_BLOCK = 1 << 4;
@@ -98150,6 +99042,7 @@ const DERIVED = 1 << 18;
 const PAUSED = 1 << 20;
 const DESTROYED = 1 << 21;
 const UPDATE_SOURCE = 1 << 22;
+const MANAGED_CHILDREN = 1 << 23;
 const UNINITIALIZED = Symbol('uninitialized');
 const SUSPENSE_PENDING = Symbol('suspense_pending');
 const SUSPENSE_REJECTED = Symbol('suspense_rejected');
@@ -98168,19 +99061,12 @@ function destroy_block_children(parent, remove_dom = false) {
 }
 function destroy_non_branch_children(parent, remove_dom = false) {
     let block = parent.first;
-    if ((parent.f & CONTAINS_TEARDOWN) === 0 &&
-        parent.first !== null &&
-        (parent.first.f & BRANCH_BLOCK) === 0) {
-        parent.first = parent.last = null;
-    }
-    else {
-        while (block !== null) {
-            const next = block.next;
-            if ((block.f & BRANCH_BLOCK) === 0) {
-                destroy_block(block, remove_dom);
-            }
-            block = next;
+    while (block !== null) {
+        const next = block.next;
+        if ((block.f & BRANCH_BLOCK) === 0) {
+            destroy_block(block, remove_dom);
         }
+        block = next;
     }
 }
 function unlink_block(block) {
@@ -98199,7 +99085,12 @@ function unlink_block(block) {
     }
 }
 function destroy_block(block, remove_dom = true) {
-    block.f ^= DESTROYED;
+    if ((block.f & DESTROYED) !== 0)
+        return;
+    block.f |= DESTROYED;
+    // A destroyed reaction must stop being a reader of any ownerless cell
+    // (module-scope store) — nothing will ever dirty-check it again.
+    unsubscribe_reaction(block);
     let removed = false;
     const f = block.f;
     if ((remove_dom && (f & (BRANCH_BLOCK | ROOT_BLOCK)) !== 0 && (f & TRY_BLOCK) === 0) ||
@@ -98227,10 +99118,51 @@ let active_reaction = null;
 let active_component = null;
 let is_mutating_allowed = true;
 const old_values = new Map();
+let orphan_root = null;
+/**
+ * The block every unparented block hangs off — a block created while no block
+ * was active (a component rendered outside a `root()`, a module-scope effect,
+ * a cell created at module scope).
+ *
+ * Without it `schedule_update()` walks an empty parent chain, pushes `null`
+ * into `queued_root_blocks`, and the update is dropped on the floor: the effect
+ * never runs, and a later write to its cell schedules nothing. Call sites used
+ * to each work around this privately (`runInBlockWindow` in the router,
+ * `runInHydrateBlock` in hydrate.ts) and every new one silently reintroduced the
+ * bug. The orphan root is the single place that makes "no active block" mean
+ * "rooted" instead of "disconnected".
+ *
+ * It is a plain object rather than a `block()` call because `block()` is what
+ * asks for it. It is never destroyed and never re-run: `is_block_dirty()`
+ * short-circuits on ROOT_BLOCK, so it only ever serves as the flush root that
+ * reaches its children.
+ */
+function get_orphan_root() {
+    if (orphan_root === null) {
+        orphan_root = {
+            co: null,
+            d: null,
+            first: null,
+            f: ROOT_BLOCK,
+            fn: null,
+            last: null,
+            next: null,
+            p: null,
+            prev: null,
+            s: null,
+            t: null,
+            tc: null,
+        };
+    }
+    return orphan_root;
+}
+/** True when `block` is a block with no real owner — it lives on the orphan root. */
+function is_orphan(block) {
+    return block === null || block === undefined || block === orphan_root;
+}
 let is_micro_task_queued = false;
 let clock = 0;
 let queued_root_blocks = [];
-let disable_scoped_flush = false;
 let queued_microtasks = [];
 let flush_count = 0;
 const queued_post_block_flush = [];
@@ -98342,8 +99274,11 @@ function run_block(block) {
     try {
         active_block = block;
         active_reaction = block;
+        unsubscribe_reaction(block);
         active_component = block.co;
-        destroy_non_branch_children(block);
+        if ((block.f & MANAGED_CHILDREN) === 0) {
+            destroy_non_branch_children(block);
+        }
         run_teardown(block);
         tracking = (block.f & (ROOT_BLOCK | BRANCH_BLOCK)) === 0;
         active_dependency = null;
@@ -98379,6 +99314,7 @@ class TrackedValue {
     c;
     d;
     f;
+    r;
     __v;
     constructor(v, block, a) {
         this.a = a;
@@ -98386,6 +99322,7 @@ class TrackedValue {
         this.c = 0;
         this.d = null;
         this.f = TRACKED;
+        this.r = null;
         this.__v = v;
     }
     get() {
@@ -98426,6 +99363,7 @@ class DerivedValue {
     d;
     f;
     fn;
+    r;
     __v;
     constructor(fn, block, a) {
         this.a = a;
@@ -98436,6 +99374,7 @@ class DerivedValue {
         this.d = null;
         this.f = DERIVED;
         this.fn = fn;
+        this.r = null;
         this.__v = UNINITIALIZED;
     }
     get() {
@@ -98468,10 +99407,13 @@ class DerivedValue {
     }
 }
 function tracked(v, block, get, set) {
-    return new TrackedValue(v, active_block, get || set ? { get, set } : empty_get_set);
+    // `block || active_block!` used to store `null` here when nothing was
+    // active, which is what made a module-scope store cell unwritable: `set()`
+    // scheduled a `null` block and stopped.
+    return new TrackedValue(v, active_block || get_orphan_root(), get || set ? { get, set } : empty_get_set);
 }
 function derived(fn, block, get, set) {
-    return new DerivedValue(fn, active_block, get || set ? { get, set } : empty_get_set);
+    return new DerivedValue(fn, active_block || get_orphan_root(), get || set ? { get, set } : empty_get_set);
 }
 function track(v, b, get, set) {
     if (is_ripple_object(v)) {
@@ -98490,6 +99432,14 @@ function track(v, b, get, set) {
 }
 function create_dependency(tracked) {
     const reaction = active_reaction;
+    // A cell on the orphan root is a shared one — the module-scope store
+    // pattern. Its readers can sit under ANY root (a component rendered inside
+    // the router's block window reads a store created at module scope), so
+    // walking up from the cell reaches nobody. They are recorded here and
+    // invalidated directly instead. Owned cells keep the scoped-flush path.
+    if (is_orphan(tracked.b) || (tracked.f & DERIVED) !== 0) {
+        (tracked.r ??= new Set()).add(reaction);
+    }
     const existing = reaction.d;
     if (existing !== null) {
         reaction.d = existing.n;
@@ -98540,24 +99490,24 @@ function is_block_dirty(block) {
     return is_tracking_dirty(block.d);
 }
 function flush_updates(root_block) {
-    let current = root_block;
     const pre_effects = [];
     const other_blocks = [];
     const effects = [];
-    let scope_root = disable_scoped_flush ? root_block : null;
-    while (current !== null) {
+    const stack = [{ block: root_block, inScope: false }];
+    while (stack.length > 0) {
+        const frame = stack.pop();
+        const current = frame.block;
         const flags = current.f;
         const on_path = (flags & CONTAINS_UPDATE) !== 0;
+        const is_source = (flags & UPDATE_SOURCE) !== 0;
         if (on_path) {
             current.f ^= CONTAINS_UPDATE;
         }
-        if ((flags & UPDATE_SOURCE) !== 0) {
+        if (is_source) {
             current.f ^= UPDATE_SOURCE;
-            if (scope_root === null) {
-                scope_root = current;
-            }
         }
-        if ((flags & PAUSED) === 0 && (on_path || scope_root !== null)) {
+        const in_scope = frame.inScope || on_path || is_source;
+        if ((flags & PAUSED) === 0 && in_scope) {
             if ((flags & PRE_EFFECT_BLOCK) !== 0) {
                 pre_effects.push(current);
             }
@@ -98567,20 +99517,15 @@ function flush_updates(root_block) {
             else {
                 other_blocks.push(current);
             }
-            const child = current.first;
-            if (child !== null) {
-                current = child;
-                continue;
+            const siblings = [];
+            let sibling = current.first;
+            while (sibling !== null) {
+                siblings.push(sibling);
+                sibling = sibling.next;
             }
-        }
-        let parent = current.p;
-        current = current.next;
-        while (current === null && parent !== null) {
-            if (parent === scope_root) {
-                scope_root = null;
+            for (let i = siblings.length - 1; i >= 0; i--) {
+                stack.push({ block: siblings[i], inScope: in_scope });
             }
-            current = parent.next;
-            parent = parent.p;
         }
     }
     let arr_length = 0;
@@ -98622,37 +99567,69 @@ function flush_updates(root_block) {
     }
 }
 function flush_queued_root_blocks(root_blocks) {
+    let first_error = null;
     for (let i = 0; i < root_blocks.length; i++) {
-        flush_updates(root_blocks[i]);
+        try {
+            flush_updates(root_blocks[i]);
+        }
+        catch (error) {
+            if (first_error === null)
+                first_error = error;
+        }
     }
     if (queued_post_block_flush.length > 0) {
         const callbacks = queued_post_block_flush;
         queued_post_block_flush.length = 0;
         for (let j = 0; j < callbacks.length; j++) {
-            callbacks[j]();
+            try {
+                callbacks[j]();
+            }
+            catch (error) {
+                if (first_error === null)
+                    first_error = error;
+            }
         }
     }
+    if (first_error !== null)
+        throw first_error;
 }
 function flush_microtasks() {
     is_micro_task_queued = false;
+    let first_error = null;
     if (queued_microtasks.length > 0) {
         const microtasks = queued_microtasks;
         queued_microtasks = [];
         for (let i = 0; i < microtasks.length; i++) {
-            microtasks[i]();
+            try {
+                microtasks[i]();
+            }
+            catch (error) {
+                if (first_error === null)
+                    first_error = error;
+            }
         }
     }
     flush_count++;
     if (flush_count > 1001) {
-        throw new Error('Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state.');
+        const err = new Error('Maximum update depth exceeded (>1001 flush cycles). This typically indicates an effect that reads and writes the same tracked state, or a reactive loop between effects/derived values.');
+        err.name = 'MaximumUpdateDepthExceededError';
+        throw err;
     }
     const previous_queued_root_blocks = queued_root_blocks;
     queued_root_blocks = [];
-    flush_queued_root_blocks(previous_queued_root_blocks);
+    try {
+        flush_queued_root_blocks(previous_queued_root_blocks);
+    }
+    catch (error) {
+        if (first_error === null)
+            first_error = error;
+    }
     if (!is_micro_task_queued) {
         flush_count = 0;
     }
     old_values.clear();
+    if (first_error !== null)
+        throw first_error;
 }
 function queue_microtask(fn) {
     if (!is_micro_task_queued) {
@@ -98662,6 +99639,10 @@ function queue_microtask(fn) {
 }
 function schedule_update(block) {
     if (block === null)
+        return;
+    // Skip initializing orphan-root-scheduled blocks on SSR to avoid running
+    // effects that access the browser (e.g., "document").
+    if (block.p === get_orphan_root() && globalThis.__vsk_ssr)
         return;
     {
         queue_microtask();
@@ -98681,27 +99662,6 @@ function schedule_update(block) {
     queued_root_blocks.push(current);
 }
 function register_dependency(tracked) {
-    if (!disable_scoped_flush && active_block !== null && active_block !== tracked.b) {
-        let already_seen = false;
-        let prev_dep = active_reaction === null ? null : active_reaction.d;
-        while (prev_dep !== null) {
-            if (prev_dep.t === tracked) {
-                already_seen = true;
-                break;
-            }
-            prev_dep = prev_dep.n;
-        }
-        if (!already_seen) {
-            const owner = tracked.b;
-            let node = active_block;
-            while (node !== null && node !== owner) {
-                node = node.p;
-            }
-            if (node === null) {
-                disable_scoped_flush = true;
-            }
-        }
-    }
     let dependency = active_dependency;
     if (dependency === null) {
         dependency = create_dependency(tracked);
@@ -98722,6 +99682,52 @@ function register_dependency(tracked) {
         }
         dependency = create_dependency(tracked);
         current.n = dependency;
+    }
+}
+/**
+ * Drop `reaction` from every ownerless cell it read last time round. Called
+ * before a reaction re-runs (and when it is destroyed) so a dependency the new
+ * run no longer takes is not left subscribed forever.
+ */
+function unsubscribe_reaction(reaction) {
+    if (reaction === null)
+        return;
+    let dep = reaction.d;
+    while (dep !== null) {
+        const t = dep.t;
+        if (t.r !== null) {
+            t.r.delete(reaction);
+        }
+        dep = dep.n;
+    }
+}
+/**
+ * `set()` on a cell with no owner block: there is no parent chain to walk, so
+ * schedule the readers themselves. A reader that is itself a derived value is
+ * followed through, because re-running the derived is what bumps its clock and
+ * marks the effects that read IT dirty — the same chain the scoped walk relies
+ * on. `visited` keeps a diamond in the graph from looping.
+ */
+function schedule_ownerless_update(tracked, visited) {
+    const subscribers = tracked.r;
+    if (subscribers === null)
+        return;
+    // Copy first: a reader that re-runs synchronously can re-subscribe.
+    for (const reaction of Array.from(subscribers)) {
+        if (visited !== null) {
+            if (visited.has(reaction))
+                continue;
+            visited.add(reaction);
+        }
+        if (reaction.f & DESTROYED) {
+            subscribers.delete(reaction);
+            continue;
+        }
+        if ((reaction.f & DERIVED) !== 0) {
+            schedule_ownerless_update(reaction, visited ?? new Set());
+            continue;
+        }
+        schedule_update(reaction);
     }
 }
 function get_derived(computed) {
@@ -98759,7 +99765,9 @@ function get_tracked(tracked) {
 }
 function set(tracked, value) {
     if (!is_mutating_allowed) {
-        throw new Error('Assignments or updates to tracked values are not allowed during computed "track(() => ...)" evaluation');
+        const err = new Error('Tracked state mutation is not allowed during derived/computed evaluation (track(() => ...) / derived(() => ...)). Derivations must be pure; move writes into an effect or event handler.');
+        err.name = 'TrackedMutationInDerivedError';
+        throw err;
     }
     const old_value = tracked.__v;
     if (value !== old_value) {
@@ -98778,7 +99786,16 @@ function set(tracked, value) {
         }
         tracked.__v = value;
         tracked.c = increment_clock();
-        schedule_update(tracked_block);
+        if (!is_orphan(tracked_block)) {
+            schedule_update(tracked_block);
+        }
+        else {
+            // A shared cell (module-scope store, or any cell created with no
+            // active block) has no chain to walk up, and its readers can live
+            // under a different root than it does — scheduling it alone would
+            // reach nobody. Invalidate the readers themselves.
+            schedule_ownerless_update(tracked, null);
+        }
     }
 }
 function untrack(fn) {
@@ -98805,13 +99822,129 @@ function trigger_track_get(fn, v) {
     }
 }
 
+// Tags that only exist in the SVG namespace. Names shared with HTML (`a`,
+// `title`, `style`, `script`) are intentionally absent: the walker has no
+// parent context at a fallback claim, so the HTML meaning wins.
+new Set([
+    'svg', 'animate', 'animateMotion', 'animateTransform', 'circle', 'clipPath',
+    'defs', 'desc', 'ellipse', 'feBlend', 'feColorMatrix', 'feComponentTransfer',
+    'feComposite', 'feConvolveMatrix', 'feDiffuseLighting', 'feDisplacementMap',
+    'feDistantLight', 'feDropShadow', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG',
+    'feFuncR', 'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology',
+    'feOffset', 'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile',
+    'feTurbulence', 'filter', 'foreignObject', 'g', 'line', 'linearGradient',
+    'marker', 'mask', 'metadata', 'mpath', 'path', 'pattern', 'polygon',
+    'polyline', 'radialGradient', 'rect', 'set', 'stop', 'switch', 'symbol',
+    'text', 'textPath', 'tspan', 'use', 'view',
+].map((tag) => tag.toLowerCase()));
+
+/**
+ * LoadingIndicator — a Nuxt-style page-navigation progress bar.
+ *
+ * A global singleton driven by the router: `loadingStart()` fires when an SPA
+ * navigation begins and `loadingFinish()` when its content (and route data)
+ * has settled. `<LoadingIndicator/>` renders the bar anywhere in a layout;
+ * `useLoadingIndicator()` exposes the reactive state for fully custom UIs.
+ *
+ * Progress backs off as it approaches 100% (atan curve) so long loads never
+ * prematurely complete; short navigations stay invisible thanks to `throttle`.
+ * State lives in tracked cells so any `effect()`-driven UI updates live.
+ */
+// ── Reactive state ───────────────────────────────────────────
+tracked(0);
+tracked(false);
+tracked(false);
+
 ({
     path: track('/'),
     params: track({}),
     search: track(''),
 });
 
+/**
+ * Per-request security overrides.
+ *
+ * `VeskRequest.setCsp()`, `.setSecurityHeader()`, `.setRateLimit()` and
+ * `.setCsrf()` accumulate overrides while a handler runs, and the servers have
+ * to apply them to the outgoing response. That channel did not exist: the
+ * setters wrote to a field on the request and nothing ever read it, so every
+ * one of those methods was a silent no-op in dev AND prod.
+ *
+ * The runtime and the adapter servers do not import each other (the runtime is
+ * injected into generated code as a string), so the channel is registered on
+ * `globalThis` instead of imported. State lives in an AsyncLocalStorage, so two
+ * concurrent requests cannot see each other's overrides — a plain module-level
+ * slot would let a slow request bleed its CSP into an unrelated one.
+ *
+ * This module must never touch `document`/`window`: it is pulled in by both
+ * the server and the client barrel.
+ */
+const g$5 = globalThis;
+// Node's AsyncLocalStorage, when there is one. Absent in the browser and in
+// bundlers that stub it, where the fallback below keeps everything working
+// (single-request-at-a-time).
+function resolveAls() {
+    try {
+        const proc = g$5.process;
+        const mod = proc?.getBuiltinModule?.('async_hooks');
+        const ctor = mod?.AsyncLocalStorage;
+        return ctor ? new ctor() : null;
+    }
+    catch {
+        return null;
+    }
+}
+const als = resolveAls();
+// Fallback store for environments without AsyncLocalStorage (browser bundles,
+// edge isolates). Correct for sequential requests, which is all it has to be.
+let fallbackStore = null;
+function current() {
+    if (als)
+        return als.getStore() ?? null;
+    return fallbackStore;
+}
+/** Run `fn` with a fresh override bag; nested calls get their own bag. */
+function runWithSecurityOverrides(fn) {
+    const bag = {};
+    if (als)
+        return als.run(bag, fn);
+    const prev = fallbackStore;
+    fallbackStore = bag;
+    try {
+        return fn();
+    }
+    finally {
+        fallbackStore = prev;
+    }
+}
+/** Record one override. No-op outside a `runWithSecurityOverrides` scope. */
+function setSecurityOverride(key, value) {
+    const bag = current();
+    if (bag)
+        bag[key] = value;
+}
+/** The overrides recorded so far, or null when nothing has been set. */
+function getSecurityOverrides() {
+    const bag = current();
+    if (!bag)
+        return null;
+    return Object.keys(bag).length > 0 ? bag : null;
+}
+// Bridge for the servers, which cannot import this module. Registered at
+// module load so `globalThis.__vesk_security.run(fn)` is always available in a
+// process that has the runtime loaded.
+const bridge = {
+    run: runWithSecurityOverrides,
+    get: getSecurityOverrides,
+    set: setSecurityOverride,
+};
+const existing = g$5.__vesk_security || {};
+g$5.__vesk_security = { ...existing, ...bridge };
+
 class ServerResponse extends Response {
+    async json() {
+        return super.json();
+    }
     static json(body, init) {
         return new ServerResponse(JSON.stringify(body), {
             ...init,
@@ -98864,6 +99997,14 @@ class _VeskResponse extends ServerResponse {
     get status() {
         return this._finalStatus !== null ? this._finalStatus : super.status;
     }
+    /** Additive introspection alias. */
+    get statusCode() {
+        return this.status;
+    }
+    /** Additive header getter. */
+    getHeader(name) {
+        return this.headers?.get(name) ?? null;
+    }
     build() {
         this._flushSecurityHeaders();
         return this;
@@ -98913,7 +100054,20 @@ class _VeskResponse extends ServerResponse {
         return this;
     }
     clearCookie(name, opts = {}) {
+        if (name == null || name === '') {
+            const names = Array.from(new Set(this._cookieHeaders.map((h) => h.split('=', 1)[0]).filter(Boolean)));
+            this._cookieHeaders = [];
+            for (const n of names)
+                this.setCookie(n, '', { maxAge: 0 });
+            return this;
+        }
+        this._cookieHeaders = this._cookieHeaders.filter((h) => h.split('=', 1)[0] !== name);
         return this.setCookie(name, '', { ...opts, maxAge: 0 });
+    }
+    redirect(url, status = 302) {
+        this._finalStatus = status;
+        this.headers?.set('Location', url);
+        return this;
     }
     setCsp(policy) {
         this._secHeaders['Content-Security-Policy'] = policy === false ? null : policy;
@@ -99280,7 +100434,25 @@ for (const [name, proto] of IR_CLASSES) {
 }
 
 const TOKEN_KEY = '__vsk_ssr_token';
-const storage = new AsyncLocalStorage();
+const IMPL_KEY = '__vsk_ssr_store_impl';
+const g$4 = globalThis;
+const impl = g$4[IMPL_KEY] ?? (g$4[IMPL_KEY] = {
+    storage: new AsyncLocalStorage(),
+    liveSlots: new Map(),
+    // Only the copy that created the implementation installs the token
+    // accessor; a later copy must not redefine it over the shared storage.
+    ownsAccessor: true,
+});
+const storage = impl.storage;
+/**
+ * Tokens whose `__vsk_ssr_data_<token>` slot a live render still owns, with a
+ * refcount. A request runs `renderPage` (page) -> `renderPage` (each nested
+ * layout) -> `renderFullPage` (document) inside ONE store, and each of those
+ * claims the slot on entry and releases it on exit. A plain Set would let the
+ * first inner release revoke the claim the document render still depends on,
+ * so the reaper could reap a live request's handoff. Counts balance instead.
+ */
+impl.liveSlots;
 // The generated server code reads `globalThis.__vsk_ssr_token` synchronously
 // at the top of every component render, and the runtime's promise tracker and
 // data writers read it the same way. Back that global with the ALS store so
@@ -99299,17 +100471,19 @@ const storage = new AsyncLocalStorage();
 // process-global token, reintroducing the race for every later request. Clear
 // a token by assigning through `globalThis` inside a scope, or with
 // `resetSsrToken`.
-Object.defineProperty(globalThis, TOKEN_KEY, {
-    configurable: true,
-    get() {
-        return storage.getStore()?.token;
-    },
-    set(value) {
-        const store = storage.getStore();
-        if (store)
-            store.token = value;
-    },
-});
+if (impl.ownsAccessor) {
+    Object.defineProperty(globalThis, TOKEN_KEY, {
+        configurable: true,
+        get() {
+            return storage.getStore()?.token;
+        },
+        set(value) {
+            const store = storage.getStore();
+            if (store)
+                store.token = value;
+        },
+    });
+}
 
 var typescript$2 = {exports: {}};
 
@@ -107567,9 +108741,9 @@ ${lanes.join("\n")}
 		  const byteOrderMarkIndicator = "\uFEFF";
 		  function getNodeSystem() {
 		    const nativePattern = /^native |^\([^)]+\)$|^(?:internal[\\/]|[\w\s]+(?:\.js)?$)/;
-		    const _fs = require$$1__default;
+		    const _fs = require$$0__default$2;
 		    const _path = path3__default;
-		    const _os = require$$2;
+		    const _os = require$$1$1;
 		    let _crypto;
 		    try {
 		      _crypto = require("crypto");
@@ -297172,7 +298346,7 @@ Additional information: BADCLIENT: Bad error code, ${badCode} not found in range
 		  };
 		}
 		})({ get exports() { return ts; }, set exports(v) { ts = v; if (module.exports) { module.exports = v; } } });
-		
+
 	} (typescript$2));
 	return typescript$2.exports;
 }
@@ -297198,10 +298372,27 @@ class VskGen {
     code = '';
     mappings = [];
     styleRegions = [];
+    originalSource = '';
+    forClauses = new Map();
+    typeAssertions = [];
     /** Counts track-decl rewrites so typedCells cell names stay unique within a codegen run. */
     cellCount = 0;
     /** Appends `text`; when a source range is given, records a mapping. */
     add(text, srcStart, srcEnd, data = FULL_DATA) {
+        if (srcStart !== undefined &&
+            srcEnd !== undefined &&
+            text.length > 0 &&
+            this.originalSource.slice(srcStart, srcStart + text.length) === text) {
+            const end = srcStart + text.length;
+            const assertions = this.typeAssertions.filter((node) => node.start >= srcStart && node.end <= end);
+            if (assertions.length > 0) {
+                this.addMappedSourceRange(srcStart, end, data, assertions);
+                return;
+            }
+        }
+        this.addMappedText(text, srcStart, srcEnd, data);
+    }
+    addMappedText(text, srcStart, srcEnd, data = FULL_DATA) {
         const start = this.code.length;
         this.code += text;
         if (text.length > 0 && srcStart !== undefined && srcEnd !== undefined && srcEnd > srcStart) {
@@ -297214,6 +298405,21 @@ class VskGen {
             });
         }
     }
+    addMappedSourceRange(start, end, data, assertions) {
+        let cursor = start;
+        for (const assertion of assertions.sort((a, b) => a.start - b.start)) {
+            if (assertion.start < cursor || assertion.start < start || assertion.end > end)
+                continue;
+            this.addMappedText(this.originalSource.slice(cursor, assertion.start), cursor, assertion.start, data);
+            this.addRaw('(');
+            this.add(this.originalSource.slice(assertion.expression.start, assertion.expression.end), assertion.expression.start, assertion.expression.end, data);
+            this.addRaw(' as ');
+            this.add(this.originalSource.slice(assertion.typeAnnotation.start, assertion.typeAnnotation.end), assertion.typeAnnotation.start, assertion.typeAnnotation.end, data);
+            this.addRaw(')');
+            cursor = assertion.end;
+        }
+        this.addMappedText(this.originalSource.slice(cursor, end), cursor, end, data);
+    }
     /** Appends synthetic text with no source mapping. */
     addRaw(text) {
         this.code += text;
@@ -297224,8 +298430,8 @@ class VskGen {
             m.generatedOffsets = m.generatedOffsets.map((o) => o + text.length);
         }
     }
-    recordStyle(start, end, content) {
-        this.styleRegions.push({ start, end, content });
+    recordStyle(start, end, contentStart, content) {
+        this.styleRegions.push({ start, end, contentStart, content });
     }
 }
 function getComponents(ast) {
@@ -297451,10 +298657,10 @@ function isTrackDeclStatement(stmt) {
  */
 function stripCallTypeArgs(text) {
     let i = 0;
-    while (i < text.length && /\s/.test(text[i]))
+    while (i < text.length && isWhitespaceChar$1(text[i]))
         i++;
     const nameStart = i;
-    while (i < text.length && /[A-Za-z0-9_$]/.test(text[i]))
+    while (i < text.length && isIdentChar$1(text[i]))
         i++;
     if (i === nameStart)
         return text;
@@ -297469,7 +298675,7 @@ function stripCallTypeArgs(text) {
         }
         else {
             i++;
-            while (i < text.length && /[A-Za-z0-9_$]/.test(text[i]))
+            while (i < text.length && isIdentChar$1(text[i]))
                 i++;
         }
     }
@@ -297500,7 +298706,10 @@ function stripCallTypeArgs(text) {
             depth--;
             if (depth === 0) {
                 const after = text.slice(j + 1);
-                if (/^\s*\(/.test(after))
+                let k = 0;
+                while (k < after.length && isWhitespaceChar$1(after[k]))
+                    k++;
+                if (after[k] === '(')
                     return text.slice(0, i) + after;
                 return text;
             }
@@ -297866,7 +299075,7 @@ function emitJSXChildren(g, source, children, opts, hoist) {
             if (getJSXTagName(child) === 'style') {
                 const openEnd = child.openingElement?.end ?? child.start;
                 const closeStart = child.closingElement?.start ?? child.end;
-                g.recordStyle(child.start, child.end, source.slice(openEnd, closeStart));
+                g.recordStyle(child.start, child.end, openEnd, source.slice(openEnd, closeStart));
                 i++;
                 continue;
             }
@@ -297929,6 +299138,28 @@ function emitLoopVariable(g, source, left) {
     }
     g.add(source.slice(left.start, left.end), left.start, left.end);
 }
+function emitForClauseBody(g, source, stmt, indent, opts) {
+    const clause = g.forClauses.get(stmt.start);
+    if (!clause?.keyRange && !clause?.indexRange) {
+        emitBlock(g, source, stmt.body, indent, opts);
+        return;
+    }
+    g.addRaw('{\n');
+    if (clause.indexName && clause.indexRange) {
+        g.addRaw(`${indent}  const `);
+        g.add(clause.indexName, clause.indexRange[0], clause.indexRange[1]);
+        g.addRaw(': number = 0;\n');
+    }
+    if (clause.keyRange) {
+        g.addRaw(`${indent}  void (`);
+        g.add(g.originalSource.slice(clause.keyRange[0], clause.keyRange[1]), clause.keyRange[0], clause.keyRange[1]);
+        g.addRaw(');\n');
+    }
+    emitBlock(g, source, stmt.body, indent + '  ', opts);
+    g.addRaw('\n');
+    g.add(indent);
+    g.addRaw('}');
+}
 function emitForOf(g, source, stmt, indent, opts) {
     g.add(indent);
     g.addRaw('for (');
@@ -297936,7 +299167,7 @@ function emitForOf(g, source, stmt, indent, opts) {
     g.addRaw(' of ');
     g.add(source.slice(stmt.right.start, stmt.right.end), stmt.right.start, stmt.right.end);
     g.addRaw(') ');
-    emitBlock(g, source, stmt.body, indent, opts);
+    emitForClauseBody(g, source, stmt, indent, opts);
 }
 function emitForIn(g, source, stmt, indent, opts) {
     g.add(indent);
@@ -297945,7 +299176,7 @@ function emitForIn(g, source, stmt, indent, opts) {
     g.addRaw(' in ');
     g.add(source.slice(stmt.right.start, stmt.right.end), stmt.right.start, stmt.right.end);
     g.addRaw(') ');
-    emitBlock(g, source, stmt.body, indent, opts);
+    emitForClauseBody(g, source, stmt, indent, opts);
 }
 function emitFor(g, source, stmt, indent, opts) {
     g.add(indent);
@@ -298038,7 +299269,7 @@ function emitStatement(g, source, stmt, indent, isLast, opts, hoist) {
             if (getJSXTagName(stmt) === 'style') {
                 const openEnd = stmt.openingElement?.end ?? stmt.start;
                 const closeStart = stmt.closingElement?.start ?? stmt.end;
-                g.recordStyle(stmt.start, stmt.end, source.slice(openEnd, closeStart));
+                g.recordStyle(stmt.start, stmt.end, openEnd, source.slice(openEnd, closeStart));
                 return;
             }
             g.add(indent);
@@ -298064,7 +299295,7 @@ function emitStatement(g, source, stmt, indent, isLast, opts, hoist) {
             return;
         }
         case 'VeskBlock': {
-            if (stmt.tag === 'empty')
+            if (stmt.tag === 'empty' || stmt.tag === 'fallback' || stmt.tag === 'pending')
                 return;
             const innerStmts = stmt.body ?? [];
             let firstLine = true;
@@ -298118,6 +299349,29 @@ function emitBody(g, source, stmts, indent, opts, hoist) {
     while (i < stmts.length) {
         const stmt = stmts[i];
         const isLast = i === stmts.length - 1;
+        if (stmt.type === 'VeskBlock' && stmt.tag === 'pending') {
+            const next = stmts[i + 1];
+            const hasFallback = next && next.type === 'VeskBlock' && next.tag === 'fallback';
+            if (!firstLine)
+                g.addRaw('\n');
+            firstLine = false;
+            g.add(indent);
+            g.addRaw('{Promise.resolve().then(async () => {');
+            g.addRaw('\n');
+            emitBody(g, source, stmt.body ?? [], indent + '  ', opts, hoist);
+            g.addRaw('\n');
+            g.add(indent);
+            g.addRaw('})}');
+            if (hasFallback) {
+                g.addRaw('\n');
+                emitBody(g, source, next.body ?? [], indent, opts, hoist);
+                i += 2;
+            }
+            else {
+                i += 1;
+            }
+            continue;
+        }
         if (stmt.type === 'ForOfStatement' &&
             stmts[i + 1] && stmts[i + 1].type === 'VeskBlock' && stmts[i + 1].tag === 'empty') {
             const empty = stmts[i + 1];
@@ -298169,7 +299423,7 @@ function emitChunkMapped(g, source, start, end) {
                     const closeIdx = source.indexOf('</style>', openEnd);
                     if (closeIdx !== -1 && closeIdx + 8 <= end) {
                         g.add(source.slice(pos, i), pos, i);
-                        g.recordStyle(i, closeIdx + 8, source.slice(openEnd, closeIdx));
+                        g.recordStyle(i, closeIdx + 8, openEnd, source.slice(openEnd, closeIdx));
                         pos = closeIdx + 8;
                         i = closeIdx + 8;
                         continue;
@@ -298465,6 +299719,37 @@ function compileVskCodegen(source, opts = {}) {
     }
     const clean = blankForClauses(source, ast);
     const g = new VskGen();
+    g.originalSource = source;
+    const collectAssertions = (node) => {
+        if (!node || typeof node !== 'object')
+            return;
+        if (node.type === 'TSTypeAssertion')
+            g.typeAssertions.push(node);
+        for (const [key, value] of Object.entries(node)) {
+            if (key === 'loc' || key === 'start' || key === 'end' || key === 'range')
+                continue;
+            if (Array.isArray(value)) {
+                for (const child of value)
+                    collectAssertions(child);
+            }
+            else if (value && typeof value === 'object') {
+                collectAssertions(value);
+            }
+        }
+    };
+    collectAssertions(ast);
+    for (const annotation of ast.__vskAnnotations ?? []) {
+        if (annotation.kind !== 'for-clause')
+            continue;
+        const previous = g.forClauses.get(annotation.forStart);
+        g.forClauses.set(annotation.forStart, {
+            ...previous,
+            ...annotation,
+            keyRange: annotation.keyRange ?? previous?.keyRange,
+            indexName: annotation.indexName ?? previous?.indexName,
+            indexRange: annotation.indexRange ?? previous?.indexRange,
+        });
+    }
     const components = getComponents(ast).sort((a, b) => a.start - b.start);
     let pos = 0;
     for (const { node, start } of components) {
@@ -298493,7 +299778,10 @@ function compileVskCodegen(source, opts = {}) {
 
 const AMBIENT = `
 declare namespace JSX {
-  type VeskEventHandler<E extends Event = Event> = (event: E) => void;
+  interface ElementChildrenAttribute {
+    children: {};
+  }
+  type VeskEventHandler<E extends Event = Event> = ((event: E) => void) | string;
   interface VeskCommonAttributes {
     key?: string | number;
     class?: string;
@@ -298504,6 +299792,7 @@ declare namespace JSX {
     lang?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
     tabIndex?: number;
+    tabindex?: number | string;
     role?: string;
   }
   interface VeskEventAttributes {
@@ -298540,7 +299829,7 @@ declare namespace JSX {
     onchange?: VeskEventHandler<Event>;
     onsubmit?: VeskEventHandler<SubmitEvent>;
   }
-  type Component = string | number | boolean | null | undefined | Component[];
+  type Component = string | number | boolean | null | undefined | void | Component[];
   interface VeskGlobalAttributes extends VeskCommonAttributes, VeskEventAttributes {
     children?: Component;
   }
@@ -298859,9 +300148,9 @@ declare namespace JSX {
     // resolve through the index signature, known tags get the typed members.
     [elemName: string]: unknown;
   }
-  type Component = string | number | boolean | null | undefined | Component[];
+  type Component = string | number | boolean | null | undefined | void | Component[];
 }
-declare type Component = string | number | boolean | null | undefined | Component[];
+declare type Component = string | number | boolean | null | undefined | void | Component[];
 declare const Head: (props: { children?: Component }) => Component;
 // Server-side .vsk code reads process.env (NODE_ENV, feature flags, secrets).
 // @types/node is not installed for browser targets, so declare the slice the
@@ -298910,20 +300199,16 @@ interface VeskLocals<T extends object> {
   all(): T;
 }
 declare function createLocals<T extends object = Record<string, unknown>>(): VeskLocals<T>;
-// useFetch returns a THENABLE resource, not the data itself. In async
-// components you must \`await\` it before reading/iterating the payload;
-// passing \`into: <tracked cell>\` writes the payload into the cell and makes
-// awaiting unnecessary (the return value can be ignored).
-interface VeskResource<T> {
+// useFetch returns a real Promise carrying resource state. In async components
+// you must \`await\` it before reading/iterating the payload; passing
+// \`into: <tracked cell>\` writes the payload into the cell and makes awaiting
+// unnecessary (the return value can be ignored).
+interface VeskResource<T> extends Promise<T> {
   loading: boolean;
   error: unknown;
   data: T | undefined;
   refresh(): void;
   abort(): void;
-  then<TResult1 = T, TResult2 = never>(
-    onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null,
-    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | undefined | null,
-  ): PromiseLike<TResult1 | TResult2>;
 }
 interface VeskUseFetchOptions<T> {
   /** Cache/SSR key — defaults to the URL string. */
@@ -299021,6 +300306,15 @@ declare function getAction(...args: unknown[]): unknown;
 declare function validateActionInput(...args: unknown[]): unknown;
 declare function issuesToFieldMap(...args: unknown[]): unknown;
 declare function isFormAction(...args: unknown[]): unknown;
+declare const Show: (props: { when: unknown; children?: Component; fallback?: Component }) => Component;
+declare const For: <T>(props: { each: readonly T[] | null | undefined; children: (item: T, index: number) => Component; fallback?: Component }) => Component;
+declare const Switch: (props: { children?: Component; fallback?: Component }) => Component;
+declare const Match: (props: { when: unknown; children?: Component }) => Component;
+declare const Pending: <T = unknown>(props: { children?: Component | (() => T | Promise<T>); fallback?: Component }) => Component;
+declare const Md: (props: { content?: string | Component; [key: string]: unknown }) => Component;
+declare const Redirect: (props: { to?: string; href?: string; [key: string]: unknown }) => Component;
+declare function primitive<P = Record<string, unknown>>(fn: (props: P, ...args: unknown[]) => Component): (props?: P, ...args: unknown[]) => Component;
+declare function leaf<T extends (...args: any[]) => any>(fn: T): T;
 `;
 const RUNTIME_OVERRIDE = `
 import '@vesk/runtime';
@@ -299192,10 +300486,7 @@ function offsetToPosition(text, offset) {
 function locate(state, position) {
     const offset = positionToOffset(state.text, position);
     for (const region of state.regions) {
-        let contentStart = state.text.indexOf(region.content, region.start);
-        if (contentStart === -1 || contentStart >= region.end) {
-            contentStart = Math.max(0, region.end - region.content.length);
-        }
+        const contentStart = region.contentStart;
         const bodyEnd = contentStart + region.content.length;
         if (offset >= contentStart && offset <= bodyEnd) {
             return { region, contentStart, bodyEnd, offset };
@@ -299270,8 +300561,6 @@ function installStyleShim(connection) {
  * `compileVskCodegen`, with generated↔source mappings and embedded CSS codes.
  */
 const { log: log$7, logError: logError$2, logWarning: logWarning$1 } = createLogging('[Vesk Language Plugin]');
-/** Source offset of the `&[name]` in `const &[name] = track(...)` (reactive-binding decls). */
-const REACTIVE_DECL_PATTERN = /(?:^|\n)\s*const\s+&\[([\w$]+)/g;
 /**
  * Default compiler options for the virtual TSX program. The fixture app has no
  * tsconfig, so these defaults make sure JSX and the DOM lib are enabled.
@@ -299482,7 +300771,7 @@ class VeskVirtualCode {
     createCssEmbeddedCodes(styleRegions) {
         return styleRegions.map((region, index) => {
             const mapping = {
-                sourceOffsets: [region.start],
+                sourceOffsets: [region.contentStart],
                 generatedOffsets: [0],
                 lengths: [region.content.length],
                 generatedLengths: [region.content.length],
@@ -299589,13 +300878,38 @@ class VeskVirtualCode {
  * Reactive binding names declared in the source, e.g. `const &[count] = track(0)`.
  */
 function scanReactiveBindings(source) {
-    const names = [];
-    REACTIVE_DECL_PATTERN.lastIndex = 0;
-    let match;
-    while ((match = REACTIVE_DECL_PATTERN.exec(source)) !== null) {
-        names.push(match[1]);
+    const names = new Set();
+    let ast;
+    try {
+        ast = parse$1(source);
     }
-    return names;
+    catch {
+        return [];
+    }
+    const visit = (node) => {
+        if (!node || typeof node !== 'object')
+            return;
+        const record = node;
+        if (record.type === 'VariableDeclaration') {
+            for (const decl of (record.declarations ?? [])) {
+                const id = decl?.id;
+                if (!id || id.type !== 'ArrayPattern' || id.lazy !== true)
+                    continue;
+                for (const element of id.elements ?? []) {
+                    if (element?.type === 'Identifier' && typeof element.name === 'string') {
+                        names.add(element.name);
+                    }
+                }
+            }
+        }
+        for (const [key, value] of Object.entries(record)) {
+            if (key === 'loc' || key === 'start' || key === 'end')
+                continue;
+            visit(value);
+        }
+    };
+    visit(ast);
+    return [...names];
 }
 /**
  * Component tag usages, e.g. `<Card`, `<Typed`, `<Link` — lowercase intrinsic
@@ -299603,27 +300917,46 @@ function scanReactiveBindings(source) {
  */
 function scanComponentUsages(source) {
     const usages = new Map();
-    const tagPattern = /<([A-Z][\w$]*)(?:\s|\/|>)/g;
-    const attrPattern = /[\w$]+(?=\s*=\s*(?:"[^"]*"|'[^']*'|\{))/g;
-    let match;
-    while ((match = tagPattern.exec(source)) !== null) {
-        const name = match[1];
-        if (!usages.has(name)) {
-            usages.set(name, { attrs: new Set(), count: 0 });
-        }
-        const usage = usages.get(name);
-        usage.count++;
-        const tagStart = match.index;
-        // Scan attributes within this single tag only. lastIndex must be relative
-        // to `segment`, not to `source`: exec() runs against the slice.
-        attrPattern.lastIndex = 0;
-        let attrMatch;
-        const end = source.indexOf('>', tagStart);
-        const segment = source.slice(tagStart, end === -1 ? tagStart + match[0].length + 200 : end + 1);
-        while ((attrMatch = attrPattern.exec(segment)) !== null) {
-            usage.attrs.add(attrMatch[0]);
-        }
+    let ast;
+    try {
+        ast = parse$1(source);
     }
+    catch {
+        return usages;
+    }
+    const visit = (node) => {
+        if (!node || typeof node !== 'object')
+            return;
+        if (Array.isArray(node)) {
+            for (const child of node)
+                visit(child);
+            return;
+        }
+        const record = node;
+        if (record.type === 'JSXElement') {
+            const nameNode = record.openingElement?.name;
+            const name = nameNode?.type === 'JSXIdentifier' ? nameNode.name : null;
+            if (typeof name === 'string' && name.length > 0 && name.charCodeAt(0) >= 65 && name.charCodeAt(0) <= 90) {
+                let usage = usages.get(name);
+                if (!usage) {
+                    usage = { attrs: new Set(), count: 0 };
+                    usages.set(name, usage);
+                }
+                usage.count++;
+                for (const attr of record.openingElement.attributes ?? []) {
+                    if (attr?.type === 'JSXAttribute' && attr.name?.type === 'JSXIdentifier') {
+                        usage.attrs.add(attr.name.name);
+                    }
+                }
+            }
+        }
+        for (const [key, value] of Object.entries(record)) {
+            if (key === 'loc' || key === 'start' || key === 'end' || key === 'range')
+                continue;
+            visit(value);
+        }
+    };
+    visit(ast);
     return usages;
 }
 /**
@@ -299904,7 +301237,7 @@ var nodeExports = requireNode$2();
     { name: 'flushSync', kind: nodeExports.CompletionItemKind.Function, detail: 'Flush updates synchronously', docs: 'Flushes pending updates, runs fn synchronously, restores batching.', signature: 'flushSync(fn?: () => void): void' },
     { name: 'on_destroy', kind: nodeExports.CompletionItemKind.Function, detail: 'Register cleanup callback', docs: 'Registers a cleanup function called when the current block/component is destroyed.', signature: 'on_destroy(fn: () => void): void' },
     { name: 'createContext', kind: nodeExports.CompletionItemKind.Function, detail: 'Create a context value', docs: 'Creates a context that can be provided/consumed by component trees.', signature: 'createContext<T>(defaultValue: T): Context<T>' },
-    { name: 'createResource', kind: nodeExports.CompletionItemKind.Function, detail: 'Reactive async resource (non-URL source)', docs: 'createResource(fn, key?, into?) — like useFetch but for any async function. Exposes { loading, error, data, refresh(), abort() } and is thenable.', signature: 'createResource<T>(fn: () => Promise<T>, key?: string, into?: Tracked<T>): Resource<T>' },
+    { name: 'createResource', kind: nodeExports.CompletionItemKind.Function, detail: 'Reactive async resource (non-URL source)', docs: 'createResource(fn, key?, into?) — like useFetch but for any async function. Exposes { loading, error, data, refresh(), abort() } and is a real Promise.', signature: 'createResource<T>(fn: () => Promise<T>, key?: string, into?: Tracked<T>): Resource<T>' },
     { name: 'Link', kind: nodeExports.CompletionItemKind.Class, detail: 'Client-side navigation link', docs: '<Link href="/path" scrollBehavior="smooth"> — SPA link component. scrollBehavior controls the window-scroll behavior on navigate (auto|instant|smooth).', signature: 'Link(props: { href: string; class?: string; style?: string; target?: string; rel?: string; scrollBehavior?: \'auto\' | \'instant\' | \'smooth\'; children?: unknown })' },
     { name: 'NavLink', kind: nodeExports.CompletionItemKind.Class, detail: 'Navigation link with active state', docs: '<NavLink href="/path" class="..." activeClass="..." scrollBehavior="smooth"> — link that highlights when active.', signature: 'NavLink(props: { href: string; class?: string; activeClass?: string; scrollBehavior?: \'auto\' | \'instant\' | \'smooth\'; children?: unknown })' },
     { name: 'Outlet', kind: nodeExports.CompletionItemKind.Class, detail: 'Nested route outlet', docs: '<Outlet /> — renders matched child route.', signature: 'Outlet(props?: { children?: unknown })' },
@@ -299914,7 +301247,7 @@ var nodeExports = requireNode$2();
     { name: 'useParams', kind: nodeExports.CompletionItemKind.Function, detail: 'Access route parameters', docs: 'Returns the current route parameters object.', signature: 'useParams(): Record<string, string>' },
     { name: 'usePathname', kind: nodeExports.CompletionItemKind.Function, detail: 'Access current pathname', docs: 'Returns the current URL pathname as a reactive string.', signature: 'usePathname(): string' },
     { name: 'useSearchParams', kind: nodeExports.CompletionItemKind.Function, detail: 'Access search parameters', docs: 'Returns reactive [URLSearchParams, setter] — setter replace-navs.', signature: 'useSearchParams(): [URLSearchParams, (next: URLSearchParams) => void]' },
-    { name: 'useFetch', kind: nodeExports.CompletionItemKind.Function, detail: 'Data fetching with SSR support — thenable, await in async components', docs: 'useFetch<T>(url, options?) returns a thenable Resource<T>. In async components: `const posts = await useFetch<Post[]>(\'/api/posts\')`. To skip awaiting, fetch into a tracked cell: `useFetch(url, { key, into: cell })` — the payload lands in the cell and the return value can be ignored. Resource also exposes `.loading`, `.error`, `.data`, `.refresh()`, `.abort()`.', signature: 'useFetch<T>(url: string | (() => Promise<T>), options?: { key?: string; into?: unknown; staleTime?: number; ... }): Resource<T> (thenable — await for T)' },
+    { name: 'useFetch', kind: nodeExports.CompletionItemKind.Function, detail: 'Data fetching with SSR support — real Promise, await in async components', docs: 'useFetch<T>(url, options?) returns a real Promise Resource<T>. In async components: `const posts = await useFetch<Post[]>(\'/api/posts\')`. To skip awaiting, fetch into a tracked cell: `useFetch(url, { key, into: cell })` — the payload lands in the cell and the return value can be ignored. Resource also exposes `.loading`, `.error`, `.data`, `.refresh()`, `.abort()`.', signature: 'useFetch<T>(url: string | (() => Promise<T>), options?: { key?: string; into?: unknown; staleTime?: number; ... }): Resource<T> (Promise — await for T)' },
     { name: 'Form', kind: nodeExports.CompletionItemKind.Class, detail: 'SSR-first form component', docs: '<Form action="/api/submit" onSuccess={...}> — validates and submits forms; works without JS (native POST) and upgrades to JSON fetch.', signature: 'Form(props: { action?: string | Record<string, unknown>; method?: string; onSubmit?: (data: Record<string, unknown>, form: HTMLFormElement) => void | Promise<void>; onError?: (err: unknown) => void; onSuccess?: (res: Response) => void; children?: unknown })' },
     { name: 'Field', kind: nodeExports.CompletionItemKind.Class, detail: 'Form field with validation', docs: '<Field name="email" label="Email" rules={[email()]}> — form field with validation display.', signature: 'Field(props: { name: string; label?: string; rules?: ValidationRule[]; errorClass?: string; children?: unknown })' },
     { name: 'required', kind: nodeExports.CompletionItemKind.Function, detail: 'Validation: required', docs: 'required("Custom message?") — validates value is non-empty.', signature: 'required(message?: string): Validator' },
@@ -299951,6 +301284,7 @@ var nodeExports = requireNode$2();
     { name: 'For', kind: nodeExports.CompletionItemKind.Class, detail: 'List rendering', docs: '<For each={items}> — keyed list rendering with reconciliation.', signature: 'For<T>(props: { each: readonly T[] | null | undefined; children: (item: T, index: number) => unknown; fallback?: unknown })' },
     { name: 'Switch', kind: nodeExports.CompletionItemKind.Class, detail: 'Switch/match rendering', docs: '<Switch> with <Match> children — like a JS switch statement for JSX.', signature: 'Switch(props: { fallback?: unknown; children?: unknown })' },
     { name: 'Match', kind: nodeExports.CompletionItemKind.Class, detail: 'Match case for Switch', docs: '<Match when={value}> — a case inside a <Switch>.', signature: 'Match(props: { when: unknown; children?: unknown })' },
+    { name: 'Pending', kind: nodeExports.CompletionItemKind.Class, detail: 'Async boundary fallback', docs: '<Pending fallback={<p>Loading…</p>}> — renders children when ready, otherwise the fallback.', signature: 'Pending<T>(props: { children?: unknown | (() => T | Promise<T>); fallback?: unknown })' },
     { name: 'Md', kind: nodeExports.CompletionItemKind.Class, detail: 'Markdown renderer', docs: '<Md content={doc} /> — renders Markdown content as HTML (GFM).', signature: 'Md(props: { content?: string | { get: () => string }; codeBg?: string; codeFg?: string })' },
     { name: 'reconcile', kind: nodeExports.CompletionItemKind.Function, detail: 'Keyed list reconciliation', docs: 'reconcile(walker, claims) — efficient keyed list diffing during hydration.', signature: 'reconcile<T>(walker: HydrateWalker, claims: KeyedClaimFn<T>): void' },
 ];
@@ -300217,6 +301551,7 @@ const INTRINSIC_TAGS = [
     'For',
     'Switch',
     'Match',
+    'Pending',
     'Md',
 ];
 function escapeRegex(str) {
@@ -300371,6 +301706,7 @@ function createCompletionPlugin() {
         name: 'vesk-completion',
         capabilities: {
             completionProvider: {
+                triggerCharacters: ['<'],
                 resolveProvider: false,
             },
         },
@@ -301134,7 +302470,7 @@ function requireRal () {
 	    RAL.install = install;
 	})(RAL || (RAL = {}));
 	ral.default = RAL;
-	
+
 	return ral;
 }
 
@@ -301222,7 +302558,7 @@ function requireCommon () {
 		    return (0, ral_1.default)().config(opts);
 		}
 		exports.config = config;
-		
+
 	} (common));
 	return common;
 }
@@ -301240,7 +302576,7 @@ function requireMain () {
 		Object.defineProperty(exports, "__esModule", { value: true });
 		exports.config = exports.loadMessageBundle = exports.BundleFormat = exports.MessageFormat = void 0;
 		var path = path3__default;
-		var fs = require$$1__default;
+		var fs = require$$0__default$2;
 		var ral_1 = requireRal();
 		var common_1 = requireCommon();
 		var common_2 = requireCommon();
@@ -301660,7 +302996,7 @@ function requireMain () {
 		    loadMessageBundle: loadMessageBundle,
 		    config: config
 		}));
-		
+
 	} (main));
 	return main;
 }
@@ -301702,7 +303038,7 @@ function requireShared () {
 	    }
 	    catch { }
 	}
-	
+
 	return shared;
 }
 
@@ -301781,7 +303117,7 @@ function requireDirectiveComment () {
 	        },
 	    };
 	}
-	
+
 	return directiveComment;
 }
 
@@ -302082,7 +303418,7 @@ function requireRe () {
 		createToken('STAR', '(<|>)?=?\\s*\\*');
 		// >=0.0.0 is like a star
 		createToken('GTE0', '^\\s*>=\\s*0\\.0\\.0\\s*$');
-		createToken('GTE0PRE', '^\\s*>=\\s*0\\.0\\.0-0\\s*$'); 
+		createToken('GTE0PRE', '^\\s*>=\\s*0\\.0\\.0-0\\s*$');
 	} (re$a, re$a.exports));
 	return re$a.exports;
 }
@@ -304699,7 +306035,7 @@ function requireProtocol_const () {
 	    EventName["projectLoadingStart"] = "projectLoadingStart";
 	    EventName["projectLoadingFinish"] = "projectLoadingFinish";
 	})(EventName || (protocol_const.EventName = EventName = {}));
-	
+
 	return protocol_const;
 }
 
@@ -304719,7 +306055,7 @@ function requireModifiers () {
 	function parseKindModifier(kindModifiers) {
 	    return new Set(kindModifiers.split(/,|\s+/g));
 	}
-	
+
 	return modifiers;
 }
 
@@ -304919,7 +306255,7 @@ function requirePreviewer () {
 	    }
 	    return out;
 	}
-	
+
 	return previewer;
 }
 
@@ -304991,7 +306327,7 @@ function requireTypeConverters () {
 	    }
 	    SymbolKind.fromProtocolScriptElementKind = fromProtocolScriptElementKind;
 	})(SymbolKind || (typeConverters.SymbolKind = SymbolKind = {}));
-	
+
 	return typeConverters;
 }
 
@@ -305858,7 +307194,7 @@ function requireLspConverters () {
 	        end: document.positionAt(textSpan.start + textSpan.length),
 	    };
 	}
-	
+
 	return lspConverters;
 }
 
@@ -305904,7 +307240,7 @@ function requireGetFormatCodeSettings () {
 	        semicolons: config.semicolons ?? 'ignore',
 	    };
 	}
-	
+
 	return getFormatCodeSettings;
 }
 
@@ -305957,7 +307293,7 @@ function requireSyntaxOnlyService () {
 	        }
 	    }
 	}
-	
+
 	return syntaxOnlyService;
 }
 
@@ -306119,7 +307455,7 @@ function requireSyntactic () {
 	        },
 	    };
 	}
-	
+
 	return syntactic;
 }
 
@@ -306229,7 +307565,7 @@ function requireDocCommentTemplate () {
 	    template = template.replace(/\* @returns[ \t]*$/gm, `* @returns \${${snippetIndex++}}`);
 	    return template;
 	}
-	
+
 	return docCommentTemplate;
 }
 
@@ -306396,7 +307732,7 @@ function requirePackageJsonCache$2 () {
 	        },
 	    };
 	    function addOrUpdate(fileName) {
-	        const packageJsonInfo = 
+	        const packageJsonInfo =
 	        // Debug.checkDefined(
 	        createPackageJsonInfo(fileName, host.host);
 	        // );
@@ -306445,7 +307781,7 @@ function require_4_4 () {
 	            return service.getProgram();
 	        },
 	    });
-	    const packageJsonCache = (0, packageJsonCache_1.createPackageJsonCache)(ts, Object.assign(Object.assign({}, host), { 
+	    const packageJsonCache = (0, packageJsonCache_1.createPackageJsonCache)(ts, Object.assign(Object.assign({}, host), {
 	        // @ts-expect-error
 	        host: Object.assign({}, host), toPath }));
 	    // @ts-expect-error
@@ -306615,7 +307951,7 @@ function requirePackageJsonCache$1 () {
 	        },
 	    };
 	    function addOrUpdate(fileName) {
-	        const packageJsonInfo = 
+	        const packageJsonInfo =
 	        // Debug.checkDefined(
 	        createPackageJsonInfo(fileName, host.host);
 	        // );
@@ -306666,7 +308002,7 @@ function require_4_7 () {
 	            return undefined;
 	        },
 	    });
-	    const packageJsonCache = (0, packageJsonCache_1.createPackageJsonCache)(ts, Object.assign(Object.assign({}, host), { 
+	    const packageJsonCache = (0, packageJsonCache_1.createPackageJsonCache)(ts, Object.assign(Object.assign({}, host), {
 	        // @ts-expect-error
 	        host: Object.assign({}, host), toPath }));
 	    // @ts-expect-error
@@ -306981,7 +308317,7 @@ function requireAutoImportProviderProject () {
 	                    //	package.json will exist, but the package will not contain any typings,
 	                    //	so `entrypoints` will be undefined. In that case, or if the dependency
 	                    //	is missing altogether, we will move on to trying the @types package (2).
-	                    const packageJson = resolvePackageNameToPackageJson(name, hostProject.currentDirectory, compilerOptions, moduleResolutionHost, 
+	                    const packageJson = resolvePackageNameToPackageJson(name, hostProject.currentDirectory, compilerOptions, moduleResolutionHost,
 	                    // @ts-expect-error
 	                    program.getModuleResolutionCache());
 	                    if (packageJson) {
@@ -306997,7 +308333,7 @@ function requireAutoImportProviderProject () {
 	                    // @ts-expect-error
 	                    const done = forEach([hostProject.currentDirectory, hostProject.getGlobalTypingsCacheLocation()], (directory) => {
 	                        if (directory) {
-	                            const typesPackageJson = resolvePackageNameToPackageJson(`@types/${name}`, directory, compilerOptions, moduleResolutionHost, 
+	                            const typesPackageJson = resolvePackageNameToPackageJson(`@types/${name}`, directory, compilerOptions, moduleResolutionHost,
 	                            // @ts-expect-error
 	                            program.getModuleResolutionCache());
 	                            if (typesPackageJson) {
@@ -307031,7 +308367,7 @@ function requireAutoImportProviderProject () {
 	            }
 	            function getRootNamesFromPackageJson(packageJson, program, symlinkCache, resolveJs) {
 	                var _a;
-	                const entrypoints = getEntrypointsFromPackageJsonInfo(packageJson, compilerOptions, moduleResolutionHost, 
+	                const entrypoints = getEntrypointsFromPackageJsonInfo(packageJson, compilerOptions, moduleResolutionHost,
 	                // @ts-expect-error
 	                program.getModuleResolutionCache(), resolveJs);
 	                if (entrypoints) {
@@ -307224,7 +308560,7 @@ function requireProject$3 () {
 	                this.symlinks = createSymlinkCache(this.getCurrentDirectory(), this.getCanonicalFileName);
 	            }
 	            if (this.program && !this.symlinks.hasProcessedResolutions()) {
-	                this.symlinks.setSymlinksFromResolutions(this.program.getSourceFiles(), 
+	                this.symlinks.setSymlinksFromResolutions(this.program.getSourceFiles(),
 	                // @ts-expect-error
 	                this.program.getAutomaticTypeDirectiveResolutions());
 	            }
@@ -307426,9 +308762,9 @@ function requireProject$2 () {
 	        if (project.program && !project.symlinks.hasProcessedResolutions()) {
 	            project.symlinks.setSymlinksFromResolutions(
 	            // @ts-expect-error
-	            project.program.forEachResolvedModule, 
+	            project.program.forEachResolvedModule,
 	            // @ts-expect-error
-	            project.program.forEachResolvedTypeReferenceDirective, 
+	            project.program.forEachResolvedTypeReferenceDirective,
 	            // @ts-expect-error
 	            project.program.getAutomaticTypeDirectiveResolutions());
 	        }
@@ -307714,7 +309050,7 @@ function requireOut () {
 	const _5_5_1 = require_5_5();
 	const _5_6_1 = require_5_6();
 	function createLanguageService(ts, sys, host, createLanguageService) {
-	    // moduleSpecifierCache changes introduced in 5.6.1-rc 
+	    // moduleSpecifierCache changes introduced in 5.6.1-rc
 	    // https://github.com/microsoft/TypeScript/pull/59604
 	    if (semver.gte(ts.version, '5.6.1-rc')) {
 	        return (0, _5_6_1.default)(ts, sys, host, createLanguageService);
@@ -307883,7 +309219,7 @@ function requireGetUserPreferences () {
 	            return undefined;
 	    }
 	}
-	
+
 	return getUserPreferences;
 }
 
@@ -307915,7 +309251,7 @@ function requireFixNames () {
 	fixNames.fixImport = 'import';
 	fixNames.addMissingAwait = 'addMissingAwait';
 	fixNames.addMissingOverride = 'fixOverrideModifier';
-	
+
 	return fixNames;
 }
 
@@ -307975,7 +309311,7 @@ function requireCodeActionResolve () {
 	    const changes = (0, shared_1.safeCall)(() => ctx.languageService.organizeImports({ type: 'file', fileName: data.fileName }, formatOptions, preferences));
 	    codeAction.edit = (0, lspConverters_1.convertFileTextChanges)(changes ?? [], ctx.fileNameToUri, ctx.getTextDocument);
 	}
-	
+
 	return codeActionResolve;
 }
 
@@ -308246,7 +309582,7 @@ function requireCodeAction () {
 	        }
 	    };
 	}
-	
+
 	return codeAction;
 }
 
@@ -308359,7 +309695,7 @@ function requireSemanticTokens () {
 	tokenTypes[9 /* TokenType.property */] = 'property';
 	tokenTypes[10 /* TokenType.function */] = 'function';
 	tokenTypes[11 /* TokenType.method */] = 'method';
-	
+
 	return semanticTokens;
 }
 
@@ -308461,7 +309797,7 @@ function requireSnippetForFunctionCall () {
 	    }
 	    return { hasOptionalParameters, parts };
 	}
-	
+
 	return snippetForFunctionCall;
 }
 
@@ -309311,7 +310647,7 @@ function requireSemantic () {
 	    }
 	    return triggerCharacters;
 	}
-	
+
 	return semantic;
 }
 
@@ -309334,7 +310670,7 @@ function requireVolarServiceTypescript () {
 	        (0, directiveComment_1.create)(),
 	    ];
 	}
-	
+
 	return volarServiceTypescript;
 }
 
@@ -309546,7 +310882,7 @@ var disjunctionListFormat = (list) => new Intl.ListFormat("en-US", { type: "disj
 function getDocErrorMessage(doc) {
   const type = doc === null ? "null" : typeof doc;
   if (type !== "string" && type !== "object") {
-    return `Unexpected doc '${type}', 
+    return `Unexpected doc '${type}',
 Expected it to be 'string' or 'object'.`;
   }
   if (get_doc_type_default(doc)) {
@@ -317711,7 +319047,7 @@ function toLazyLoadPlugin({
             const loaded = await load();
             Object.assign(plugin, loaded);
             return loaded[property][name2];
-          } 
+          }
         ])
       );
     }
@@ -321698,7 +323034,7 @@ async function getConfig(filepath, options7) {
     }
   }
   const contents = await new Promise((resolve4) => {
-    require$$1$1.readFile(filepath, (_, buf) => {
+    require$$0$3.readFile(filepath, (_, buf) => {
       resolve4(buf);
     });
   });
@@ -321884,7 +323220,7 @@ var SearcherInternal = class {
   }
   /**
     Find closest file or directory matches name or names.
-  
+
     @param {OptionalUrlOrPath} [startDirectory]
     @param {SearchOptions} [options]
     @returns {SearchResult}
@@ -321905,7 +323241,7 @@ var SearcherInternal = class {
   }
   /**
     Clear caches.
-  
+
     @returns {void}
     */
   clearCache() {
@@ -324868,7 +326204,7 @@ function read2(jsonPath, { base, specifier }) {
   }
   let string;
   try {
-    string = require$$1__default.readFileSync(path3__default.toNamespacedPath(jsonPath), "utf8");
+    string = require$$0__default$2.readFileSync(path3__default.toNamespacedPath(jsonPath), "utf8");
   } catch (error) {
     const exception = (
       /** @type {ErrnoException} */
@@ -327671,7 +329007,7 @@ var LineByLine = class {
     if (typeof file === "number") {
       this.fd = file;
     } else {
-      this.fd = require$$1__default.openSync(file, "r");
+      this.fd = require$$0__default$2.openSync(file, "r");
     }
     this.options = options7;
     this.isStdin = this.fd === STDIN_FD;
@@ -327695,7 +329031,7 @@ var LineByLine = class {
   }
   close() {
     if (!this.isStdin) {
-      require$$1__default.closeSync(this.fd);
+      require$$0__default$2.closeSync(this.fd);
     }
     this.fd = null;
   }
@@ -327744,7 +329080,7 @@ var LineByLine = class {
     do {
       const readBuffer = Buffer.alloc(this.options.readChunk);
       const position = this.isStdin ? null : this.fdPosition;
-      bytesRead = require$$1__default.readSync(this.fd, readBuffer, 0, this.options.readChunk, position);
+      bytesRead = require$$0__default$2.readSync(this.fd, readBuffer, 0, this.options.readChunk, position);
       totalBytesRead = totalBytesRead + bytesRead;
       this.fdPosition = this.fdPosition + bytesRead;
       buffers.push(readBuffer);
@@ -331841,7 +333177,7 @@ var Zp$3=Object.defineProperty;var Co$2=(e,t)=>{for(var r in t)Zp$3(e,r,{get:t[r
 `||e==="\r"||e==="\u2028"||e==="\u2029";function Fc$1(e,t,r){if(t===false)return  false;let n=!!r?.backwards,o=e.charAt(t);if(n){if(e.charAt(t-1)==="\r"&&o===`
 `)return t-2;if(Qi$3(o))return t-1}else {if(o==="\r"&&e.charAt(t+1)===`
 `)return t+2;if(Qi$3(o))return t+1}return t}var pt$6=Fc$1;function xc$1(e,t){return t===false?false:e.charAt(t)==="/"&&e.charAt(t+1)==="/"?$i$5(e,t):t}var rr$5=xc$1;function Ac$2(e,t){let r=null,n=t;for(;n!==r;)r=n,n=at$4(e,n),n=tr$4(e,n),n=rr$5(e,n),n=pt$6(e,n);return n}var Wt$8=Ac$2;function Tc$1(e,t){let r=Wt$8(e,t);return r===false?"":e.charAt(r)}var Je$7=Tc$1;function gc$1(e,t,r={}){let n=at$4(e,r.backwards?t-1:t,r),o=pt$6(e,n,r);return n!==o}var J$6=gc$1;function hc$1(e,t,r){for(let n=t;n<r;++n)if(e.charAt(n)===`
-`)return  true;return  false}var te$5=hc$1;var Sc$1=new WeakMap;function Bc$1(e){let t;return e.type==="ImportExpression"||e.type==="TSImportType"?(t=[e.source],e.options&&t.push(e.options)):e.type==="TSExternalModuleReference"?t=[e.expression]:t=e.arguments,t}function se$6(e){return Z$5(Sc$1,e,Bc$1)}function kr$2(e,t){let{node:r}=e;r.type==="ImportExpression"||r.type==="TSImportType"?(e.call(()=>t(e,0),"source"),r.options&&e.call(()=>t(e,1),"options")):r.type==="TSExternalModuleReference"?e.call(()=>t(e,0),"expression"):e.each(t,"arguments");}function go$3(e,t){if(e.type==="ImportExpression"||e.type==="TSImportType"){if(t===0||t===(e.options?-2:-1))return ["source"];if(e.options&&(t===1||t===-1))return ["options"];throw new RangeError("Invalid argument index")}if(e.type==="TSExternalModuleReference"){if(t===0||t===-1)return ["expression"]}else if(t<0&&(t=e.arguments.length+t),t>=0&&t<e.arguments.length)return ["arguments",t];throw new RangeError("Invalid argument index")}var zi$2=Symbol.for("comments");var bc$1=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},Pc$1=Qt$7("replaceAll",function(){if(typeof this=="string")return bc$1}),V$6=Pc$1;function Ic$1(e){return V$6(0,e,/[^\n]/g," ")}var Zi$3=Ic$1;function kc$2(e,t){for(let r of t){let n=b$2(r),o=S$4(r);e=e.slice(0,n)+Zi$3(e.slice(n,o))+e.slice(o);}return e}var wc$2=new WeakMap;function ce$6(e){let t=e[zi$2];return Z$5(wc$2,t,r=>kc$2(e.originalText,r))}function es$6(e,t){let r=S$4(e)-1;if(t.originalText[r]===")")return r}function Lc$2(e,t){if(es$6(e,t)===void 0)return;let n=ce$6(t),o=S$4(e.typeArguments??e.callee),i=n.indexOf("(",o);if(i!==-1)return i}function ts$5(e,t,r){let n=es$6(e,r);if(n===void 0||S$4(t)>n)return  false;let o=Lc$2(e,r);return o===void 0?false:b$2(t)>o}var le$7=B$5(["Block","CommentBlock","MultiLine"]),Le$4=B$5(["Line","CommentLine","SingleLine","HashbangComment","HTMLOpen","HTMLClose","Hashbang","InterpreterDirective"]);function Ge$5(e){return e?.type==="ObjectProperty"||e?.type==="Property"&&!$e$7(e)}function yt$5(e){return e.value.trim()==="prettier-ignore"&&!e.unignore}var Oc$1=new WeakMap;function nr$5(e){return Z$5(Oc$1,e,t=>le$7(t)&&t.value[0]==="*"&&/@(?:type|satisfies)\b/.test(t.value))}function $r$5({comment:e,enclosingNode:t,followingNode:r,options:n}){if((t?.type==="ForInStatement"||t?.type==="ForOfStatement"||t?.type==="ForStatement")&&r&&r===t.body){let o=ce$6(n).lastIndexOf(")",b$2(r));if(b$2(e)>o)return K$6(r,e),true}return  false}var ho$3=(e,t)=>le$7(e)&&!te$5(t,b$2(e),S$4(e)),wr$3=(e,t)=>Le$4(e)||ho$3(e,t);function Qr$6(e,t){e.type==="BlockStatement"?or$4(e,t):K$6(e,t);}function or$4(e,t){let r=(e.body||e.properties).find(({type:n})=>n!=="EmptyStatement");r?K$6(r,t):Te$6(e,t);}function zr$3({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){return r?.type!=="IfStatement"||!n?false:Je$7(o,S$4(e))===")"?(X$6(t,e),true):n===r.consequent?(K$6(n,e),true):t===r.consequent&&n===r.alternate?Mc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}):false}function Mc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){let s=ce$6(i).indexOf("else",S$4(r.consequent));return b$2(e)>=s?(K$6(n,e),true):!(t.type==="BlockStatement")&&wr$3(e,o)&&!te$5(o,S$4(t),b$2(e))?(X$6(t,e),true):(Te$6(r,e),true)}function Zr$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return r?.type==="SwitchStatement"&&r.cases.length===0&&!n&&t===r.discriminant&&Je$7(o,S$4(e))==="}"?(Te$6(r,e),true):false}function en$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return (r?.type==="WhileStatement"||r?.type==="WithStatement")&&n?Je$7(o,S$4(e))===")"?(X$6(t,e),true):r.body===n?(K$6(n,e),true):false:false}function So$2(e,{comment:t,text:r,options:n}){if(pe$7(e)&&ho$3(t,r)&&!yt$5(t)){let i=ce$6(n).slice(S$4(t),b$2(e));return /^[ \t]*$/.test(i)}return  false}function Bo$3(e,t){return K$6(So$2(e,t)?e.types[0]:e,t.comment),true}function _c$1(e){return [bo$2,fs$4,is$5,ps$4,Rc$2,zr$3,en$5,Zr$5,os$4,ss$4,$r$5,Hc$1,Xc$1,Po$2,ls$4,Kc$2,us$4,cs$3,Wc$1,rl$2,Io$2,ko$2,ys$4].some(t=>t(e))}function Nc$1(e){return [bo$2,vc$1,ps$4,is$5,ls$4,zr$3,en$5,Zr$5,os$4,ss$4,$r$5,cs$3,Yc$1,Vc$2,Po$2,ms$3,el$1,tl$2,nl$1,Io$2,sl$3,Ds$3,ol$1,ko$2].some(t=>t(e))}function jc$2(e){return [bo$2,fs$4,zr$3,en$5,Zr$5,$r$5,us$4,Po$2,ms$3,Io$2,Uc$2,Gc$1,zc$1,Ds$3,ko$2,ys$4].some(t=>t(e))}function vc$1({comment:e,followingNode:t}){return t&&nr$5(e)?(K$6(t,e),true):false}function os$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return r?.type!=="TryStatement"&&r?.type!=="CatchClause"||!n?false:r.type==="CatchClause"&&t?(X$6(t,e),true):n.type==="BlockStatement"?(or$4(n,e),true):n.type==="TryStatement"?(Qr$6(n.finalizer,e),true):n.type==="CatchClause"?(Qr$6(n.body,e),true):false}function Rc$2({comment:e,enclosingNode:t,followingNode:r}){return N$5(t)&&r?.type==="Identifier"?(K$6(t,e),true):false}function Wc$1({comment:e,enclosingNode:t,followingNode:r,options:n}){return !n.experimentalTernaries||!(t?.type==="ConditionalExpression"||Qe$6(t))?false:r?.type==="ConditionalExpression"||Qe$6(r)?(Te$6(t,e),true):false}function is$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){let s=t&&!te$5(o,S$4(t),b$2(e));return (!t||!s)&&(r?.type==="ConditionalExpression"||Qe$6(r))&&n?i.experimentalTernaries&&r.alternate===n&&!(le$7(e)&&!te$5(i.originalText,b$2(e),S$4(e)))?(Te$6(r,e),true):(K$6(n,e),true):false}var Jc$2=B$5(["ClassDeclaration","ClassExpression","DeclareClass","DeclareInterface","InterfaceDeclaration","TSInterfaceDeclaration"]);function ss$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){if(Jc$2(r)){let{decorators:o}=r;if(j$5(o)&&n?.type!=="Decorator")return X$6(w$4(0,o,-1),e),true;if(r.body&&n===r.body)return or$4(r.body,e),true;if(n){let{superClass:i}=r;if(i&&n===i&&t&&(t===r.id||t===r.typeParameters))return X$6(t,e),true;for(let s of ["implements","extends","mixins"])if(r[s]&&n===r[s][0])return t&&(t===r.id||t===r.typeParameters||t===i)?X$6(t,e):Te$6(r,e,s),true}}return  false}var rs$5=B$5(["ClassMethod","ClassProperty","PropertyDefinition","TSAbstractPropertyDefinition","TSAbstractMethodDefinition","TSDeclareMethod","MethodDefinition","ClassAccessorProperty","AccessorProperty","TSAbstractAccessorProperty","TSParameterProperty"]);function us$4({placement:e,comment:t,precedingNode:r,enclosingNode:n,followingNode:o,text:i}){return n&&r&&Je$7(i,S$4(t))==="("&&(n.type==="Property"||n.type==="TSDeclareMethod"||n.type==="TSAbstractMethodDefinition")&&r.type==="Identifier"&&n.key===r&&Je$7(i,S$4(r))!==":"?(X$6(r,t),true):rs$5(n)&&!o&&e==="remaining"?(X$6(Je$7(i,S$4(t))==="("?r:n,t),true):r?.type==="Decorator"&&rs$5(n)&&(Le$4(t)||e==="ownLine")?(X$6(r,t),true):false}var as$4=B$5(["FunctionDeclaration","FunctionExpression","ClassMethod","MethodDefinition","ObjectMethod"]);function Gc$1({comment:e,precedingNode:t,enclosingNode:r,text:n}){return Je$7(n,S$4(e))!=="("?false:t&&as$4(r)?(X$6(t,e),true):false}function Uc$2({comment:e,enclosingNode:t,text:r}){if(t?.type!=="ArrowFunctionExpression")return  false;let n=Wt$8(r,S$4(e));return n!==false&&r.slice(n,n+2)==="=>"?(Te$6(t,e,"commentBeforeArrow"),true):false}function ns$5(e,t,r){let n=b$2(t),o=S$4(e);if(n>=o)return  false;let i=S$4(t),s=b$2(e);if(i<=s)return  false;let u=ce$6(r);return u.slice(0,b$2(t)).trimEnd().endsWith("(")&&u.slice(S$4(t)).trimStart().startsWith(")")}var qc$1=B$5(["ComponentDeclaration","DeclareComponent","ComponentTypeAnnotation"]);function bo$2({comment:e,enclosingNode:t,options:r}){if(!t)return  false;if(Dt$7(t)&&se$6(t).length===0&&ns$5(t,e,r))return Te$6(t,e),true;let n=Es$4(t)||qc$1(t)||t.type==="HookTypeAnnotation"?t:t.type==="MethodDefinition"||t.type==="TSAbstractMethodDefinition"||t.type==="Property"&&$e$7(t)?t.value:void 0;return n&&ee$6(n).length===0&&ns$5(n,e,r)?(Te$6(n,e),true):false}function ps$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return t?.type==="FunctionTypeParam"&&r?.type==="FunctionTypeAnnotation"&&n?.type!=="FunctionTypeParam"?(X$6(t,e),true):t?.type==="ComponentTypeParameter"&&(r?.type==="DeclareComponent"||r?.type==="ComponentTypeAnnotation")&&n?.type!=="ComponentTypeParameter"?(X$6(t,e),true):(t?.type==="Identifier"||t?.type==="AssignmentPattern"||t?.type==="ObjectPattern"||t?.type==="ArrayPattern"||t?.type==="RestElement"||t?.type==="TSParameterProperty")&&(Es$4(r)||(r?.type==="TSAbstractMethodDefinition"||r?.type==="MethodDefinition")&&r.value.type==="TSEmptyBodyFunctionExpression")&&Je$7(o,S$4(e))===")"?(X$6(t,e),true):(t?.type==="ComponentParameter"||t?.type==="RestElement")&&(r?.type==="ComponentDeclaration"||r?.type==="DeclareComponent")&&Je$7(o,S$4(e))===")"?(X$6(t,e),true):!le$7(e)&&n?.type==="BlockStatement"&&as$4(r)&&(r.type==="MethodDefinition"?r.value.body:r.body)===n&&Wt$8(o,S$4(e))===b$2(n)?(or$4(n,e),true):false}function cs$3({comment:e,enclosingNode:t}){return t?.type==="LabeledStatement"?(K$6(t,e),true):false}function Yc$1({comment:e,precedingNode:t,enclosingNode:r,options:n}){return Tt$8(r)&&r.callee===t&&r.arguments.length>0&&ts$5(r,e,n)?(K$6(r.arguments[0],e),true):false}function Hc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return pe$7(r)?(yt$5(e)&&(n.prettierIgnore=true,e.unignore=true),t?(X$6(t,e),true):false):(pe$7(n)&&yt$5(e)&&(n.types[0].prettierIgnore=true,e.unignore=true),false)}function Xc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return r&&r.type==="MatchOrPattern"?(yt$5(e)&&(n.prettierIgnore=true,e.unignore=true),t?(X$6(t,e),true):false):(n&&n.type==="MatchOrPattern"&&yt$5(e)&&(n.types[0].prettierIgnore=true,e.unignore=true),false)}function Vc$2({comment:e,enclosingNode:t}){return Ge$5(t)?(K$6(t,e),true):false}function Po$2({comment:e,enclosingNode:t,ast:r,isLastComment:n}){return r?.body?.length===0?(n?Te$6(r,e):K$6(r,e),true):t?.type==="Program"&&t.body.length===0&&!j$5(t.directives)?(n?Te$6(t,e):K$6(t,e),true):false}function ls$4({comment:e,precedingNode:t,enclosingNode:r,text:n}){if(r?.type==="ImportSpecifier"||r?.type==="ExportSpecifier")return K$6(r,e),true;let o=t?.type==="ImportSpecifier"&&r?.type==="ImportDeclaration",i=t?.type==="ExportSpecifier"&&r?.type==="ExportNamedDeclaration";return (o||i)&&J$6(n,S$4(e))?(X$6(t,e),true):false}function Kc$2({comment:e,enclosingNode:t}){return t?.type==="AssignmentPattern"?(K$6(t,e),true):false}var $c$1=B$5(["VariableDeclarator","AssignmentExpression","TypeAlias","TSTypeAliasDeclaration"]),Qc$1=B$5(["ObjectExpression","ArrayExpression","TemplateLiteral","TaggedTemplateExpression","ObjectTypeAnnotation","TSTypeLiteral"]);function ms$3(e){let{comment:t,enclosingNode:r,followingNode:n,options:o,placement:i}=e;if($c$1(r)&&n&&i==="endOfLine"&&(Qc$1(n)||le$7(t)))return Bo$3(n,e);if(Vr$4(r)&&n){let s=r.id,u=ce$6(o).indexOf("=",S$4(s));if(b$2(t)>=u)return Bo$3(n,e)}return  false}function zc$1({comment:e,enclosingNode:t,precedingNode:r,followingNode:n,text:o}){return !n&&(t?.type==="TSMethodSignature"||t?.type==="TSDeclareFunction"||t?.type==="TSAbstractMethodDefinition")&&(!r||r!==t.returnType)&&Je$7(o,S$4(e))===";"?(X$6(t,e),true):false}function fs$4({comment:e,enclosingNode:t,followingNode:r}){if(yt$5(e)&&t?.type==="TSMappedType"&&r===t.key)return t.prettierIgnore=true,e.unignore=true,true}function Zc(e,t,r){let n=ce$6(r).indexOf("[",b$2(e));return S$4(t)<n}function Io$2({comment:e,enclosingNode:t,options:r}){if(t?.type==="TSMappedType"&&Zc(t,e,r))return Te$6(t,e),true}function el$1({comment:e,enclosingNode:t,followingNode:r}){return !t||t.type!=="SwitchCase"||t.test||!r||r!==t.consequent[0]?false:(r.type==="BlockStatement"&&Le$4(e)?or$4(r,e):Te$6(t,e),true)}function tl$2({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return pe$7(t)&&(Yi$3(r)&&!n||At$7(r)||pe$7(r))?(X$6(w$4(0,t.types,-1),e),true):false}function rl$2({comment:e,enclosingNode:t,precedingNode:r,followingNode:n}){if((t?.type==="ObjectPattern"||t?.type==="ArrayPattern")&&n?.type==="TSTypeAnnotation")return r?X$6(r,e):Te$6(t,e),true}function nl$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return !n&&r?.type==="UnaryExpression"&&(t?.type==="LogicalExpression"||t?.type==="BinaryExpression")&&te$5(o,b$2(r.argument),b$2(t.right))&&wr$3(e,o)&&!te$5(o,b$2(t.right),b$2(e))?(X$6(t.right,e),true):false}function ol$1({enclosingNode:e,followingNode:t,comment:r}){if(e&&(e.type==="TSPropertySignature"||e.type==="ObjectTypeProperty")&&(pe$7(t)||At$7(t)))return K$6(t,r),true}function ko$2({enclosingNode:e,precedingNode:t,followingNode:r,comment:n,text:o}){if(de$6(e)&&t===e.expression&&!wr$3(n,o))return r?K$6(r,n):X$6(e,n),true}function il$2(e,t,r){let n=ce$6(r).lastIndexOf("=>",b$2(t.body));return S$4(e)<n}function sl$3({comment:e,enclosingNode:t,followingNode:r,precedingNode:n,options:o}){return t?.type!=="ArrowFunctionExpression"||!r||!n||il$2(e,t,o)?false:(Qr$6(r,e),true)}function Ds$3({comment:e,enclosingNode:t,precedingNode:r,followingNode:n}){if(!n&&t&&r){if(t.type==="ExpressionStatement"&&t.expression===r)return X$6(t,e),true;let o=r.type==="SequenceExpression",i=r.type==="AssignmentExpression";if((o||i)&&(t.type==="ArrowFunctionExpression"&&t.body===r||t.type==="VariableDeclarator"&&t.init===r||t.type==="ReturnStatement"&&t.argument===r||t.type==="AssignmentExpression"&&t.right===r))return X$6(o?w$4(0,r.expressions,-1):r.right,e),true}return  false}function ys$4(e){let{followingNode:t,comment:r}=e;return So$2(t,e)?(K$6(t.types[0],r),true):false}var Es$4=B$5(["ArrowFunctionExpression","FunctionExpression","FunctionDeclaration","ObjectMethod","ClassMethod","TSDeclareFunction","TSCallSignatureDeclaration","TSConstructSignatureDeclaration","TSMethodSignature","TSConstructorType","TSFunctionType","TSDeclareMethod","HookDeclaration"]),ul$1={endOfLine:Nc$1,ownLine:_c$1,remaining:jc$2},ds$4=ul$1;function al$2(e,{parser:t}){if(t==="flow"||t==="hermes"||t==="babel-flow")return e=V$6(0,e,/[\s(]/g,""),e===""||e==="/*"||e==="/*::"}var Cs$3=al$2;var g$1={Leading:2,Trailing:4,Dangling:8,Block:16,Line:32,PrettierIgnore:64,First:128,Last:256},Fs$3=(e,t)=>{if(typeof e=="function"&&(t=e,e=0),e||t)return (r,n,o)=>!(e&g$1.Leading&&!r.leading||e&g$1.Trailing&&!r.trailing||e&g$1.Dangling&&(r.leading||r.trailing)||e&g$1.Block&&!le$7(r)||e&g$1.Line&&!Le$4(r)||e&g$1.First&&n!==0||e&g$1.Last&&n!==o.length-1||e&g$1.PrettierIgnore&&!yt$5(r)||t&&!t(r))};function x$3(e,t,r){if(!j$5(e?.comments))return  false;let n=Fs$3(t,r);return n?e.comments.some(n):true}function re$6(e,t,r){if(!Array.isArray(e?.comments))return [];let n=Fs$3(t,r);return n?e.comments.filter(n):e.comments}function Lt$6(e){return e?.prettierIgnore||x$3(e,g$1.PrettierIgnore)}function tn$5(e){let{node:t}=e;return (t.type==="FunctionExpression"||t.type==="ArrowFunctionExpression")&&(e.key==="callee"&&M$6(e.parent)||e.key==="tag"&&e.parent.type==="TaggedTemplateExpression")}var pl$1=new Map([["|>"],["??"],["||"],["&&"],["|"],["^"],["&"],["==","===","!=","!=="],["<",">","<=",">=","in","instanceof"],[">>","<<",">>>"],["+","-"],["*","/","%"],["**"]].flatMap((e,t)=>e.map(r=>[r,t])));function ir$5(e){return pl$1.get(e)}var xs$3={"==":true,"!=":true,"===":true,"!==":true},rn$6={"*":true,"/":true,"%":true},nn$6={">>":true,">>>":true,"<<":true};function Lr$5(e,t){return !(ir$5(t)!==ir$5(e)||e==="**"||xs$3[e]&&xs$3[t]||t==="%"&&rn$6[e]||e==="%"&&rn$6[t]||t!==e&&rn$6[t]&&rn$6[e]||nn$6[e]&&nn$6[t])}function As$4(e){return !!nn$6[e]||e==="|"||e==="^"||e==="&"}function Ts$3(e){return e.type==="LogicalExpression"&&e.operator==="??"}function Ce$6(e,t){switch(e.type){case "BinaryExpression":case "LogicalExpression":case "AssignmentExpression":case "NGPipeExpression":return Ce$6(e.left,t);case "MemberExpression":case "OptionalMemberExpression":return Ce$6(e.object,t);case "TaggedTemplateExpression":return e.tag.type==="FunctionExpression"?false:Ce$6(e.tag,t);case "CallExpression":case "OptionalCallExpression":return e.callee.type==="FunctionExpression"?false:Ce$6(e.callee,t);case "ConditionalExpression":return Ce$6(e.test,t);case "UpdateExpression":return !e.prefix&&Ce$6(e.argument,t);case "BindExpression":return e.object&&Ce$6(e.object,t);case "SequenceExpression":return Ce$6(e.expressions[0],t);case "ChainExpression":case "TSNonNullExpression":case "TSSatisfiesExpression":case "TSAsExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":return Ce$6(e.expression,t);default:return t(e)}}function cl$2(e){let{key:t,parent:r}=e;return t==="expression"&&r.type==="TSNonNullExpression"||t==="object"&&r.type==="MemberExpression"&&!r.optional||t==="callee"&&r.type==="CallExpression"&&!r.optional||t==="callee"&&r.type==="NewExpression"||t==="tag"&&r.type==="TaggedTemplateExpression"}var gs$3=e=>e.extra?.parenthesized,ll$3=B$5(["OptionalCallExpression","OptionalMemberExpression"]);function ml$3(e){let{node:t}=e,r=t;for(;r.type==="TSNonNullExpression";)if(r=r.expression,gs$3(r))return  false;return ll$3(r)?gs$3(t)?true:!(e.key==="expression"&&e.parent.type==="TSNonNullExpression"):false}function hs$4(e){return (e.node.type==="ChainExpression"||ml$3(e))&&cl$2(e)}function Ss$3(e){let{node:t}=e;if(t.type!=="Identifier")return  false;if(t.extra?.parenthesized&&/^PRETTIER_HTML_PLACEHOLDER_\d+_\d+_IN_JS$/.test(t.name))return  true;let{key:r,parent:n}=e;if(r==="left"&&(t.name==="async"&&!n.await||t.name==="let")&&n.type==="ForOfStatement")return  true;if(t.name==="let"){let o=e.findAncestor(i=>i.type==="ForOfStatement"||i.type==="ForInStatement")?.left;if(o&&Ce$6(o,i=>i===t))return  true}if(r==="object"&&t.name==="let"&&n.type==="MemberExpression"&&n.computed&&!n.optional){let o=e.findAncestor(s=>s.type==="ExpressionStatement"||s.type==="ForStatement"||s.type==="ForInStatement"),i=o?o.type==="ExpressionStatement"?o.expression:o.type==="ForStatement"?o.init:o.left:void 0;if(i&&Ce$6(i,s=>s===t))return  true}if(r==="expression")switch(t.name){case "await":case "interface":case "module":case "using":case "yield":case "let":case "component":case "hook":case "type":{let o=e.findAncestor(i=>!de$6(i));if(o!==n&&o.type==="ExpressionStatement")return  true}}return  false}function fl$4(e){return e!==null&&typeof e=="object"}var on$5=fl$4;function*Dl$2(e,t){let{getVisitorKeys:r,filter:n=()=>true}=t,o=i=>on$5(i)&&n(i);for(let i of r(e)){let s=e[i];if(Array.isArray(s))for(let u of s)o(u)&&(yield u);else o(s)&&(yield s);}}function*yl$3(e,t){let r=[e];for(let n=0;n<r.length;n++){let o=r[n];for(let i of Dl$2(o,t))yield i,r.push(i);}}function Bs$4(e,{getVisitorKeys:t,predicate:r}){for(let n of yl$3(e,{getVisitorKeys:t}))if(r(n))return  true;return  false}var Or$5=null;function Mr$5(e){if(Or$5!==null&&typeof Or$5.property){let t=Or$5;return Or$5=Mr$5.prototype=null,t}return Or$5=Mr$5.prototype=e??Object.create(null),new Mr$5}var El$2=10;for(let e=0;e<=El$2;e++)Mr$5();function wo$2(e){return Mr$5(e)}function dl$1(e,t="type"){wo$2(e);function r(n){let o=n[t],i=e[o];if(!Array.isArray(i))throw Object.assign(new Error(`Missing visitor keys for '${o}'.`),{node:n});return i}return r}var sn$5=dl$1;var l$1=[["elements"],["left","right"],["value"],["directives","body"],["label"],["callee","typeArguments","arguments"],["test","consequent","alternate"],["body","test"],["expression"],["left","right","body"],["id","typeParameters","params","predicate","returnType","body"],["object","property"],["properties"],["decorators","key","typeParameters","params","returnType","body"],["decorators","key","value"],["argument"],["expressions"],["id","init"],["body"],["decorators","id","typeParameters","superClass","superTypeArguments","mixins","implements","body"],["declaration","specifiers","source","attributes"],["local"],["exported"],["decorators","variance","key","typeAnnotation","value"],["id"],["key","value"],["elementType"],["id","typeParameters"],["id","typeParameters","extends","body"],["id","body"],["typeAnnotation"],["id","typeParameters","right"],["name","typeAnnotation"],["types"],["qualification","id"],["elementTypes"],["expression","typeAnnotation"],["params"],["members"],["objectType","indexType"],["decorators","key","typeAnnotation","value"],["id","typeParameters","params","returnType","body"],["key","typeParameters","params","returnType"],["typeParameters","params","returnType"],["parameterName","typeAnnotation"],["checkType","extendsType","trueType","falseType"],["typeParameter"],["literal"],["expression","typeArguments"],["decorators","key","typeAnnotation"],["argument","cases"],["pattern","body","guard"],["properties","rest"],["node"]],bs$3={ArrayExpression:l$1[0],AssignmentExpression:l$1[1],BinaryExpression:l$1[1],InterpreterDirective:[],Directive:l$1[2],DirectiveLiteral:[],BlockStatement:l$1[3],BreakStatement:l$1[4],CallExpression:l$1[5],CatchClause:["param","body"],ConditionalExpression:l$1[6],ContinueStatement:l$1[4],DebuggerStatement:[],DoWhileStatement:l$1[7],EmptyStatement:[],ExpressionStatement:l$1[8],File:["program"],ForInStatement:l$1[9],ForStatement:["init","test","update","body"],FunctionDeclaration:l$1[10],FunctionExpression:l$1[10],Identifier:["typeAnnotation","decorators"],IfStatement:l$1[6],LabeledStatement:["label","body"],StringLiteral:[],NumericLiteral:[],NullLiteral:[],BooleanLiteral:[],RegExpLiteral:[],LogicalExpression:l$1[1],MemberExpression:l$1[11],NewExpression:l$1[5],Program:l$1[3],ObjectExpression:l$1[12],ObjectMethod:l$1[13],ObjectProperty:l$1[14],RestElement:["argument","typeAnnotation","decorators"],ReturnStatement:l$1[15],SequenceExpression:l$1[16],ParenthesizedExpression:l$1[8],SwitchCase:["test","consequent"],SwitchStatement:["discriminant","cases"],ThisExpression:[],ThrowStatement:l$1[15],TryStatement:["block","handler","finalizer"],UnaryExpression:l$1[15],UpdateExpression:l$1[15],VariableDeclaration:["declarations"],VariableDeclarator:l$1[17],WhileStatement:l$1[7],WithStatement:["object","body"],AssignmentPattern:["left","right","decorators","typeAnnotation"],ArrayPattern:["elements","typeAnnotation","decorators"],ArrowFunctionExpression:["typeParameters","params","predicate","returnType","body"],ClassBody:l$1[18],ClassExpression:l$1[19],ClassDeclaration:l$1[19],ExportAllDeclaration:["source","attributes","exported"],ExportDefaultDeclaration:["declaration"],ExportNamedDeclaration:l$1[20],ExportSpecifier:["local","exported"],ForOfStatement:l$1[9],ImportDeclaration:["specifiers","source","attributes"],ImportDefaultSpecifier:l$1[21],ImportNamespaceSpecifier:l$1[21],ImportSpecifier:["imported","local"],MetaProperty:["meta","property"],ClassMethod:l$1[13],ObjectPattern:["decorators","properties","typeAnnotation"],SpreadElement:l$1[15],Super:[],TaggedTemplateExpression:["tag","typeArguments","quasi"],TemplateElement:[],TemplateLiteral:["quasis","expressions"],YieldExpression:l$1[15],AwaitExpression:l$1[15],ImportExpression:["source","options"],BigIntLiteral:[],ExportNamespaceSpecifier:l$1[22],OptionalMemberExpression:l$1[11],OptionalCallExpression:l$1[5],ClassProperty:l$1[23],ClassPrivateProperty:l$1[23],ClassPrivateMethod:l$1[13],PrivateName:l$1[24],StaticBlock:l$1[18],ImportAttribute:l$1[25],AnyTypeAnnotation:[],ArrayTypeAnnotation:l$1[26],BooleanTypeAnnotation:[],BooleanLiteralTypeAnnotation:[],NullLiteralTypeAnnotation:[],ClassImplements:l$1[27],DeclareClass:["id","typeParameters","extends","mixins","implements","body"],DeclareFunction:["id","predicate"],DeclareInterface:l$1[28],DeclareModule:l$1[29],DeclareModuleExports:l$1[30],DeclareTypeAlias:l$1[31],DeclareOpaqueType:["id","typeParameters","supertype","lowerBound","upperBound"],DeclareVariable:["id","declarations"],DeclareExportDeclaration:l$1[20],DeclareExportAllDeclaration:["source","attributes"],DeclaredPredicate:l$1[2],ExistsTypeAnnotation:[],FunctionTypeAnnotation:["typeParameters","this","params","rest","returnType"],FunctionTypeParam:l$1[32],GenericTypeAnnotation:l$1[27],InferredPredicate:[],InterfaceExtends:l$1[27],InterfaceDeclaration:l$1[28],InterfaceTypeAnnotation:["extends","body"],IntersectionTypeAnnotation:l$1[33],MixedTypeAnnotation:[],EmptyTypeAnnotation:[],NullableTypeAnnotation:l$1[30],NumberLiteralTypeAnnotation:[],BigIntLiteralTypeAnnotation:[],NumberTypeAnnotation:[],ObjectTypeAnnotation:["properties","indexers","callProperties","internalSlots"],ObjectTypeInternalSlot:["id","value"],ObjectTypeCallProperty:l$1[2],ObjectTypeIndexer:["variance","id","key","value"],ObjectTypeProperty:["key","value","variance"],ObjectTypeSpreadProperty:l$1[15],OpaqueType:["id","typeParameters","supertype","impltype","lowerBound","upperBound"],QualifiedTypeIdentifier:l$1[34],StringLiteralTypeAnnotation:[],StringTypeAnnotation:[],SymbolTypeAnnotation:[],ThisTypeAnnotation:[],TupleTypeAnnotation:l$1[35],TypeofTypeAnnotation:["argument","typeArguments"],TypeAlias:l$1[31],TypeAnnotation:l$1[30],TypeCastExpression:l$1[36],TypeParameter:["bound","default","variance"],TypeParameterDeclaration:l$1[37],TypeParameterInstantiation:l$1[37],UnionTypeAnnotation:l$1[33],Variance:[],VoidTypeAnnotation:[],EnumDeclaration:l$1[29],EnumBooleanBody:l$1[38],EnumNumberBody:l$1[38],EnumStringBody:l$1[38],EnumSymbolBody:l$1[38],EnumBooleanMember:l$1[17],EnumNumberMember:l$1[17],EnumStringMember:l$1[17],EnumDefaultedMember:l$1[24],IndexedAccessType:l$1[39],OptionalIndexedAccessType:l$1[39],JSXAttribute:["name","value"],JSXClosingElement:["name"],JSXElement:["openingElement","children","closingElement"],JSXEmptyExpression:[],JSXExpressionContainer:l$1[8],JSXSpreadChild:l$1[8],JSXIdentifier:[],JSXMemberExpression:l$1[11],JSXNamespacedName:["namespace","name"],JSXOpeningElement:["name","typeArguments","attributes"],JSXSpreadAttribute:l$1[15],JSXText:[],JSXFragment:["openingFragment","children","closingFragment"],JSXOpeningFragment:[],JSXClosingFragment:[],Placeholder:[],V8IntrinsicIdentifier:[],ArgumentPlaceholder:[],BindExpression:["object","callee"],ClassAccessorProperty:l$1[40],Decorator:l$1[8],DoExpression:l$1[18],ExportDefaultSpecifier:l$1[22],ModuleExpression:l$1[18],TopicReference:[],VoidPattern:[],TSParameterProperty:["parameter","decorators"],TSDeclareFunction:l$1[41],TSDeclareMethod:l$1[42],TSQualifiedName:l$1[1],TSCallSignatureDeclaration:l$1[43],TSConstructSignatureDeclaration:l$1[43],TSPropertySignature:["key","typeAnnotation"],TSMethodSignature:l$1[42],TSIndexSignature:["parameters","typeAnnotation"],TSAnyKeyword:[],TSBooleanKeyword:[],TSBigIntKeyword:[],TSIntrinsicKeyword:[],TSNeverKeyword:[],TSNullKeyword:[],TSNumberKeyword:[],TSObjectKeyword:[],TSStringKeyword:[],TSSymbolKeyword:[],TSUndefinedKeyword:[],TSUnknownKeyword:[],TSVoidKeyword:[],TSThisType:[],TSFunctionType:l$1[43],TSConstructorType:l$1[43],TSTypeReference:["typeName","typeArguments"],TSTypePredicate:l$1[44],TSTypeQuery:["exprName","typeArguments"],TSTypeLiteral:l$1[38],TSArrayType:l$1[26],TSTupleType:l$1[35],TSOptionalType:l$1[30],TSRestType:l$1[30],TSNamedTupleMember:["label","elementType"],TSUnionType:l$1[33],TSIntersectionType:l$1[33],TSConditionalType:l$1[45],TSInferType:l$1[46],TSParenthesizedType:l$1[30],TSTypeOperator:l$1[30],TSIndexedAccessType:l$1[39],TSMappedType:["key","constraint","nameType","typeAnnotation"],TSTemplateLiteralType:["quasis","types"],TSLiteralType:l$1[47],TSClassImplements:l$1[48],TSInterfaceHeritage:l$1[48],TSInterfaceDeclaration:l$1[28],TSInterfaceBody:l$1[18],TSTypeAliasDeclaration:["id","typeParameters","typeAnnotation"],TSInstantiationExpression:l$1[48],TSAsExpression:l$1[36],TSSatisfiesExpression:l$1[36],TSTypeAssertion:l$1[36],TSEnumBody:l$1[38],TSEnumDeclaration:l$1[29],TSEnumMember:["id","initializer"],TSModuleDeclaration:l$1[29],TSModuleBlock:l$1[18],TSImportType:["source","options","qualifier","typeArguments"],TSImportEqualsDeclaration:["id","moduleReference"],TSExternalModuleReference:l$1[8],TSNonNullExpression:l$1[8],TSExportAssignment:l$1[8],TSNamespaceExportDeclaration:l$1[24],TSTypeAnnotation:l$1[30],TSTypeParameterInstantiation:l$1[37],TSTypeParameterDeclaration:l$1[37],TSTypeParameter:["name","constraint","default"],ChainExpression:l$1[8],Literal:[],MethodDefinition:l$1[14],PrivateIdentifier:[],Property:l$1[25],PropertyDefinition:l$1[23],AccessorProperty:l$1[40],TSAbstractAccessorProperty:l$1[49],TSAbstractKeyword:[],TSAbstractMethodDefinition:l$1[25],TSAbstractPropertyDefinition:l$1[49],TSAsyncKeyword:[],TSDeclareKeyword:[],TSEmptyBodyFunctionExpression:["id","typeParameters","params","returnType"],TSExportKeyword:[],TSPrivateKeyword:[],TSProtectedKeyword:[],TSPublicKeyword:[],TSReadonlyKeyword:[],TSStaticKeyword:[],AsConstExpression:l$1[8],AsExpression:l$1[36],BigIntTypeAnnotation:[],ComponentDeclaration:["id","params","body","typeParameters","rendersType"],ComponentParameter:["name","local"],ComponentTypeAnnotation:["params","rest","typeParameters","rendersType"],ComponentTypeParameter:l$1[32],ConditionalTypeAnnotation:l$1[45],DeclareComponent:["id","params","rest","typeParameters","rendersType"],DeclareEnum:l$1[29],DeclareHook:l$1[24],DeclareNamespace:l$1[29],EnumBigIntBody:l$1[38],EnumBigIntMember:l$1[17],EnumBody:l$1[38],HookDeclaration:l$1[41],HookTypeAnnotation:["params","returnType","rest","typeParameters"],InferTypeAnnotation:l$1[46],KeyofTypeAnnotation:l$1[15],MatchArrayPattern:["elements","rest"],MatchAsPattern:["pattern","target"],MatchBindingPattern:l$1[24],MatchExpression:l$1[50],MatchExpressionCase:l$1[51],MatchIdentifierPattern:l$1[24],MatchInstanceObjectPattern:l$1[52],MatchInstancePattern:["targetConstructor","properties"],MatchLiteralPattern:l$1[47],MatchMemberPattern:["base","property"],MatchObjectPattern:l$1[52],MatchObjectPatternProperty:["key","pattern"],MatchOrPattern:["patterns"],MatchRestPattern:l$1[15],MatchStatement:l$1[50],MatchStatementCase:l$1[51],MatchUnaryPattern:l$1[15],MatchWildcardPattern:[],NeverTypeAnnotation:[],ObjectTypeMappedTypeProperty:["keyTparam","propType","sourceType","variance"],QualifiedTypeofIdentifier:l$1[34],RecordDeclaration:["id","typeParameters","implements","body"],RecordDeclarationBody:l$1[0],RecordDeclarationImplements:["id","typeArguments"],RecordDeclarationProperty:["key","typeAnnotation","defaultValue"],RecordDeclarationStaticProperty:["key","typeAnnotation","value"],RecordExpression:["recordConstructor","typeArguments","properties"],RecordExpressionProperties:l$1[12],SatisfiesExpression:l$1[36],TupleTypeLabeledElement:["label","elementType","variance"],TupleTypeSpreadElement:["label","typeAnnotation"],TypeOperator:l$1[30],TypePredicate:l$1[44],UndefinedTypeAnnotation:[],UnknownTypeAnnotation:[],NGChainedExpression:l$1[16],NGEmptyExpression:[],NGPipeExpression:["left","right","arguments"],NGMicrosyntax:l$1[18],NGMicrosyntaxAs:["key","alias"],NGMicrosyntaxExpression:["expression","alias"],NGMicrosyntaxKey:[],NGMicrosyntaxKeyedExpression:["key","expression"],NGMicrosyntaxLet:l$1[25],NGRoot:l$1[53],JsExpressionRoot:l$1[53],JsonRoot:l$1[53],TSJSDocAllType:[],TSJSDocUnknownType:[],TSJSDocNullableType:l$1[30],TSJSDocNonNullableType:l$1[30]};var Cl$2=sn$5(bs$3),un$6=Cl$2;function _r$3(e,t){return t(e)||Bs$4(e,{getVisitorKeys:un$6,predicate:t})}function sr$3(e){return e.type==="AssignmentExpression"||e.type==="BinaryExpression"||e.type==="LogicalExpression"||e.type==="NGPipeExpression"||e.type==="ConditionalExpression"||M$6(e)||N$5(e)||e.type==="SequenceExpression"||e.type==="TaggedTemplateExpression"||e.type==="BindExpression"||e.type==="UpdateExpression"&&!e.prefix||de$6(e)||We$5(e)}function Ps$5(e){return e.expressions?e.expressions[0]:e.left??e.test??e.callee??e.object??e.tag??e.argument??e.expression}function an$6(e){if(e.expressions)return ["expressions",0];if(e.left)return ["left"];if(e.test)return ["test"];if(e.object)return ["object"];if(e.callee)return ["callee"];if(e.tag)return ["tag"];if(e.argument)return ["argument"];if(e.expression)return ["expression"];throw new Error("Unexpected node has no left side.")}function Oe$5(e,t){return H$7(t)?Lt$6(t):x$3(t,g$1.Leading,r=>J$6(e,S$4(r)))}function Fl$2(e,t){if(Oe$5(t.originalText,e)||x$3(e,g$1.Leading,r=>te$5(t.originalText,b$2(r),S$4(r)))&&!H$7(e))return  true;if(sr$3(e)){let r=e,n;for(;n=Ps$5(r);)if(r=n,Oe$5(t.originalText,r))return  true}return  false}var xl$2=new WeakMap;function pn$5(e,t){return Z$5(xl$2,e,r=>Fl$2(r,t))}function Pe$6(e){for(;We$5(e);)e=e.expression;return e}function Is$4(e,t,r){let{node:n,key:o,parent:i}=e;switch(i.type){case "ReturnStatement":case "ThrowStatement":if(Al$2(e,t))return  false;break;case "ParenthesizedExpression":return  false;case "ClassDeclaration":case "ClassExpression":if(o==="superClass"){let s=Pe$6(n);if(s.type==="ArrowFunctionExpression"||s.type==="AssignmentExpression"||s.type==="AwaitExpression"||s.type==="BinaryExpression"||s.type==="ConditionalExpression"||s.type==="LogicalExpression"||s.type==="NewExpression"||s.type==="ObjectExpression"||s.type==="SequenceExpression"||s.type==="TaggedTemplateExpression"||s.type==="UnaryExpression"||s.type==="UpdateExpression"||s.type==="YieldExpression"||s.type==="ClassExpression"&&j$5(s.decorators))return  true}break;case "ExportDefaultDeclaration":if(ks$5(e,t,r))return  true;break;case "Decorator":if(o==="expression"&&!Tl$2(n))return  true;break;case "TypeAnnotation":if(e.match(void 0,void 0,(s,u)=>u==="returnType"&&s.type==="ArrowFunctionExpression")&&!(n.type==="NullableTypeAnnotation"&&e.call(()=>r(e,t),"typeAnnotation"))&&gl$1(n))return  true;break;case "VariableDeclarator":if(o==="init"&&e.match(void 0,void 0,(s,u)=>u==="declarations"&&s.type==="VariableDeclaration",(s,u)=>u==="left"&&s.type==="ForInStatement"))return  true;break;case "TSInstantiationExpression":if(o==="expression"&&(n.type==="AwaitExpression"||n.type==="YieldExpression"))return  true;break}}function Al$2(e,t){let{key:r,parent:n}=e;if(!(r==="argument"&&ut$6(n)))return  false;let{node:o}=e;return !!((o.type==="SequenceExpression"||o.type==="AssignmentExpression")&&pn$5(o,t))}function ks$5(e,t,r){let{node:n,parent:o}=e;return n.type==="FunctionExpression"||n.type==="ClassExpression"?o.type==="ExportDefaultDeclaration"||!r(e,t):!sr$3(n)||o.type!=="ExportDefaultDeclaration"&&r(e,t)?false:e.call(()=>ks$5(e,t,r),...an$6(n))}function Tl$2(e){return e.type==="ChainExpression"&&(e=e.expression),Lo$3(e)||M$6(e)&&!e.optional&&Lo$3(e.callee)}function Lo$3(e){return e.type==="Identifier"?true:N$5(e)?!e.computed&&!e.optional&&e.property.type==="Identifier"&&Lo$3(e.object):false}function gl$1(e){return _r$3(e,t=>t.type==="ObjectTypeAnnotation"&&_r$3(t,r=>r.type==="FunctionTypeAnnotation"))}function ws$3(e,t){if(e.isRoot)return  false;let{node:r,key:n,parent:o}=e;if(t.__isInHtmlInterpolation&&!t.bracketSpacing&&Bl$2(r)&&Nr$4(e))return  true;if(hl$1(r))return  false;if(r.type==="Identifier")return Ss$3(e);if(r.type==="ObjectExpression"||r.type==="FunctionExpression"||r.type==="ClassExpression"||r.type==="DoExpression"){let s=e.findAncestor(u=>u.type==="ExpressionStatement")?.expression;if(s&&Ce$6(s,u=>u===r))return  true}if(r.type==="ObjectExpression"){let s=e.findAncestor(u=>u.type==="ArrowFunctionExpression")?.body;if(s&&s.type!=="SequenceExpression"&&s.type!=="AssignmentExpression"&&Ce$6(s,u=>u===r))return  true}let i=Is$4(e,t,ws$3);if(typeof i=="boolean")return i;switch(r.type){case "UpdateExpression":if(o.type==="UnaryExpression")return r.prefix&&(r.operator==="++"&&o.operator==="+"||r.operator==="--"&&o.operator==="-");case "UnaryExpression":switch(o.type){case "UnaryExpression":return r.operator===o.operator&&(r.operator==="+"||r.operator==="-");case "BindExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "TaggedTemplateExpression":return  true;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "BinaryExpression":return n==="left"&&r.type==="UnaryExpression"&&(o.operator==="in"||o.operator==="instanceof")?true:n==="left"&&o.operator==="**";case "TSNonNullExpression":return  true;default:return  false}case "BinaryExpression":if(o.type==="UpdateExpression"||r.operator==="in"&&Sl$3(e))return  true;if(r.operator==="|>"&&r.extra?.parenthesized){let s=e.grandparent;if(s.type==="BinaryExpression"&&s.operator==="|>")return  true}case "TSTypeAssertion":case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "LogicalExpression":switch(o.type){case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":return !de$6(r);case "ConditionalExpression":return de$6(r)||Ts$3(r);case "CallExpression":case "NewExpression":case "OptionalCallExpression":return n==="callee";case "ClassExpression":case "ClassDeclaration":return n==="superClass";case "TSTypeAssertion":case "TaggedTemplateExpression":case "JSXSpreadAttribute":case "SpreadElement":case "BindExpression":case "AwaitExpression":case "TSNonNullExpression":case "UpdateExpression":return  true;case "UnaryExpression":if(!x$3(r))return  true;break;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "AssignmentExpression":case "AssignmentPattern":return n==="left"&&(r.type==="TSTypeAssertion"||de$6(r));case "LogicalExpression":if(r.type==="LogicalExpression")return o.operator!==r.operator;case "BinaryExpression":{let{operator:s,type:u}=r;if(!s&&u!=="TSTypeAssertion")return  true;let a=ir$5(s),c=o.operator,f=ir$5(c);return !!(f>a||n==="right"&&f===a||f===a&&!Lr$5(c,s)||f<a&&s==="%"&&(c==="+"||c==="-")||As$4(c))}default:return  false}break;case "SequenceExpression":return o.type!=="ForStatement";case "YieldExpression":if(o.type==="AwaitExpression"||o.type==="TSTypeAssertion")return  true;case "AwaitExpression":switch(o.type){case "TaggedTemplateExpression":case "UnaryExpression":case "LogicalExpression":case "SpreadElement":case "TSAsExpression":case "TSSatisfiesExpression":case "TSNonNullExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "BindExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "ConditionalExpression":return n==="test";case "BinaryExpression":return !(!r.argument&&o.operator==="|>");default:return  false}case "TSFunctionType":if(e.match(s=>s.type==="TSFunctionType",(s,u)=>u==="typeAnnotation"&&s.type==="TSTypeAnnotation",(s,u)=>u==="returnType"&&s.type==="ArrowFunctionExpression"))return  true;case "TSConditionalType":case "TSConstructorType":case "ConditionalTypeAnnotation":if(n==="extendsType"&&Qe$6(r)&&o.type===r.type||n==="constraint"&&r.type==="TSConditionalType"&&o.type==="TSTypeParameter"||n==="typeAnnotation"&&r.type==="ConditionalTypeAnnotation"&&o.type==="TypeAnnotation"&&e.grandparent.type==="TypeParameter"&&e.grandparent.bound===o&&e.grandparent.usesExtendsBound||n==="checkType"&&Qe$6(o))return  true;if(n==="extendsType"&&o.type==="TSConditionalType"){let{typeAnnotation:s}=r.returnType||r.typeAnnotation;if(s.type==="TSTypePredicate"&&s.typeAnnotation&&(s=s.typeAnnotation.typeAnnotation),s.type==="TSInferType"&&s.typeParameter.constraint)return  true}case "TSUnionType":case "TSIntersectionType":if(pe$7(o)||At$7(o))return  true;case "TSInferType":if(r.type==="TSInferType"){if(o.type==="TSRestType")return  false;if(n==="types"&&(o.type==="TSUnionType"||o.type==="TSIntersectionType")&&r.typeParameter.type==="TSTypeParameter"&&r.typeParameter.constraint)return  true}case "TSTypeOperator":return o.type==="TSArrayType"||o.type==="TSOptionalType"||o.type==="TSRestType"||n==="objectType"&&o.type==="TSIndexedAccessType"||o.type==="TSTypeOperator"||o.type==="TSTypeAnnotation"&&e.grandparent.type.startsWith("TSJSDoc");case "TSTypeQuery":return n==="objectType"&&o.type==="TSIndexedAccessType"||n==="elementType"&&o.type==="TSArrayType";case "TypeOperator":return o.type==="ArrayTypeAnnotation"||o.type==="NullableTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType")||o.type==="TypeOperator";case "TypeofTypeAnnotation":case "KeyofTypeAnnotation":return n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType")||n==="elementType"&&o.type==="ArrayTypeAnnotation";case "ArrayTypeAnnotation":return o.type==="NullableTypeAnnotation";case "IntersectionTypeAnnotation":case "UnionTypeAnnotation":return o.type==="TypeOperator"||o.type==="KeyofTypeAnnotation"||o.type==="ArrayTypeAnnotation"||o.type==="NullableTypeAnnotation"||o.type==="IntersectionTypeAnnotation"||o.type==="UnionTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType");case "InferTypeAnnotation":case "NullableTypeAnnotation":if(o.type==="ArrayTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType"))return  true;break;case "ComponentTypeAnnotation":case "FunctionTypeAnnotation":{if(r.type==="ComponentTypeAnnotation"&&(r.rendersType===null||r.rendersType===void 0))return  false;if(e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression")||e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="NullableTypeAnnotation",(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression")||e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="TypePredicate",(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression"))return  true;let s=o.type==="NullableTypeAnnotation"?e.grandparent:o;return s.type==="UnionTypeAnnotation"||s.type==="IntersectionTypeAnnotation"||s.type==="ArrayTypeAnnotation"||n==="objectType"&&(s.type==="IndexedAccessType"||s.type==="OptionalIndexedAccessType")||n==="checkType"&&o.type==="ConditionalTypeAnnotation"||n==="extendsType"&&o.type==="ConditionalTypeAnnotation"&&r.returnType?.type==="InferTypeAnnotation"&&r.returnType.typeParameter.bound||s.type==="NullableTypeAnnotation"||o.type==="FunctionTypeParam"&&o.name===null&&ee$6(r).some(u=>u.typeAnnotation?.type==="NullableTypeAnnotation")}case "OptionalIndexedAccessType":return n==="objectType"&&o.type==="IndexedAccessType";case "StringLiteral":case "NumericLiteral":case "Literal":if(typeof r.value=="string"&&o.type==="ExpressionStatement"&&typeof o.directive!="string"){let s=e.grandparent;return s.type==="Program"||s.type==="BlockStatement"}return n==="object"&&N$5(o)&&Ee$7(r);case "AssignmentExpression":return !((n==="init"||n==="update")&&o.type==="ForStatement"||n==="expression"&&r.left.type!=="ObjectPattern"&&o.type==="ExpressionStatement"||n==="key"&&o.type==="TSPropertySignature"||o.type==="AssignmentExpression"||n==="expressions"&&o.type==="SequenceExpression"&&e.match(void 0,void 0,(s,u)=>(u==="init"||u==="update")&&s.type==="ForStatement")||n==="value"&&o.type==="Property"&&e.match(void 0,void 0,(s,u)=>u==="properties"&&s.type==="ObjectPattern")||o.type==="NGChainedExpression"||n==="node"&&o.type==="JsExpressionRoot");case "ConditionalExpression":switch(o.type){case "TaggedTemplateExpression":case "UnaryExpression":case "SpreadElement":case "BinaryExpression":case "LogicalExpression":case "NGPipeExpression":case "AwaitExpression":case "JSXSpreadAttribute":case "TSTypeAssertion":case "TypeCastExpression":case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "TSNonNullExpression":return  true;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "ConditionalExpression":return t.experimentalTernaries?false:n==="test";case "MemberExpression":case "OptionalMemberExpression":return n==="object";default:return  false}case "FunctionExpression":switch(o.type){case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "TaggedTemplateExpression":return  true;case "ExportDefaultDeclaration":return n==="declaration";default:return  false}case "ArrowFunctionExpression":switch(o.type){case "BinaryExpression":return o.operator!=="|>"||r.extra?.parenthesized;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "TSNonNullExpression":case "BindExpression":case "TaggedTemplateExpression":case "UnaryExpression":case "LogicalExpression":case "AwaitExpression":case "TSTypeAssertion":case "MatchExpressionCase":return  true;case "TSInstantiationExpression":return n==="expression";case "ConditionalExpression":return n==="test";default:return  false}case "ClassExpression":switch(o.type){case "NewExpression":return n==="callee";case "ExportDefaultDeclaration":return n==="declaration";default:return  false}case "OptionalMemberExpression":case "OptionalCallExpression":case "ChainExpression":case "TSNonNullExpression":if(hs$4(e))return  true;case "CallExpression":case "MemberExpression":case "TaggedTemplateExpression":case "ImportExpression":if(n==="callee"&&(o.type==="BindExpression"||o.type==="NewExpression")){let s=r;for(;s;)switch(s.type){case "CallExpression":case "ImportExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":case "BindExpression":s=s.object;break;case "TaggedTemplateExpression":s=s.tag;break;case "TSNonNullExpression":s=s.expression;break;default:return  false}}return  false;case "BindExpression":return n==="callee"&&(o.type==="BindExpression"||o.type==="NewExpression")||n==="object"&&N$5(o);case "NGPipeExpression":return !(o.type==="NGRoot"||o.type==="NGMicrosyntaxExpression"||o.type==="ObjectProperty"&&!r.extra?.parenthesized||Y$5(o)||n==="arguments"&&M$6(o)||n==="right"&&o.type==="NGPipeExpression"||n==="property"&&o.type==="MemberExpression"||o.type==="AssignmentExpression");case "JSXFragment":case "JSXElement":return n==="callee"||n==="left"&&o.type==="BinaryExpression"&&o.operator==="<"||!Y$5(o)&&o.type!=="ArrowFunctionExpression"&&o.type!=="AssignmentExpression"&&o.type!=="AssignmentPattern"&&o.type!=="BinaryExpression"&&o.type!=="ConditionalExpression"&&o.type!=="ExpressionStatement"&&o.type!=="JsExpressionRoot"&&o.type!=="JSXAttribute"&&o.type!=="JSXElement"&&o.type!=="JSXExpressionContainer"&&o.type!=="JSXFragment"&&o.type!=="LogicalExpression"&&!Tt$8(o)&&!Ge$5(o)&&!ut$6(o)&&o.type!=="TypeCastExpression"&&o.type!=="VariableDeclarator"&&o.type!=="YieldExpression"&&o.type!=="MatchExpressionCase"&&!(n==="declaration"&&o.type==="ExportDefaultDeclaration");case "TSInstantiationExpression":return n==="object"&&N$5(o);case "MatchOrPattern":return o.type==="MatchAsPattern"}return  false}var hl$1=B$5(["BlockStatement","BreakStatement","ComponentDeclaration","ClassBody","ClassDeclaration","ClassMethod","ClassProperty","PropertyDefinition","ClassPrivateProperty","ContinueStatement","DebuggerStatement","DeclareComponent","DeclareClass","DeclareExportAllDeclaration","DeclareExportDeclaration","DeclareFunction","DeclareHook","DeclareInterface","DeclareModule","DeclareModuleExports","DeclareNamespace","DeclareVariable","DeclareEnum","DoWhileStatement","EnumDeclaration","ExportAllDeclaration","ExportDefaultDeclaration","ExportNamedDeclaration","ExpressionStatement","ForInStatement","ForOfStatement","ForStatement","FunctionDeclaration","HookDeclaration","IfStatement","ImportDeclaration","InterfaceDeclaration","LabeledStatement","MethodDefinition","ReturnStatement","SwitchStatement","ThrowStatement","TryStatement","TSDeclareFunction","TSEnumDeclaration","TSImportEqualsDeclaration","TSInterfaceDeclaration","TSModuleDeclaration","TSNamespaceExportDeclaration","TypeAlias","VariableDeclaration","WhileStatement","WithStatement"]);function Sl$3(e){let t=0,{node:r}=e;for(;r;){let n=e.getParentNode(t++);if(n?.type==="ForStatement"&&n.init===r)return  true;r=n;}return  false}function Bl$2(e){return ie$6(e)}function Nr$4(e){let{parent:t,key:r}=e;switch(t.type){case "NGPipeExpression":if(r==="arguments"&&e.isLast)return e.callParent(Nr$4);break;case "ObjectProperty":if(r==="value")return e.callParent(()=>e.key==="properties"&&e.isLast);break;case "BinaryExpression":case "LogicalExpression":if(r==="right")return e.callParent(Nr$4);break;case "ConditionalExpression":if(r==="alternate")return e.callParent(Nr$4);break;case "UnaryExpression":if(t.prefix&&e.callParent(Nr$4))return  true;break}return  false}var oe$6=ws$3;var ze$5="string",Me$6="array",ct$5="cursor",Ze$7="indent",et$7="align",lt$5="trim",ge$7="group",Ue$6="fill",_e$5="if-break",tt$7="indent-if-break",rt$8="line-suffix",He$6="line-suffix-boundary",Fe$8="line",Ne$6="label",qe$7="break-parent",cn$6=new Set([ct$5,Ze$7,et$7,lt$5,ge$7,Ue$6,_e$5,tt$7,rt$8,He$6,Fe$8,Ne$6,qe$7]);function bl$2(e){if(typeof e=="string")return ze$5;if(Array.isArray(e))return Me$6;if(!e)return;let{type:t}=e;if(cn$6.has(t))return t}var Xe$7=bl$2;var Pl$3=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Il$2(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}', 
+`)return  true;return  false}var te$5=hc$1;var Sc$1=new WeakMap;function Bc$1(e){let t;return e.type==="ImportExpression"||e.type==="TSImportType"?(t=[e.source],e.options&&t.push(e.options)):e.type==="TSExternalModuleReference"?t=[e.expression]:t=e.arguments,t}function se$6(e){return Z$5(Sc$1,e,Bc$1)}function kr$2(e,t){let{node:r}=e;r.type==="ImportExpression"||r.type==="TSImportType"?(e.call(()=>t(e,0),"source"),r.options&&e.call(()=>t(e,1),"options")):r.type==="TSExternalModuleReference"?e.call(()=>t(e,0),"expression"):e.each(t,"arguments");}function go$3(e,t){if(e.type==="ImportExpression"||e.type==="TSImportType"){if(t===0||t===(e.options?-2:-1))return ["source"];if(e.options&&(t===1||t===-1))return ["options"];throw new RangeError("Invalid argument index")}if(e.type==="TSExternalModuleReference"){if(t===0||t===-1)return ["expression"]}else if(t<0&&(t=e.arguments.length+t),t>=0&&t<e.arguments.length)return ["arguments",t];throw new RangeError("Invalid argument index")}var zi$2=Symbol.for("comments");var bc$1=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},Pc$1=Qt$7("replaceAll",function(){if(typeof this=="string")return bc$1}),V$6=Pc$1;function Ic$1(e){return V$6(0,e,/[^\n]/g," ")}var Zi$3=Ic$1;function kc$2(e,t){for(let r of t){let n=b$2(r),o=S$4(r);e=e.slice(0,n)+Zi$3(e.slice(n,o))+e.slice(o);}return e}var wc$2=new WeakMap;function ce$6(e){let t=e[zi$2];return Z$5(wc$2,t,r=>kc$2(e.originalText,r))}function es$6(e,t){let r=S$4(e)-1;if(t.originalText[r]===")")return r}function Lc$2(e,t){if(es$6(e,t)===void 0)return;let n=ce$6(t),o=S$4(e.typeArguments??e.callee),i=n.indexOf("(",o);if(i!==-1)return i}function ts$5(e,t,r){let n=es$6(e,r);if(n===void 0||S$4(t)>n)return  false;let o=Lc$2(e,r);return o===void 0?false:b$2(t)>o}var le$7=B$5(["Block","CommentBlock","MultiLine"]),Le$4=B$5(["Line","CommentLine","SingleLine","HashbangComment","HTMLOpen","HTMLClose","Hashbang","InterpreterDirective"]);function Ge$5(e){return e?.type==="ObjectProperty"||e?.type==="Property"&&!$e$7(e)}function yt$5(e){return e.value.trim()==="prettier-ignore"&&!e.unignore}var Oc$1=new WeakMap;function nr$5(e){return Z$5(Oc$1,e,t=>le$7(t)&&t.value[0]==="*"&&/@(?:type|satisfies)\b/.test(t.value))}function $r$5({comment:e,enclosingNode:t,followingNode:r,options:n}){if((t?.type==="ForInStatement"||t?.type==="ForOfStatement"||t?.type==="ForStatement")&&r&&r===t.body){let o=ce$6(n).lastIndexOf(")",b$2(r));if(b$2(e)>o)return K$6(r,e),true}return  false}var ho$3=(e,t)=>le$7(e)&&!te$5(t,b$2(e),S$4(e)),wr$3=(e,t)=>Le$4(e)||ho$3(e,t);function Qr$6(e,t){e.type==="BlockStatement"?or$4(e,t):K$6(e,t);}function or$4(e,t){let r=(e.body||e.properties).find(({type:n})=>n!=="EmptyStatement");r?K$6(r,t):Te$6(e,t);}function zr$3({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){return r?.type!=="IfStatement"||!n?false:Je$7(o,S$4(e))===")"?(X$6(t,e),true):n===r.consequent?(K$6(n,e),true):t===r.consequent&&n===r.alternate?Mc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}):false}function Mc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){let s=ce$6(i).indexOf("else",S$4(r.consequent));return b$2(e)>=s?(K$6(n,e),true):!(t.type==="BlockStatement")&&wr$3(e,o)&&!te$5(o,S$4(t),b$2(e))?(X$6(t,e),true):(Te$6(r,e),true)}function Zr$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return r?.type==="SwitchStatement"&&r.cases.length===0&&!n&&t===r.discriminant&&Je$7(o,S$4(e))==="}"?(Te$6(r,e),true):false}function en$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return (r?.type==="WhileStatement"||r?.type==="WithStatement")&&n?Je$7(o,S$4(e))===")"?(X$6(t,e),true):r.body===n?(K$6(n,e),true):false:false}function So$2(e,{comment:t,text:r,options:n}){if(pe$7(e)&&ho$3(t,r)&&!yt$5(t)){let i=ce$6(n).slice(S$4(t),b$2(e));return /^[ \t]*$/.test(i)}return  false}function Bo$3(e,t){return K$6(So$2(e,t)?e.types[0]:e,t.comment),true}function _c$1(e){return [bo$2,fs$4,is$5,ps$4,Rc$2,zr$3,en$5,Zr$5,os$4,ss$4,$r$5,Hc$1,Xc$1,Po$2,ls$4,Kc$2,us$4,cs$3,Wc$1,rl$2,Io$2,ko$2,ys$4].some(t=>t(e))}function Nc$1(e){return [bo$2,vc$1,ps$4,is$5,ls$4,zr$3,en$5,Zr$5,os$4,ss$4,$r$5,cs$3,Yc$1,Vc$2,Po$2,ms$3,el$1,tl$2,nl$1,Io$2,sl$3,Ds$3,ol$1,ko$2].some(t=>t(e))}function jc$2(e){return [bo$2,fs$4,zr$3,en$5,Zr$5,$r$5,us$4,Po$2,ms$3,Io$2,Uc$2,Gc$1,zc$1,Ds$3,ko$2,ys$4].some(t=>t(e))}function vc$1({comment:e,followingNode:t}){return t&&nr$5(e)?(K$6(t,e),true):false}function os$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return r?.type!=="TryStatement"&&r?.type!=="CatchClause"||!n?false:r.type==="CatchClause"&&t?(X$6(t,e),true):n.type==="BlockStatement"?(or$4(n,e),true):n.type==="TryStatement"?(Qr$6(n.finalizer,e),true):n.type==="CatchClause"?(Qr$6(n.body,e),true):false}function Rc$2({comment:e,enclosingNode:t,followingNode:r}){return N$5(t)&&r?.type==="Identifier"?(K$6(t,e),true):false}function Wc$1({comment:e,enclosingNode:t,followingNode:r,options:n}){return !n.experimentalTernaries||!(t?.type==="ConditionalExpression"||Qe$6(t))?false:r?.type==="ConditionalExpression"||Qe$6(r)?(Te$6(t,e),true):false}function is$5({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o,options:i}){let s=t&&!te$5(o,S$4(t),b$2(e));return (!t||!s)&&(r?.type==="ConditionalExpression"||Qe$6(r))&&n?i.experimentalTernaries&&r.alternate===n&&!(le$7(e)&&!te$5(i.originalText,b$2(e),S$4(e)))?(Te$6(r,e),true):(K$6(n,e),true):false}var Jc$2=B$5(["ClassDeclaration","ClassExpression","DeclareClass","DeclareInterface","InterfaceDeclaration","TSInterfaceDeclaration"]);function ss$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){if(Jc$2(r)){let{decorators:o}=r;if(j$5(o)&&n?.type!=="Decorator")return X$6(w$4(0,o,-1),e),true;if(r.body&&n===r.body)return or$4(r.body,e),true;if(n){let{superClass:i}=r;if(i&&n===i&&t&&(t===r.id||t===r.typeParameters))return X$6(t,e),true;for(let s of ["implements","extends","mixins"])if(r[s]&&n===r[s][0])return t&&(t===r.id||t===r.typeParameters||t===i)?X$6(t,e):Te$6(r,e,s),true}}return  false}var rs$5=B$5(["ClassMethod","ClassProperty","PropertyDefinition","TSAbstractPropertyDefinition","TSAbstractMethodDefinition","TSDeclareMethod","MethodDefinition","ClassAccessorProperty","AccessorProperty","TSAbstractAccessorProperty","TSParameterProperty"]);function us$4({placement:e,comment:t,precedingNode:r,enclosingNode:n,followingNode:o,text:i}){return n&&r&&Je$7(i,S$4(t))==="("&&(n.type==="Property"||n.type==="TSDeclareMethod"||n.type==="TSAbstractMethodDefinition")&&r.type==="Identifier"&&n.key===r&&Je$7(i,S$4(r))!==":"?(X$6(r,t),true):rs$5(n)&&!o&&e==="remaining"?(X$6(Je$7(i,S$4(t))==="("?r:n,t),true):r?.type==="Decorator"&&rs$5(n)&&(Le$4(t)||e==="ownLine")?(X$6(r,t),true):false}var as$4=B$5(["FunctionDeclaration","FunctionExpression","ClassMethod","MethodDefinition","ObjectMethod"]);function Gc$1({comment:e,precedingNode:t,enclosingNode:r,text:n}){return Je$7(n,S$4(e))!=="("?false:t&&as$4(r)?(X$6(t,e),true):false}function Uc$2({comment:e,enclosingNode:t,text:r}){if(t?.type!=="ArrowFunctionExpression")return  false;let n=Wt$8(r,S$4(e));return n!==false&&r.slice(n,n+2)==="=>"?(Te$6(t,e,"commentBeforeArrow"),true):false}function ns$5(e,t,r){let n=b$2(t),o=S$4(e);if(n>=o)return  false;let i=S$4(t),s=b$2(e);if(i<=s)return  false;let u=ce$6(r);return u.slice(0,b$2(t)).trimEnd().endsWith("(")&&u.slice(S$4(t)).trimStart().startsWith(")")}var qc$1=B$5(["ComponentDeclaration","DeclareComponent","ComponentTypeAnnotation"]);function bo$2({comment:e,enclosingNode:t,options:r}){if(!t)return  false;if(Dt$7(t)&&se$6(t).length===0&&ns$5(t,e,r))return Te$6(t,e),true;let n=Es$4(t)||qc$1(t)||t.type==="HookTypeAnnotation"?t:t.type==="MethodDefinition"||t.type==="TSAbstractMethodDefinition"||t.type==="Property"&&$e$7(t)?t.value:void 0;return n&&ee$6(n).length===0&&ns$5(n,e,r)?(Te$6(n,e),true):false}function ps$4({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return t?.type==="FunctionTypeParam"&&r?.type==="FunctionTypeAnnotation"&&n?.type!=="FunctionTypeParam"?(X$6(t,e),true):t?.type==="ComponentTypeParameter"&&(r?.type==="DeclareComponent"||r?.type==="ComponentTypeAnnotation")&&n?.type!=="ComponentTypeParameter"?(X$6(t,e),true):(t?.type==="Identifier"||t?.type==="AssignmentPattern"||t?.type==="ObjectPattern"||t?.type==="ArrayPattern"||t?.type==="RestElement"||t?.type==="TSParameterProperty")&&(Es$4(r)||(r?.type==="TSAbstractMethodDefinition"||r?.type==="MethodDefinition")&&r.value.type==="TSEmptyBodyFunctionExpression")&&Je$7(o,S$4(e))===")"?(X$6(t,e),true):(t?.type==="ComponentParameter"||t?.type==="RestElement")&&(r?.type==="ComponentDeclaration"||r?.type==="DeclareComponent")&&Je$7(o,S$4(e))===")"?(X$6(t,e),true):!le$7(e)&&n?.type==="BlockStatement"&&as$4(r)&&(r.type==="MethodDefinition"?r.value.body:r.body)===n&&Wt$8(o,S$4(e))===b$2(n)?(or$4(n,e),true):false}function cs$3({comment:e,enclosingNode:t}){return t?.type==="LabeledStatement"?(K$6(t,e),true):false}function Yc$1({comment:e,precedingNode:t,enclosingNode:r,options:n}){return Tt$8(r)&&r.callee===t&&r.arguments.length>0&&ts$5(r,e,n)?(K$6(r.arguments[0],e),true):false}function Hc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return pe$7(r)?(yt$5(e)&&(n.prettierIgnore=true,e.unignore=true),t?(X$6(t,e),true):false):(pe$7(n)&&yt$5(e)&&(n.types[0].prettierIgnore=true,e.unignore=true),false)}function Xc$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return r&&r.type==="MatchOrPattern"?(yt$5(e)&&(n.prettierIgnore=true,e.unignore=true),t?(X$6(t,e),true):false):(n&&n.type==="MatchOrPattern"&&yt$5(e)&&(n.types[0].prettierIgnore=true,e.unignore=true),false)}function Vc$2({comment:e,enclosingNode:t}){return Ge$5(t)?(K$6(t,e),true):false}function Po$2({comment:e,enclosingNode:t,ast:r,isLastComment:n}){return r?.body?.length===0?(n?Te$6(r,e):K$6(r,e),true):t?.type==="Program"&&t.body.length===0&&!j$5(t.directives)?(n?Te$6(t,e):K$6(t,e),true):false}function ls$4({comment:e,precedingNode:t,enclosingNode:r,text:n}){if(r?.type==="ImportSpecifier"||r?.type==="ExportSpecifier")return K$6(r,e),true;let o=t?.type==="ImportSpecifier"&&r?.type==="ImportDeclaration",i=t?.type==="ExportSpecifier"&&r?.type==="ExportNamedDeclaration";return (o||i)&&J$6(n,S$4(e))?(X$6(t,e),true):false}function Kc$2({comment:e,enclosingNode:t}){return t?.type==="AssignmentPattern"?(K$6(t,e),true):false}var $c$1=B$5(["VariableDeclarator","AssignmentExpression","TypeAlias","TSTypeAliasDeclaration"]),Qc$1=B$5(["ObjectExpression","ArrayExpression","TemplateLiteral","TaggedTemplateExpression","ObjectTypeAnnotation","TSTypeLiteral"]);function ms$3(e){let{comment:t,enclosingNode:r,followingNode:n,options:o,placement:i}=e;if($c$1(r)&&n&&i==="endOfLine"&&(Qc$1(n)||le$7(t)))return Bo$3(n,e);if(Vr$4(r)&&n){let s=r.id,u=ce$6(o).indexOf("=",S$4(s));if(b$2(t)>=u)return Bo$3(n,e)}return  false}function zc$1({comment:e,enclosingNode:t,precedingNode:r,followingNode:n,text:o}){return !n&&(t?.type==="TSMethodSignature"||t?.type==="TSDeclareFunction"||t?.type==="TSAbstractMethodDefinition")&&(!r||r!==t.returnType)&&Je$7(o,S$4(e))===";"?(X$6(t,e),true):false}function fs$4({comment:e,enclosingNode:t,followingNode:r}){if(yt$5(e)&&t?.type==="TSMappedType"&&r===t.key)return t.prettierIgnore=true,e.unignore=true,true}function Zc(e,t,r){let n=ce$6(r).indexOf("[",b$2(e));return S$4(t)<n}function Io$2({comment:e,enclosingNode:t,options:r}){if(t?.type==="TSMappedType"&&Zc(t,e,r))return Te$6(t,e),true}function el$1({comment:e,enclosingNode:t,followingNode:r}){return !t||t.type!=="SwitchCase"||t.test||!r||r!==t.consequent[0]?false:(r.type==="BlockStatement"&&Le$4(e)?or$4(r,e):Te$6(t,e),true)}function tl$2({comment:e,precedingNode:t,enclosingNode:r,followingNode:n}){return pe$7(t)&&(Yi$3(r)&&!n||At$7(r)||pe$7(r))?(X$6(w$4(0,t.types,-1),e),true):false}function rl$2({comment:e,enclosingNode:t,precedingNode:r,followingNode:n}){if((t?.type==="ObjectPattern"||t?.type==="ArrayPattern")&&n?.type==="TSTypeAnnotation")return r?X$6(r,e):Te$6(t,e),true}function nl$1({comment:e,precedingNode:t,enclosingNode:r,followingNode:n,text:o}){return !n&&r?.type==="UnaryExpression"&&(t?.type==="LogicalExpression"||t?.type==="BinaryExpression")&&te$5(o,b$2(r.argument),b$2(t.right))&&wr$3(e,o)&&!te$5(o,b$2(t.right),b$2(e))?(X$6(t.right,e),true):false}function ol$1({enclosingNode:e,followingNode:t,comment:r}){if(e&&(e.type==="TSPropertySignature"||e.type==="ObjectTypeProperty")&&(pe$7(t)||At$7(t)))return K$6(t,r),true}function ko$2({enclosingNode:e,precedingNode:t,followingNode:r,comment:n,text:o}){if(de$6(e)&&t===e.expression&&!wr$3(n,o))return r?K$6(r,n):X$6(e,n),true}function il$2(e,t,r){let n=ce$6(r).lastIndexOf("=>",b$2(t.body));return S$4(e)<n}function sl$3({comment:e,enclosingNode:t,followingNode:r,precedingNode:n,options:o}){return t?.type!=="ArrowFunctionExpression"||!r||!n||il$2(e,t,o)?false:(Qr$6(r,e),true)}function Ds$3({comment:e,enclosingNode:t,precedingNode:r,followingNode:n}){if(!n&&t&&r){if(t.type==="ExpressionStatement"&&t.expression===r)return X$6(t,e),true;let o=r.type==="SequenceExpression",i=r.type==="AssignmentExpression";if((o||i)&&(t.type==="ArrowFunctionExpression"&&t.body===r||t.type==="VariableDeclarator"&&t.init===r||t.type==="ReturnStatement"&&t.argument===r||t.type==="AssignmentExpression"&&t.right===r))return X$6(o?w$4(0,r.expressions,-1):r.right,e),true}return  false}function ys$4(e){let{followingNode:t,comment:r}=e;return So$2(t,e)?(K$6(t.types[0],r),true):false}var Es$4=B$5(["ArrowFunctionExpression","FunctionExpression","FunctionDeclaration","ObjectMethod","ClassMethod","TSDeclareFunction","TSCallSignatureDeclaration","TSConstructSignatureDeclaration","TSMethodSignature","TSConstructorType","TSFunctionType","TSDeclareMethod","HookDeclaration"]),ul$1={endOfLine:Nc$1,ownLine:_c$1,remaining:jc$2},ds$4=ul$1;function al$2(e,{parser:t}){if(t==="flow"||t==="hermes"||t==="babel-flow")return e=V$6(0,e,/[\s(]/g,""),e===""||e==="/*"||e==="/*::"}var Cs$3=al$2;var g$1={Leading:2,Trailing:4,Dangling:8,Block:16,Line:32,PrettierIgnore:64,First:128,Last:256},Fs$3=(e,t)=>{if(typeof e=="function"&&(t=e,e=0),e||t)return (r,n,o)=>!(e&g$1.Leading&&!r.leading||e&g$1.Trailing&&!r.trailing||e&g$1.Dangling&&(r.leading||r.trailing)||e&g$1.Block&&!le$7(r)||e&g$1.Line&&!Le$4(r)||e&g$1.First&&n!==0||e&g$1.Last&&n!==o.length-1||e&g$1.PrettierIgnore&&!yt$5(r)||t&&!t(r))};function x$3(e,t,r){if(!j$5(e?.comments))return  false;let n=Fs$3(t,r);return n?e.comments.some(n):true}function re$6(e,t,r){if(!Array.isArray(e?.comments))return [];let n=Fs$3(t,r);return n?e.comments.filter(n):e.comments}function Lt$6(e){return e?.prettierIgnore||x$3(e,g$1.PrettierIgnore)}function tn$5(e){let{node:t}=e;return (t.type==="FunctionExpression"||t.type==="ArrowFunctionExpression")&&(e.key==="callee"&&M$6(e.parent)||e.key==="tag"&&e.parent.type==="TaggedTemplateExpression")}var pl$1=new Map([["|>"],["??"],["||"],["&&"],["|"],["^"],["&"],["==","===","!=","!=="],["<",">","<=",">=","in","instanceof"],[">>","<<",">>>"],["+","-"],["*","/","%"],["**"]].flatMap((e,t)=>e.map(r=>[r,t])));function ir$5(e){return pl$1.get(e)}var xs$3={"==":true,"!=":true,"===":true,"!==":true},rn$6={"*":true,"/":true,"%":true},nn$6={">>":true,">>>":true,"<<":true};function Lr$5(e,t){return !(ir$5(t)!==ir$5(e)||e==="**"||xs$3[e]&&xs$3[t]||t==="%"&&rn$6[e]||e==="%"&&rn$6[t]||t!==e&&rn$6[t]&&rn$6[e]||nn$6[e]&&nn$6[t])}function As$4(e){return !!nn$6[e]||e==="|"||e==="^"||e==="&"}function Ts$3(e){return e.type==="LogicalExpression"&&e.operator==="??"}function Ce$6(e,t){switch(e.type){case "BinaryExpression":case "LogicalExpression":case "AssignmentExpression":case "NGPipeExpression":return Ce$6(e.left,t);case "MemberExpression":case "OptionalMemberExpression":return Ce$6(e.object,t);case "TaggedTemplateExpression":return e.tag.type==="FunctionExpression"?false:Ce$6(e.tag,t);case "CallExpression":case "OptionalCallExpression":return e.callee.type==="FunctionExpression"?false:Ce$6(e.callee,t);case "ConditionalExpression":return Ce$6(e.test,t);case "UpdateExpression":return !e.prefix&&Ce$6(e.argument,t);case "BindExpression":return e.object&&Ce$6(e.object,t);case "SequenceExpression":return Ce$6(e.expressions[0],t);case "ChainExpression":case "TSNonNullExpression":case "TSSatisfiesExpression":case "TSAsExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":return Ce$6(e.expression,t);default:return t(e)}}function cl$2(e){let{key:t,parent:r}=e;return t==="expression"&&r.type==="TSNonNullExpression"||t==="object"&&r.type==="MemberExpression"&&!r.optional||t==="callee"&&r.type==="CallExpression"&&!r.optional||t==="callee"&&r.type==="NewExpression"||t==="tag"&&r.type==="TaggedTemplateExpression"}var gs$3=e=>e.extra?.parenthesized,ll$3=B$5(["OptionalCallExpression","OptionalMemberExpression"]);function ml$3(e){let{node:t}=e,r=t;for(;r.type==="TSNonNullExpression";)if(r=r.expression,gs$3(r))return  false;return ll$3(r)?gs$3(t)?true:!(e.key==="expression"&&e.parent.type==="TSNonNullExpression"):false}function hs$4(e){return (e.node.type==="ChainExpression"||ml$3(e))&&cl$2(e)}function Ss$3(e){let{node:t}=e;if(t.type!=="Identifier")return  false;if(t.extra?.parenthesized&&/^PRETTIER_HTML_PLACEHOLDER_\d+_\d+_IN_JS$/.test(t.name))return  true;let{key:r,parent:n}=e;if(r==="left"&&(t.name==="async"&&!n.await||t.name==="let")&&n.type==="ForOfStatement")return  true;if(t.name==="let"){let o=e.findAncestor(i=>i.type==="ForOfStatement"||i.type==="ForInStatement")?.left;if(o&&Ce$6(o,i=>i===t))return  true}if(r==="object"&&t.name==="let"&&n.type==="MemberExpression"&&n.computed&&!n.optional){let o=e.findAncestor(s=>s.type==="ExpressionStatement"||s.type==="ForStatement"||s.type==="ForInStatement"),i=o?o.type==="ExpressionStatement"?o.expression:o.type==="ForStatement"?o.init:o.left:void 0;if(i&&Ce$6(i,s=>s===t))return  true}if(r==="expression")switch(t.name){case "await":case "interface":case "module":case "using":case "yield":case "let":case "component":case "hook":case "type":{let o=e.findAncestor(i=>!de$6(i));if(o!==n&&o.type==="ExpressionStatement")return  true}}return  false}function fl$4(e){return e!==null&&typeof e=="object"}var on$5=fl$4;function*Dl$2(e,t){let{getVisitorKeys:r,filter:n=()=>true}=t,o=i=>on$5(i)&&n(i);for(let i of r(e)){let s=e[i];if(Array.isArray(s))for(let u of s)o(u)&&(yield u);else o(s)&&(yield s);}}function*yl$3(e,t){let r=[e];for(let n=0;n<r.length;n++){let o=r[n];for(let i of Dl$2(o,t))yield i,r.push(i);}}function Bs$4(e,{getVisitorKeys:t,predicate:r}){for(let n of yl$3(e,{getVisitorKeys:t}))if(r(n))return  true;return  false}var Or$5=null;function Mr$5(e){if(Or$5!==null&&typeof Or$5.property){let t=Or$5;return Or$5=Mr$5.prototype=null,t}return Or$5=Mr$5.prototype=e??Object.create(null),new Mr$5}var El$2=10;for(let e=0;e<=El$2;e++)Mr$5();function wo$2(e){return Mr$5(e)}function dl$1(e,t="type"){wo$2(e);function r(n){let o=n[t],i=e[o];if(!Array.isArray(i))throw Object.assign(new Error(`Missing visitor keys for '${o}'.`),{node:n});return i}return r}var sn$5=dl$1;var l$1=[["elements"],["left","right"],["value"],["directives","body"],["label"],["callee","typeArguments","arguments"],["test","consequent","alternate"],["body","test"],["expression"],["left","right","body"],["id","typeParameters","params","predicate","returnType","body"],["object","property"],["properties"],["decorators","key","typeParameters","params","returnType","body"],["decorators","key","value"],["argument"],["expressions"],["id","init"],["body"],["decorators","id","typeParameters","superClass","superTypeArguments","mixins","implements","body"],["declaration","specifiers","source","attributes"],["local"],["exported"],["decorators","variance","key","typeAnnotation","value"],["id"],["key","value"],["elementType"],["id","typeParameters"],["id","typeParameters","extends","body"],["id","body"],["typeAnnotation"],["id","typeParameters","right"],["name","typeAnnotation"],["types"],["qualification","id"],["elementTypes"],["expression","typeAnnotation"],["params"],["members"],["objectType","indexType"],["decorators","key","typeAnnotation","value"],["id","typeParameters","params","returnType","body"],["key","typeParameters","params","returnType"],["typeParameters","params","returnType"],["parameterName","typeAnnotation"],["checkType","extendsType","trueType","falseType"],["typeParameter"],["literal"],["expression","typeArguments"],["decorators","key","typeAnnotation"],["argument","cases"],["pattern","body","guard"],["properties","rest"],["node"]],bs$3={ArrayExpression:l$1[0],AssignmentExpression:l$1[1],BinaryExpression:l$1[1],InterpreterDirective:[],Directive:l$1[2],DirectiveLiteral:[],BlockStatement:l$1[3],BreakStatement:l$1[4],CallExpression:l$1[5],CatchClause:["param","body"],ConditionalExpression:l$1[6],ContinueStatement:l$1[4],DebuggerStatement:[],DoWhileStatement:l$1[7],EmptyStatement:[],ExpressionStatement:l$1[8],File:["program"],ForInStatement:l$1[9],ForStatement:["init","test","update","body"],FunctionDeclaration:l$1[10],FunctionExpression:l$1[10],Identifier:["typeAnnotation","decorators"],IfStatement:l$1[6],LabeledStatement:["label","body"],StringLiteral:[],NumericLiteral:[],NullLiteral:[],BooleanLiteral:[],RegExpLiteral:[],LogicalExpression:l$1[1],MemberExpression:l$1[11],NewExpression:l$1[5],Program:l$1[3],ObjectExpression:l$1[12],ObjectMethod:l$1[13],ObjectProperty:l$1[14],RestElement:["argument","typeAnnotation","decorators"],ReturnStatement:l$1[15],SequenceExpression:l$1[16],ParenthesizedExpression:l$1[8],SwitchCase:["test","consequent"],SwitchStatement:["discriminant","cases"],ThisExpression:[],ThrowStatement:l$1[15],TryStatement:["block","handler","finalizer"],UnaryExpression:l$1[15],UpdateExpression:l$1[15],VariableDeclaration:["declarations"],VariableDeclarator:l$1[17],WhileStatement:l$1[7],WithStatement:["object","body"],AssignmentPattern:["left","right","decorators","typeAnnotation"],ArrayPattern:["elements","typeAnnotation","decorators"],ArrowFunctionExpression:["typeParameters","params","predicate","returnType","body"],ClassBody:l$1[18],ClassExpression:l$1[19],ClassDeclaration:l$1[19],ExportAllDeclaration:["source","attributes","exported"],ExportDefaultDeclaration:["declaration"],ExportNamedDeclaration:l$1[20],ExportSpecifier:["local","exported"],ForOfStatement:l$1[9],ImportDeclaration:["specifiers","source","attributes"],ImportDefaultSpecifier:l$1[21],ImportNamespaceSpecifier:l$1[21],ImportSpecifier:["imported","local"],MetaProperty:["meta","property"],ClassMethod:l$1[13],ObjectPattern:["decorators","properties","typeAnnotation"],SpreadElement:l$1[15],Super:[],TaggedTemplateExpression:["tag","typeArguments","quasi"],TemplateElement:[],TemplateLiteral:["quasis","expressions"],YieldExpression:l$1[15],AwaitExpression:l$1[15],ImportExpression:["source","options"],BigIntLiteral:[],ExportNamespaceSpecifier:l$1[22],OptionalMemberExpression:l$1[11],OptionalCallExpression:l$1[5],ClassProperty:l$1[23],ClassPrivateProperty:l$1[23],ClassPrivateMethod:l$1[13],PrivateName:l$1[24],StaticBlock:l$1[18],ImportAttribute:l$1[25],AnyTypeAnnotation:[],ArrayTypeAnnotation:l$1[26],BooleanTypeAnnotation:[],BooleanLiteralTypeAnnotation:[],NullLiteralTypeAnnotation:[],ClassImplements:l$1[27],DeclareClass:["id","typeParameters","extends","mixins","implements","body"],DeclareFunction:["id","predicate"],DeclareInterface:l$1[28],DeclareModule:l$1[29],DeclareModuleExports:l$1[30],DeclareTypeAlias:l$1[31],DeclareOpaqueType:["id","typeParameters","supertype","lowerBound","upperBound"],DeclareVariable:["id","declarations"],DeclareExportDeclaration:l$1[20],DeclareExportAllDeclaration:["source","attributes"],DeclaredPredicate:l$1[2],ExistsTypeAnnotation:[],FunctionTypeAnnotation:["typeParameters","this","params","rest","returnType"],FunctionTypeParam:l$1[32],GenericTypeAnnotation:l$1[27],InferredPredicate:[],InterfaceExtends:l$1[27],InterfaceDeclaration:l$1[28],InterfaceTypeAnnotation:["extends","body"],IntersectionTypeAnnotation:l$1[33],MixedTypeAnnotation:[],EmptyTypeAnnotation:[],NullableTypeAnnotation:l$1[30],NumberLiteralTypeAnnotation:[],BigIntLiteralTypeAnnotation:[],NumberTypeAnnotation:[],ObjectTypeAnnotation:["properties","indexers","callProperties","internalSlots"],ObjectTypeInternalSlot:["id","value"],ObjectTypeCallProperty:l$1[2],ObjectTypeIndexer:["variance","id","key","value"],ObjectTypeProperty:["key","value","variance"],ObjectTypeSpreadProperty:l$1[15],OpaqueType:["id","typeParameters","supertype","impltype","lowerBound","upperBound"],QualifiedTypeIdentifier:l$1[34],StringLiteralTypeAnnotation:[],StringTypeAnnotation:[],SymbolTypeAnnotation:[],ThisTypeAnnotation:[],TupleTypeAnnotation:l$1[35],TypeofTypeAnnotation:["argument","typeArguments"],TypeAlias:l$1[31],TypeAnnotation:l$1[30],TypeCastExpression:l$1[36],TypeParameter:["bound","default","variance"],TypeParameterDeclaration:l$1[37],TypeParameterInstantiation:l$1[37],UnionTypeAnnotation:l$1[33],Variance:[],VoidTypeAnnotation:[],EnumDeclaration:l$1[29],EnumBooleanBody:l$1[38],EnumNumberBody:l$1[38],EnumStringBody:l$1[38],EnumSymbolBody:l$1[38],EnumBooleanMember:l$1[17],EnumNumberMember:l$1[17],EnumStringMember:l$1[17],EnumDefaultedMember:l$1[24],IndexedAccessType:l$1[39],OptionalIndexedAccessType:l$1[39],JSXAttribute:["name","value"],JSXClosingElement:["name"],JSXElement:["openingElement","children","closingElement"],JSXEmptyExpression:[],JSXExpressionContainer:l$1[8],JSXSpreadChild:l$1[8],JSXIdentifier:[],JSXMemberExpression:l$1[11],JSXNamespacedName:["namespace","name"],JSXOpeningElement:["name","typeArguments","attributes"],JSXSpreadAttribute:l$1[15],JSXText:[],JSXFragment:["openingFragment","children","closingFragment"],JSXOpeningFragment:[],JSXClosingFragment:[],Placeholder:[],V8IntrinsicIdentifier:[],ArgumentPlaceholder:[],BindExpression:["object","callee"],ClassAccessorProperty:l$1[40],Decorator:l$1[8],DoExpression:l$1[18],ExportDefaultSpecifier:l$1[22],ModuleExpression:l$1[18],TopicReference:[],VoidPattern:[],TSParameterProperty:["parameter","decorators"],TSDeclareFunction:l$1[41],TSDeclareMethod:l$1[42],TSQualifiedName:l$1[1],TSCallSignatureDeclaration:l$1[43],TSConstructSignatureDeclaration:l$1[43],TSPropertySignature:["key","typeAnnotation"],TSMethodSignature:l$1[42],TSIndexSignature:["parameters","typeAnnotation"],TSAnyKeyword:[],TSBooleanKeyword:[],TSBigIntKeyword:[],TSIntrinsicKeyword:[],TSNeverKeyword:[],TSNullKeyword:[],TSNumberKeyword:[],TSObjectKeyword:[],TSStringKeyword:[],TSSymbolKeyword:[],TSUndefinedKeyword:[],TSUnknownKeyword:[],TSVoidKeyword:[],TSThisType:[],TSFunctionType:l$1[43],TSConstructorType:l$1[43],TSTypeReference:["typeName","typeArguments"],TSTypePredicate:l$1[44],TSTypeQuery:["exprName","typeArguments"],TSTypeLiteral:l$1[38],TSArrayType:l$1[26],TSTupleType:l$1[35],TSOptionalType:l$1[30],TSRestType:l$1[30],TSNamedTupleMember:["label","elementType"],TSUnionType:l$1[33],TSIntersectionType:l$1[33],TSConditionalType:l$1[45],TSInferType:l$1[46],TSParenthesizedType:l$1[30],TSTypeOperator:l$1[30],TSIndexedAccessType:l$1[39],TSMappedType:["key","constraint","nameType","typeAnnotation"],TSTemplateLiteralType:["quasis","types"],TSLiteralType:l$1[47],TSClassImplements:l$1[48],TSInterfaceHeritage:l$1[48],TSInterfaceDeclaration:l$1[28],TSInterfaceBody:l$1[18],TSTypeAliasDeclaration:["id","typeParameters","typeAnnotation"],TSInstantiationExpression:l$1[48],TSAsExpression:l$1[36],TSSatisfiesExpression:l$1[36],TSTypeAssertion:l$1[36],TSEnumBody:l$1[38],TSEnumDeclaration:l$1[29],TSEnumMember:["id","initializer"],TSModuleDeclaration:l$1[29],TSModuleBlock:l$1[18],TSImportType:["source","options","qualifier","typeArguments"],TSImportEqualsDeclaration:["id","moduleReference"],TSExternalModuleReference:l$1[8],TSNonNullExpression:l$1[8],TSExportAssignment:l$1[8],TSNamespaceExportDeclaration:l$1[24],TSTypeAnnotation:l$1[30],TSTypeParameterInstantiation:l$1[37],TSTypeParameterDeclaration:l$1[37],TSTypeParameter:["name","constraint","default"],ChainExpression:l$1[8],Literal:[],MethodDefinition:l$1[14],PrivateIdentifier:[],Property:l$1[25],PropertyDefinition:l$1[23],AccessorProperty:l$1[40],TSAbstractAccessorProperty:l$1[49],TSAbstractKeyword:[],TSAbstractMethodDefinition:l$1[25],TSAbstractPropertyDefinition:l$1[49],TSAsyncKeyword:[],TSDeclareKeyword:[],TSEmptyBodyFunctionExpression:["id","typeParameters","params","returnType"],TSExportKeyword:[],TSPrivateKeyword:[],TSProtectedKeyword:[],TSPublicKeyword:[],TSReadonlyKeyword:[],TSStaticKeyword:[],AsConstExpression:l$1[8],AsExpression:l$1[36],BigIntTypeAnnotation:[],ComponentDeclaration:["id","params","body","typeParameters","rendersType"],ComponentParameter:["name","local"],ComponentTypeAnnotation:["params","rest","typeParameters","rendersType"],ComponentTypeParameter:l$1[32],ConditionalTypeAnnotation:l$1[45],DeclareComponent:["id","params","rest","typeParameters","rendersType"],DeclareEnum:l$1[29],DeclareHook:l$1[24],DeclareNamespace:l$1[29],EnumBigIntBody:l$1[38],EnumBigIntMember:l$1[17],EnumBody:l$1[38],HookDeclaration:l$1[41],HookTypeAnnotation:["params","returnType","rest","typeParameters"],InferTypeAnnotation:l$1[46],KeyofTypeAnnotation:l$1[15],MatchArrayPattern:["elements","rest"],MatchAsPattern:["pattern","target"],MatchBindingPattern:l$1[24],MatchExpression:l$1[50],MatchExpressionCase:l$1[51],MatchIdentifierPattern:l$1[24],MatchInstanceObjectPattern:l$1[52],MatchInstancePattern:["targetConstructor","properties"],MatchLiteralPattern:l$1[47],MatchMemberPattern:["base","property"],MatchObjectPattern:l$1[52],MatchObjectPatternProperty:["key","pattern"],MatchOrPattern:["patterns"],MatchRestPattern:l$1[15],MatchStatement:l$1[50],MatchStatementCase:l$1[51],MatchUnaryPattern:l$1[15],MatchWildcardPattern:[],NeverTypeAnnotation:[],ObjectTypeMappedTypeProperty:["keyTparam","propType","sourceType","variance"],QualifiedTypeofIdentifier:l$1[34],RecordDeclaration:["id","typeParameters","implements","body"],RecordDeclarationBody:l$1[0],RecordDeclarationImplements:["id","typeArguments"],RecordDeclarationProperty:["key","typeAnnotation","defaultValue"],RecordDeclarationStaticProperty:["key","typeAnnotation","value"],RecordExpression:["recordConstructor","typeArguments","properties"],RecordExpressionProperties:l$1[12],SatisfiesExpression:l$1[36],TupleTypeLabeledElement:["label","elementType","variance"],TupleTypeSpreadElement:["label","typeAnnotation"],TypeOperator:l$1[30],TypePredicate:l$1[44],UndefinedTypeAnnotation:[],UnknownTypeAnnotation:[],NGChainedExpression:l$1[16],NGEmptyExpression:[],NGPipeExpression:["left","right","arguments"],NGMicrosyntax:l$1[18],NGMicrosyntaxAs:["key","alias"],NGMicrosyntaxExpression:["expression","alias"],NGMicrosyntaxKey:[],NGMicrosyntaxKeyedExpression:["key","expression"],NGMicrosyntaxLet:l$1[25],NGRoot:l$1[53],JsExpressionRoot:l$1[53],JsonRoot:l$1[53],TSJSDocAllType:[],TSJSDocUnknownType:[],TSJSDocNullableType:l$1[30],TSJSDocNonNullableType:l$1[30]};var Cl$2=sn$5(bs$3),un$6=Cl$2;function _r$3(e,t){return t(e)||Bs$4(e,{getVisitorKeys:un$6,predicate:t})}function sr$3(e){return e.type==="AssignmentExpression"||e.type==="BinaryExpression"||e.type==="LogicalExpression"||e.type==="NGPipeExpression"||e.type==="ConditionalExpression"||M$6(e)||N$5(e)||e.type==="SequenceExpression"||e.type==="TaggedTemplateExpression"||e.type==="BindExpression"||e.type==="UpdateExpression"&&!e.prefix||de$6(e)||We$5(e)}function Ps$5(e){return e.expressions?e.expressions[0]:e.left??e.test??e.callee??e.object??e.tag??e.argument??e.expression}function an$6(e){if(e.expressions)return ["expressions",0];if(e.left)return ["left"];if(e.test)return ["test"];if(e.object)return ["object"];if(e.callee)return ["callee"];if(e.tag)return ["tag"];if(e.argument)return ["argument"];if(e.expression)return ["expression"];throw new Error("Unexpected node has no left side.")}function Oe$5(e,t){return H$7(t)?Lt$6(t):x$3(t,g$1.Leading,r=>J$6(e,S$4(r)))}function Fl$2(e,t){if(Oe$5(t.originalText,e)||x$3(e,g$1.Leading,r=>te$5(t.originalText,b$2(r),S$4(r)))&&!H$7(e))return  true;if(sr$3(e)){let r=e,n;for(;n=Ps$5(r);)if(r=n,Oe$5(t.originalText,r))return  true}return  false}var xl$2=new WeakMap;function pn$5(e,t){return Z$5(xl$2,e,r=>Fl$2(r,t))}function Pe$6(e){for(;We$5(e);)e=e.expression;return e}function Is$4(e,t,r){let{node:n,key:o,parent:i}=e;switch(i.type){case "ReturnStatement":case "ThrowStatement":if(Al$2(e,t))return  false;break;case "ParenthesizedExpression":return  false;case "ClassDeclaration":case "ClassExpression":if(o==="superClass"){let s=Pe$6(n);if(s.type==="ArrowFunctionExpression"||s.type==="AssignmentExpression"||s.type==="AwaitExpression"||s.type==="BinaryExpression"||s.type==="ConditionalExpression"||s.type==="LogicalExpression"||s.type==="NewExpression"||s.type==="ObjectExpression"||s.type==="SequenceExpression"||s.type==="TaggedTemplateExpression"||s.type==="UnaryExpression"||s.type==="UpdateExpression"||s.type==="YieldExpression"||s.type==="ClassExpression"&&j$5(s.decorators))return  true}break;case "ExportDefaultDeclaration":if(ks$5(e,t,r))return  true;break;case "Decorator":if(o==="expression"&&!Tl$2(n))return  true;break;case "TypeAnnotation":if(e.match(void 0,void 0,(s,u)=>u==="returnType"&&s.type==="ArrowFunctionExpression")&&!(n.type==="NullableTypeAnnotation"&&e.call(()=>r(e,t),"typeAnnotation"))&&gl$1(n))return  true;break;case "VariableDeclarator":if(o==="init"&&e.match(void 0,void 0,(s,u)=>u==="declarations"&&s.type==="VariableDeclaration",(s,u)=>u==="left"&&s.type==="ForInStatement"))return  true;break;case "TSInstantiationExpression":if(o==="expression"&&(n.type==="AwaitExpression"||n.type==="YieldExpression"))return  true;break}}function Al$2(e,t){let{key:r,parent:n}=e;if(!(r==="argument"&&ut$6(n)))return  false;let{node:o}=e;return !!((o.type==="SequenceExpression"||o.type==="AssignmentExpression")&&pn$5(o,t))}function ks$5(e,t,r){let{node:n,parent:o}=e;return n.type==="FunctionExpression"||n.type==="ClassExpression"?o.type==="ExportDefaultDeclaration"||!r(e,t):!sr$3(n)||o.type!=="ExportDefaultDeclaration"&&r(e,t)?false:e.call(()=>ks$5(e,t,r),...an$6(n))}function Tl$2(e){return e.type==="ChainExpression"&&(e=e.expression),Lo$3(e)||M$6(e)&&!e.optional&&Lo$3(e.callee)}function Lo$3(e){return e.type==="Identifier"?true:N$5(e)?!e.computed&&!e.optional&&e.property.type==="Identifier"&&Lo$3(e.object):false}function gl$1(e){return _r$3(e,t=>t.type==="ObjectTypeAnnotation"&&_r$3(t,r=>r.type==="FunctionTypeAnnotation"))}function ws$3(e,t){if(e.isRoot)return  false;let{node:r,key:n,parent:o}=e;if(t.__isInHtmlInterpolation&&!t.bracketSpacing&&Bl$2(r)&&Nr$4(e))return  true;if(hl$1(r))return  false;if(r.type==="Identifier")return Ss$3(e);if(r.type==="ObjectExpression"||r.type==="FunctionExpression"||r.type==="ClassExpression"||r.type==="DoExpression"){let s=e.findAncestor(u=>u.type==="ExpressionStatement")?.expression;if(s&&Ce$6(s,u=>u===r))return  true}if(r.type==="ObjectExpression"){let s=e.findAncestor(u=>u.type==="ArrowFunctionExpression")?.body;if(s&&s.type!=="SequenceExpression"&&s.type!=="AssignmentExpression"&&Ce$6(s,u=>u===r))return  true}let i=Is$4(e,t,ws$3);if(typeof i=="boolean")return i;switch(r.type){case "UpdateExpression":if(o.type==="UnaryExpression")return r.prefix&&(r.operator==="++"&&o.operator==="+"||r.operator==="--"&&o.operator==="-");case "UnaryExpression":switch(o.type){case "UnaryExpression":return r.operator===o.operator&&(r.operator==="+"||r.operator==="-");case "BindExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "TaggedTemplateExpression":return  true;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "BinaryExpression":return n==="left"&&r.type==="UnaryExpression"&&(o.operator==="in"||o.operator==="instanceof")?true:n==="left"&&o.operator==="**";case "TSNonNullExpression":return  true;default:return  false}case "BinaryExpression":if(o.type==="UpdateExpression"||r.operator==="in"&&Sl$3(e))return  true;if(r.operator==="|>"&&r.extra?.parenthesized){let s=e.grandparent;if(s.type==="BinaryExpression"&&s.operator==="|>")return  true}case "TSTypeAssertion":case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "LogicalExpression":switch(o.type){case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":return !de$6(r);case "ConditionalExpression":return de$6(r)||Ts$3(r);case "CallExpression":case "NewExpression":case "OptionalCallExpression":return n==="callee";case "ClassExpression":case "ClassDeclaration":return n==="superClass";case "TSTypeAssertion":case "TaggedTemplateExpression":case "JSXSpreadAttribute":case "SpreadElement":case "BindExpression":case "AwaitExpression":case "TSNonNullExpression":case "UpdateExpression":return  true;case "UnaryExpression":if(!x$3(r))return  true;break;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "AssignmentExpression":case "AssignmentPattern":return n==="left"&&(r.type==="TSTypeAssertion"||de$6(r));case "LogicalExpression":if(r.type==="LogicalExpression")return o.operator!==r.operator;case "BinaryExpression":{let{operator:s,type:u}=r;if(!s&&u!=="TSTypeAssertion")return  true;let a=ir$5(s),c=o.operator,f=ir$5(c);return !!(f>a||n==="right"&&f===a||f===a&&!Lr$5(c,s)||f<a&&s==="%"&&(c==="+"||c==="-")||As$4(c))}default:return  false}break;case "SequenceExpression":return o.type!=="ForStatement";case "YieldExpression":if(o.type==="AwaitExpression"||o.type==="TSTypeAssertion")return  true;case "AwaitExpression":switch(o.type){case "TaggedTemplateExpression":case "UnaryExpression":case "LogicalExpression":case "SpreadElement":case "TSAsExpression":case "TSSatisfiesExpression":case "TSNonNullExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "BindExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "ConditionalExpression":return n==="test";case "BinaryExpression":return !(!r.argument&&o.operator==="|>");default:return  false}case "TSFunctionType":if(e.match(s=>s.type==="TSFunctionType",(s,u)=>u==="typeAnnotation"&&s.type==="TSTypeAnnotation",(s,u)=>u==="returnType"&&s.type==="ArrowFunctionExpression"))return  true;case "TSConditionalType":case "TSConstructorType":case "ConditionalTypeAnnotation":if(n==="extendsType"&&Qe$6(r)&&o.type===r.type||n==="constraint"&&r.type==="TSConditionalType"&&o.type==="TSTypeParameter"||n==="typeAnnotation"&&r.type==="ConditionalTypeAnnotation"&&o.type==="TypeAnnotation"&&e.grandparent.type==="TypeParameter"&&e.grandparent.bound===o&&e.grandparent.usesExtendsBound||n==="checkType"&&Qe$6(o))return  true;if(n==="extendsType"&&o.type==="TSConditionalType"){let{typeAnnotation:s}=r.returnType||r.typeAnnotation;if(s.type==="TSTypePredicate"&&s.typeAnnotation&&(s=s.typeAnnotation.typeAnnotation),s.type==="TSInferType"&&s.typeParameter.constraint)return  true}case "TSUnionType":case "TSIntersectionType":if(pe$7(o)||At$7(o))return  true;case "TSInferType":if(r.type==="TSInferType"){if(o.type==="TSRestType")return  false;if(n==="types"&&(o.type==="TSUnionType"||o.type==="TSIntersectionType")&&r.typeParameter.type==="TSTypeParameter"&&r.typeParameter.constraint)return  true}case "TSTypeOperator":return o.type==="TSArrayType"||o.type==="TSOptionalType"||o.type==="TSRestType"||n==="objectType"&&o.type==="TSIndexedAccessType"||o.type==="TSTypeOperator"||o.type==="TSTypeAnnotation"&&e.grandparent.type.startsWith("TSJSDoc");case "TSTypeQuery":return n==="objectType"&&o.type==="TSIndexedAccessType"||n==="elementType"&&o.type==="TSArrayType";case "TypeOperator":return o.type==="ArrayTypeAnnotation"||o.type==="NullableTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType")||o.type==="TypeOperator";case "TypeofTypeAnnotation":case "KeyofTypeAnnotation":return n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType")||n==="elementType"&&o.type==="ArrayTypeAnnotation";case "ArrayTypeAnnotation":return o.type==="NullableTypeAnnotation";case "IntersectionTypeAnnotation":case "UnionTypeAnnotation":return o.type==="TypeOperator"||o.type==="KeyofTypeAnnotation"||o.type==="ArrayTypeAnnotation"||o.type==="NullableTypeAnnotation"||o.type==="IntersectionTypeAnnotation"||o.type==="UnionTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType");case "InferTypeAnnotation":case "NullableTypeAnnotation":if(o.type==="ArrayTypeAnnotation"||n==="objectType"&&(o.type==="IndexedAccessType"||o.type==="OptionalIndexedAccessType"))return  true;break;case "ComponentTypeAnnotation":case "FunctionTypeAnnotation":{if(r.type==="ComponentTypeAnnotation"&&(r.rendersType===null||r.rendersType===void 0))return  false;if(e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression")||e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="NullableTypeAnnotation",(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression")||e.match(void 0,(u,a)=>a==="typeAnnotation"&&u.type==="TypePredicate",(u,a)=>a==="typeAnnotation"&&u.type==="TypeAnnotation",(u,a)=>a==="returnType"&&u.type==="ArrowFunctionExpression"))return  true;let s=o.type==="NullableTypeAnnotation"?e.grandparent:o;return s.type==="UnionTypeAnnotation"||s.type==="IntersectionTypeAnnotation"||s.type==="ArrayTypeAnnotation"||n==="objectType"&&(s.type==="IndexedAccessType"||s.type==="OptionalIndexedAccessType")||n==="checkType"&&o.type==="ConditionalTypeAnnotation"||n==="extendsType"&&o.type==="ConditionalTypeAnnotation"&&r.returnType?.type==="InferTypeAnnotation"&&r.returnType.typeParameter.bound||s.type==="NullableTypeAnnotation"||o.type==="FunctionTypeParam"&&o.name===null&&ee$6(r).some(u=>u.typeAnnotation?.type==="NullableTypeAnnotation")}case "OptionalIndexedAccessType":return n==="objectType"&&o.type==="IndexedAccessType";case "StringLiteral":case "NumericLiteral":case "Literal":if(typeof r.value=="string"&&o.type==="ExpressionStatement"&&typeof o.directive!="string"){let s=e.grandparent;return s.type==="Program"||s.type==="BlockStatement"}return n==="object"&&N$5(o)&&Ee$7(r);case "AssignmentExpression":return !((n==="init"||n==="update")&&o.type==="ForStatement"||n==="expression"&&r.left.type!=="ObjectPattern"&&o.type==="ExpressionStatement"||n==="key"&&o.type==="TSPropertySignature"||o.type==="AssignmentExpression"||n==="expressions"&&o.type==="SequenceExpression"&&e.match(void 0,void 0,(s,u)=>(u==="init"||u==="update")&&s.type==="ForStatement")||n==="value"&&o.type==="Property"&&e.match(void 0,void 0,(s,u)=>u==="properties"&&s.type==="ObjectPattern")||o.type==="NGChainedExpression"||n==="node"&&o.type==="JsExpressionRoot");case "ConditionalExpression":switch(o.type){case "TaggedTemplateExpression":case "UnaryExpression":case "SpreadElement":case "BinaryExpression":case "LogicalExpression":case "NGPipeExpression":case "AwaitExpression":case "JSXSpreadAttribute":case "TSTypeAssertion":case "TypeCastExpression":case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "TSNonNullExpression":return  true;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "ConditionalExpression":return t.experimentalTernaries?false:n==="test";case "MemberExpression":case "OptionalMemberExpression":return n==="object";default:return  false}case "FunctionExpression":switch(o.type){case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "TaggedTemplateExpression":return  true;case "ExportDefaultDeclaration":return n==="declaration";default:return  false}case "ArrowFunctionExpression":switch(o.type){case "BinaryExpression":return o.operator!=="|>"||r.extra?.parenthesized;case "NewExpression":case "CallExpression":case "OptionalCallExpression":return n==="callee";case "MemberExpression":case "OptionalMemberExpression":return n==="object";case "TSAsExpression":case "TSSatisfiesExpression":case "AsExpression":case "AsConstExpression":case "SatisfiesExpression":case "TSNonNullExpression":case "BindExpression":case "TaggedTemplateExpression":case "UnaryExpression":case "LogicalExpression":case "AwaitExpression":case "TSTypeAssertion":case "MatchExpressionCase":return  true;case "TSInstantiationExpression":return n==="expression";case "ConditionalExpression":return n==="test";default:return  false}case "ClassExpression":switch(o.type){case "NewExpression":return n==="callee";case "ExportDefaultDeclaration":return n==="declaration";default:return  false}case "OptionalMemberExpression":case "OptionalCallExpression":case "ChainExpression":case "TSNonNullExpression":if(hs$4(e))return  true;case "CallExpression":case "MemberExpression":case "TaggedTemplateExpression":case "ImportExpression":if(n==="callee"&&(o.type==="BindExpression"||o.type==="NewExpression")){let s=r;for(;s;)switch(s.type){case "CallExpression":case "ImportExpression":return  true;case "MemberExpression":case "OptionalMemberExpression":case "BindExpression":s=s.object;break;case "TaggedTemplateExpression":s=s.tag;break;case "TSNonNullExpression":s=s.expression;break;default:return  false}}return  false;case "BindExpression":return n==="callee"&&(o.type==="BindExpression"||o.type==="NewExpression")||n==="object"&&N$5(o);case "NGPipeExpression":return !(o.type==="NGRoot"||o.type==="NGMicrosyntaxExpression"||o.type==="ObjectProperty"&&!r.extra?.parenthesized||Y$5(o)||n==="arguments"&&M$6(o)||n==="right"&&o.type==="NGPipeExpression"||n==="property"&&o.type==="MemberExpression"||o.type==="AssignmentExpression");case "JSXFragment":case "JSXElement":return n==="callee"||n==="left"&&o.type==="BinaryExpression"&&o.operator==="<"||!Y$5(o)&&o.type!=="ArrowFunctionExpression"&&o.type!=="AssignmentExpression"&&o.type!=="AssignmentPattern"&&o.type!=="BinaryExpression"&&o.type!=="ConditionalExpression"&&o.type!=="ExpressionStatement"&&o.type!=="JsExpressionRoot"&&o.type!=="JSXAttribute"&&o.type!=="JSXElement"&&o.type!=="JSXExpressionContainer"&&o.type!=="JSXFragment"&&o.type!=="LogicalExpression"&&!Tt$8(o)&&!Ge$5(o)&&!ut$6(o)&&o.type!=="TypeCastExpression"&&o.type!=="VariableDeclarator"&&o.type!=="YieldExpression"&&o.type!=="MatchExpressionCase"&&!(n==="declaration"&&o.type==="ExportDefaultDeclaration");case "TSInstantiationExpression":return n==="object"&&N$5(o);case "MatchOrPattern":return o.type==="MatchAsPattern"}return  false}var hl$1=B$5(["BlockStatement","BreakStatement","ComponentDeclaration","ClassBody","ClassDeclaration","ClassMethod","ClassProperty","PropertyDefinition","ClassPrivateProperty","ContinueStatement","DebuggerStatement","DeclareComponent","DeclareClass","DeclareExportAllDeclaration","DeclareExportDeclaration","DeclareFunction","DeclareHook","DeclareInterface","DeclareModule","DeclareModuleExports","DeclareNamespace","DeclareVariable","DeclareEnum","DoWhileStatement","EnumDeclaration","ExportAllDeclaration","ExportDefaultDeclaration","ExportNamedDeclaration","ExpressionStatement","ForInStatement","ForOfStatement","ForStatement","FunctionDeclaration","HookDeclaration","IfStatement","ImportDeclaration","InterfaceDeclaration","LabeledStatement","MethodDefinition","ReturnStatement","SwitchStatement","ThrowStatement","TryStatement","TSDeclareFunction","TSEnumDeclaration","TSImportEqualsDeclaration","TSInterfaceDeclaration","TSModuleDeclaration","TSNamespaceExportDeclaration","TypeAlias","VariableDeclaration","WhileStatement","WithStatement"]);function Sl$3(e){let t=0,{node:r}=e;for(;r;){let n=e.getParentNode(t++);if(n?.type==="ForStatement"&&n.init===r)return  true;r=n;}return  false}function Bl$2(e){return ie$6(e)}function Nr$4(e){let{parent:t,key:r}=e;switch(t.type){case "NGPipeExpression":if(r==="arguments"&&e.isLast)return e.callParent(Nr$4);break;case "ObjectProperty":if(r==="value")return e.callParent(()=>e.key==="properties"&&e.isLast);break;case "BinaryExpression":case "LogicalExpression":if(r==="right")return e.callParent(Nr$4);break;case "ConditionalExpression":if(r==="alternate")return e.callParent(Nr$4);break;case "UnaryExpression":if(t.prefix&&e.callParent(Nr$4))return  true;break}return  false}var oe$6=ws$3;var ze$5="string",Me$6="array",ct$5="cursor",Ze$7="indent",et$7="align",lt$5="trim",ge$7="group",Ue$6="fill",_e$5="if-break",tt$7="indent-if-break",rt$8="line-suffix",He$6="line-suffix-boundary",Fe$8="line",Ne$6="label",qe$7="break-parent",cn$6=new Set([ct$5,Ze$7,et$7,lt$5,ge$7,Ue$6,_e$5,tt$7,rt$8,He$6,Fe$8,Ne$6,qe$7]);function bl$2(e){if(typeof e=="string")return ze$5;if(Array.isArray(e))return Me$6;if(!e)return;let{type:t}=e;if(cn$6.has(t))return t}var Xe$7=bl$2;var Pl$3=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Il$2(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}',
 Expected it to be 'string' or 'object'.`;if(Xe$7(e))throw new Error("doc is valid.");let r=Object.prototype.toString.call(e);if(r!=="[object Object]")return `Unexpected doc '${r}'.`;let n=Pl$3([...cn$6].map(o=>`'${o}'`));return `Unexpected doc.type '${e.type}'.
 Expected it to be ${n}.`}var Oo$3=class Oo extends Error{name="InvalidDocError";constructor(t){super(Il$2(t)),this.doc=t;}},Ot$7=Oo$3;var Ls$3={};function kl$3(e,t,r,n){let o=[e];for(;o.length>0;){let i=o.pop();if(i===Ls$3){r(o.pop());continue}r&&o.push(i,Ls$3);let s=Xe$7(i);if(!s)throw new Ot$7(i);if(t?.(i)!==false)switch(s){case Me$6:case Ue$6:{let u=s===Me$6?i:i.parts;for(let a=u.length,c=a-1;c>=0;--c)o.push(u[c]);break}case _e$5:o.push(i.flatContents,i.breakContents);break;case ge$7:if(n&&i.expandedStates)for(let u=i.expandedStates.length,a=u-1;a>=0;--a)o.push(i.expandedStates[a]);else o.push(i.contents);break;case et$7:case Ze$7:case tt$7:case Ne$6:case rt$8:o.push(i.contents);break;case ze$5:case ct$5:case lt$5:case He$6:case Fe$8:case qe$7:break;default:throw new Ot$7(i)}}}var ln$7=kl$3;function gt$5(e,t){if(typeof e=="string")return t(e);let r=new Map;return n(e);function n(i){return Z$5(r,i,o)}function o(i){switch(Xe$7(i)){case Me$6:return t(i.map(n));case Ue$6:return t({...i,parts:i.parts.map(n)});case _e$5:return t({...i,breakContents:n(i.breakContents),flatContents:n(i.flatContents)});case ge$7:{let{expandedStates:s,contents:u}=i;return s?(s=s.map(n),u=s[0]):u=n(u),t({...i,contents:u,expandedStates:s})}case et$7:case Ze$7:case tt$7:case Ne$6:case rt$8:return t({...i,contents:n(i.contents)});case ze$5:case ct$5:case lt$5:case He$6:case Fe$8:case qe$7:return t(i);default:throw new Ot$7(i)}}}function Ms$4(e,t,r){let n=r,o=false;function i(s){if(o)return  false;let u=t(s);u!==void 0&&(o=true,n=u);}return ln$7(e,i),n}function wl$1(e){if(e.type===ge$7&&e.break||e.type===Fe$8&&e.hard||e.type===qe$7)return  true}function ue$6(e){return Ms$4(e,wl$1,false)}function Os$3(e){if(e.length>0){let t=w$4(0,e,-1);!t.expandedStates&&!t.break&&(t.break="propagated");}return null}function _s$3(e){let t=new Set,r=[];function n(i){if(i.type===qe$7&&Os$3(r),i.type===ge$7){if(r.push(i),t.has(i))return  false;t.add(i);}}function o(i){i.type===ge$7&&r.pop().break&&Os$3(r);}ln$7(e,n,o,true);}function Ll$2(e){return e.type===Fe$8&&!e.hard?e.soft?"":" ":e.type===_e$5?e.flatContents:e}function Jt$6(e){return gt$5(e,Ll$2)}function Ol$2(e){switch(Xe$7(e)){case Ue$6:{let{parts:t}=e;if(t.every(r=>r===""))return "";if(t.length===1)return t[0];break}case ge$7:if(!e.contents&&!e.id&&!e.break&&!e.expandedStates)return "";if(e.contents.type===ge$7&&e.contents.id===e.id&&e.contents.break===e.break&&e.contents.expandedStates===e.expandedStates)return e.contents;break;case et$7:case Ze$7:case tt$7:case rt$8:if(!e.contents)return "";break;case _e$5:if(!e.flatContents&&!e.breakContents)return "";break;case Me$6:{let t=[];for(let r of e){if(!r)continue;let[n,...o]=Array.isArray(r)?r:[r];typeof n=="string"&&typeof w$4(0,t,-1)=="string"?t[t.length-1]+=n:t.push(n),t.push(...o);}return t.length===0?"":t.length===1?t[0]:t}case ze$5:case ct$5:case lt$5:case He$6:case Fe$8:case Ne$6:case qe$7:break;default:throw new Ot$7(e)}return e}function ur$5(e){return gt$5(e,t=>Ol$2(t))}function Ve$6(e,t=ar$5){return gt$5(e,r=>typeof r=="string"?L$3(t,r.split(`
 `)):r)}function Ml$2(e){if(e.type===Fe$8)return  true}function Ns$3(e){return Ms$4(e,Ml$2,false)}function mn$6(e,t){return e.type===Ne$6?{...e,contents:t(e.contents)}:t(e)}function js$4(e){let t=true;return ln$7(e,r=>{switch(Xe$7(r)){case ze$5:if(r==="")break;case lt$5:case He$6:case Fe$8:case qe$7:return t=false,false}}),t}var fn$6=Re$7;function m$3(e){return {type:Ze$7,contents:e}}function Se$7(e,t){return {type:et$7,contents:t,n:e}}function Ws$4(e){return Se$7(Number.NEGATIVE_INFINITY,e)}function Js$3(e){return Se$7({type:"root"},e)}function Dn$7(e){return Se$7(-1,e)}function Gs$4(e,t,r){let n=e;if(t>0){for(let o=0;o<Math.floor(t/r);++o)n=m$3(n);n=Se$7(t%r,n),n=Se$7(Number.NEGATIVE_INFINITY,n);}return n}var je$7={type:qe$7};var jr$5={type:ct$5};function yn$7(e){return {type:Ue$6,parts:e}}function p$2(e,t={}){return fn$6(t.expandedStates),{type:ge$7,id:t.id,contents:e,break:!!t.shouldBreak,expandedStates:t.expandedStates}}function mt$7(e,t){return p$2(e[0],{...t,expandedStates:e})}function O$4(e,t="",r={}){return {type:_e$5,breakContents:e,flatContents:t,groupId:r.groupId}}function ht$6(e,t){return {type:tt$7,contents:e,groupId:t.groupId,negate:t.negate}}function L$3(e,t){let r=[];for(let n=0;n<t.length;n++)n!==0&&r.push(e),r.push(t[n]);return r}function Et$6(e,t){return e?{type:Ne$6,label:e,contents:t}:t}var T$5={type:Fe$8},D$4={type:Fe$8,soft:true},Mo$3={type:Fe$8,hard:true},d$2=[Mo$3,je$7],_l$1={type:Fe$8,hard:true,literal:true},ar$5=[_l$1,je$7];function _o$3(e){return {type:rt$8,contents:e}}var Be$6={type:He$6};var Nl$2="cr",jl$2="crlf";var vl$1="\r",Rl$2=`\r
@@ -331874,7 +333210,7 @@ $1 $2
 `)){if(r=r.trimStart(),!r.startsWith("*"))return [];t.push(r);}return t}var mf$1=new WeakMap;function ii$7(e){return Z$5(mf$1,e,lf$1)}function vn$6(e){return ii$7(e).length>0}function na$3(e,t){let r=e.node;if(Le$4(r))return t.originalText.slice(b$2(r),S$4(r)).trimEnd();if(vn$6(r))return ff$1(r);if(le$7(r))return ["/*",Ve$6(r.value),"*/"];throw new Error("Not a comment: "+JSON.stringify(r))}function ff$1(e){let t=ii$7(e),r=e.value[0]==="*"&&e.value[1]!=="*";return ["/",t.map((n,o)=>{if(o===0)return [n.trimEnd(),d$2];if(o===t.length-1)return [" ",n];let i=n.trimEnd(),s=[" ",i];return r&&i!=="*"&&n.endsWith("  ")?[s,"  ",Js$3(ar$5)]:[s,d$2]}),"/"]}function si$6(e){if(typeof e!="string")throw new TypeError("Expected a string");return e.replace(/[|\\{}()[\]^$+*?.]/g,"\\$&").replace(/-/g,"\\x2d")}var ui$6=class ui{#e;constructor(t){this.#e=new Set(t);}getLeadingWhitespaceCount(t){let r=this.#e,n=0;for(let o=0;o<t.length&&r.has(t.charAt(o));o++)n++;return n}getTrailingWhitespaceCount(t){let r=this.#e,n=0;for(let o=t.length-1;o>=0&&r.has(t.charAt(o));o--)n++;return n}getLeadingWhitespace(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(0,r)}getTrailingWhitespace(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(t.length-r)}hasLeadingWhitespace(t){return this.#e.has(t.charAt(0))}hasTrailingWhitespace(t){return this.#e.has(w$4(0,t,-1))}trimStart(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(r)}trimEnd(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(0,t.length-r)}trim(t){return this.trimEnd(this.trimStart(t))}split(t,r=false){let n=`[${si$6([...this.#e].join(""))}]+`,o=new RegExp(r?`(${n})`:n);return t.split(o)}hasWhitespaceCharacter(t){let r=this.#e;return Array.prototype.some.call(t,n=>r.has(n))}hasNonWhitespaceCharacter(t){let r=this.#e;return Array.prototype.some.call(t,n=>!r.has(n))}isWhitespaceOnly(t){let r=this.#e;return Array.prototype.every.call(t,n=>r.has(n))}#t(t){let r=Number.POSITIVE_INFINITY;for(let n of t.split(`
 `)){if(n.length===0)continue;let o=this.getLeadingWhitespaceCount(n);if(o===0)return 0;n.length!==o&&o<r&&(r=o);}return r===Number.POSITIVE_INFINITY?0:r}dedentString(t){let r=this.#t(t);return r===0?t:t.split(`
 `).map(n=>n.slice(r)).join(`
-`)}},oa$4=ui$6;var dr$4=new oa$4(` 
+`)}},oa$4=ui$6;var dr$4=new oa$4(`
 \r	`);function Xt$6(e){return e.type==="JSXText"&&(dr$4.hasNonWhitespaceCharacter(ye$6(e))||!/\n/.test(ye$6(e)))}function ia$3(e){let{node:t,parent:r}=e;if(!H$7(t)||!H$7(r))return  false;let{index:n,siblings:o}=e,i;for(let s=n;s>0;s--){let u=o[s-1];if(!(u.type==="JSXText"&&!Xt$6(u))){i=u;break}}return i?.type==="JSXExpressionContainer"&&i.expression.type==="JSXEmptyExpression"&&Lt$6(i.expression)}function Df$2(e){return Lt$6(e.node)||ia$3(e)}var Cr$3=Df$2;var ai$5=class ai extends Error{name="UnexpectedNodeError";constructor(t,r,n="type"){super(`Unexpected ${r} node ${n}: ${JSON.stringify(t[n])}.`),this.node=t;}},it$7=ai$5;function sa$4(e){return e.type==="CallExpression"&&!e.optional&&e.arguments.length===1&&e.callee.type==="Identifier"&&e.callee.name==="Boolean"}var yf$1=0;function Rn$8(e,t,r){let{node:n,parent:o,grandparent:i,key:s}=e,u=s!=="body"&&(o.type==="IfStatement"||o.type==="WhileStatement"||o.type==="SwitchStatement"||o.type==="DoWhileStatement"),a=n.operator==="|>"&&e.root.extra?.__isUsingHackPipeline,c=pi$5(e,t,r,false,u);if(u)return c;if(a)return p$2(c);if(s==="callee"&&Tt$8(o)||o.type==="UnaryExpression"&&!x$3(n)||N$5(o)&&!o.computed)return p$2([m$3([D$4,...c]),D$4]);let f=ut$6(o)||o.type==="JSXExpressionContainer"&&i.type==="JSXAttribute"||n.operator!=="|"&&o.type==="JsExpressionRoot"||n.type!=="NGPipeExpression"&&(o.type==="NGRoot"&&t.parser==="__ng_binding"||o.type==="NGMicrosyntaxExpression"&&i.type==="NGMicrosyntax"&&i.body.length===1)||n===o.body&&o.type==="ArrowFunctionExpression"||n!==o.body&&o.type==="ForStatement"||o.type==="ConditionalExpression"&&!ut$6(i)&&!Tt$8(i)||o.type==="TemplateLiteral"||s==="argument"&&o.type==="UnaryExpression"||s==="arguments"&&sa$4(o),y=o.type==="AssignmentExpression"||o.type==="VariableDeclarator"||o.type==="ClassProperty"||o.type==="PropertyDefinition"||o.type==="TSAbstractPropertyDefinition"||o.type==="ClassPrivateProperty"||Ge$5(o),F=be$8(n.left)&&Lr$5(n.operator,n.left.operator);if(f||Fr$3(n)&&!F||!Fr$3(n)&&y)return p$2(c);if(c.length===0)return "";let A=H$7(n.right),E=c.findIndex(v=>typeof v!="string"&&!Array.isArray(v)&&v.type===ge$7),P=c.slice(0,E===-1?1:E+1),C=c.slice(P.length,A?-1:void 0),I=Symbol("logicalChain-"+ ++yf$1),k=p$2([...P,m$3(C)],{id:I});if(!A)return k;let h=w$4(0,c,-1);return p$2([k,ht$6(h,{groupId:I})])}function pi$5(e,t,r,n,o){let{node:i}=e;if(!be$8(i))return [p$2(r())];let s=[];Lr$5(i.operator,i.left.operator)?s=e.call(()=>pi$5(e,t,r,true,o),"left"):s.push(p$2(r("left")));let u=Fr$3(i),a=i.right.type==="ChainExpression"?i.right.expression:i.right,c=(i.type==="NGPipeExpression"||i.operator==="|>"||Ef$2(e,t))&&!Oe$5(t.originalText,a),y=!x$3(a,g$1.Leading,nr$5)&&Oe$5(t.originalText,a),F=i.type==="NGPipeExpression"?"|":i.operator,A=i.type==="NGPipeExpression"&&i.arguments.length>0?p$2(m$3([D$4,": ",L$3([T$5,": "],e.map(()=>Se$7(2,p$2(r())),"arguments"))])):"",E;if(u)E=[F,Oe$5(t.originalText,a)?m$3([T$5,r("right"),A]):[" ",r("right"),A]];else {let h=F==="|>"&&e.root.extra?.__isUsingHackPipeline?e.call(()=>pi$5(e,t,r,true,o),"right"):r("right");if(t.experimentalOperatorPosition==="start"){let v="";if(y)switch(Xe$7(h)){case Me$6:v=h[0],h.shift();break;case Ne$6:v=h.contents[0],h.contents.shift();break}E=[T$5,v,F," ",h,A];}else E=[c?T$5:"",F,c?" ":T$5,h,A];}let{parent:P}=e,C=x$3(i.left,g$1.Trailing|g$1.Line);if((C||!(o&&i.type==="LogicalExpression")&&P.type!==i.type&&i.left.type!==i.type&&i.right.type!==i.type)&&(E=p$2(E,{shouldBreak:C})),t.experimentalOperatorPosition==="start"?s.push(u||y?" ":"",E):s.push(c?"":" ",E),n&&x$3(i)){let k=ur$5(Q$5(e,s,t));return k.type===Ue$6?k.parts:Array.isArray(k)?k:[k]}return s}function Fr$3(e){return e.type!=="LogicalExpression"?false:!!(ie$6(e.right)&&e.right.properties.length>0||Y$5(e.right)&&e.right.elements.length>0||H$7(e.right))}var ua$2=e=>e.type==="BinaryExpression"&&e.operator==="|";function Ef$2(e,t){return (t.parser==="__vue_expression"||t.parser==="__vue_ts_expression")&&ua$2(e.node)&&!e.hasAncestor(r=>!ua$2(r)&&r.type!=="JsExpressionRoot")}function pa$4(e,t,r){let{node:n}=e;if(n.type.startsWith("NG"))switch(n.type){case "NGRoot":return r("node");case "NGPipeExpression":return Rn$8(e,t,r);case "NGChainedExpression":return p$2(L$3([";",T$5],e.map(()=>Ff$2(e)?r():["(",r(),")"],"expressions")));case "NGEmptyExpression":return "";case "NGMicrosyntax":return e.map(()=>[e.isFirst?"":aa$3(e)?" ":[";",T$5],r()],"body");case "NGMicrosyntaxKey":return /^[$_a-z][\w$]*(?:-[$_a-z][\w$])*$/i.test(n.name)?n.name:JSON.stringify(n.name);case "NGMicrosyntaxExpression":return [r("expression"),n.alias===null?"":[" as ",r("alias")]];case "NGMicrosyntaxKeyedExpression":{let{index:o,parent:i}=e,s=aa$3(e)||df$1(e)||(o===1&&(n.key.name==="then"||n.key.name==="else"||n.key.name==="as")||o===2&&(n.key.name==="else"&&i.body[o-1].type==="NGMicrosyntaxKeyedExpression"&&i.body[o-1].key.name==="then"||n.key.name==="track"))&&i.body[0].type==="NGMicrosyntaxExpression";return [r("key"),s?" ":": ",r("expression")]}case "NGMicrosyntaxLet":return ["let ",r("key"),n.value===null?"":[" = ",r("value")]];case "NGMicrosyntaxAs":return [r("key")," as ",r("alias")];default:throw new it$7(n,"Angular")}}function aa$3({node:e,index:t}){return e.type==="NGMicrosyntaxKeyedExpression"&&e.key.name==="of"&&t===1}function df$1(e){let{node:t}=e;return e.parent.body[1].key.name==="of"&&t.type==="NGMicrosyntaxKeyedExpression"&&t.key.name==="track"&&t.key.type==="NGMicrosyntaxKey"}var Cf$1=B$5(["CallExpression","OptionalCallExpression","AssignmentExpression"]);function Ff$2({node:e}){return _r$3(e,Cf$1)}function ci$6(e,t,r){let{node:n}=e;return p$2([L$3(T$5,e.map(r,"decorators")),la$3(n,t)?d$2:T$5])}function ca$3(e,t,r){return ma$3(e.node)?[L$3(d$2,e.map(r,"declaration","decorators")),d$2]:""}function Wn$6(e,t,r){let{node:n,parent:o}=e,{decorators:i}=n;if(!j$5(i)||ma$3(o)||Cr$3(e))return "";let s=n.type==="ClassExpression"||n.type==="ClassDeclaration"||la$3(n,t);return [e.key==="declaration"&&qi$3(o)?d$2:s?je$7:"",L$3(T$5,e.map(r,"decorators")),T$5]}function la$3(e,t){return e.decorators.some(r=>J$6(t.originalText,S$4(r)))}function ma$3(e){if(e.type!=="ExportDefaultDeclaration"&&e.type!=="ExportNamedDeclaration"&&e.type!=="DeclareExportDeclaration")return  false;let t=e.declaration?.decorators;return j$5(t)&&kt$8(e,t[0])}function Jn$6(e){return e.type==="UnaryExpression"&&(e.operator==="+"||e.operator==="-")&&Ee$7(e.argument)}function xr$2(e,t,r){let{node:n}=e,o=[],i=Zt$5(n)?"elementTypes":"elements",s=n[i];if(s.length===0&&!n.inexact)o.push(p$2(["[",Mt$6(e,t),"]"]));else {let u=w$4(0,s,-1),a=u?.type!=="RestElement"&&!n.inexact,c=u===null,f=Symbol("array"),y=!t.__inJestEach&&s.length>1&&s.every((E,P,C)=>{if(!Y$5(E)&&!ie$6(E))return  false;let I=E?.type,k=C[P+1];if(k&&I!==k.type)return  false;let h=Y$5(E)?"elements":"properties";return E[h]&&E[h].length>1})||x$3(n,g$1.Dangling|g$1.Line),F=li$6(n,t),A=a?c?",":gn$6(t)?F?O$4(",","",{groupId:f}):O$4(","):"":"";o.push(p$2(["[",m$3([D$4,F?Af$1(e,t,r,A):[xf$1(e,t,r,i,n.inexact),A],W$3(e,t)]),D$4,"]"],{shouldBreak:y,id:f}));}return o.push($$3(e),G$6(e,r)),o}function li$6(e,t){return Y$5(e)&&e.elements.length>0&&e.elements.every(r=>r&&(Ee$7(r)||Jn$6(r)&&!x$3(r.argument))&&!x$3(r,g$1.Trailing|g$1.Line,n=>!J$6(t.originalText,b$2(n),{backwards:true})))}function fa$2({node:e},{originalText:t}){let r=S$4(e);if(r===b$2(e))return  false;let{length:n}=t;for(;r<n&&t[r]!==",";)r=tr$4(t,rr$5(t,r+1));return Gt$6(t,r)}function xf$1(e,t,r,n,o){let i=[];return e.each(({node:s,isLast:u})=>{i.push(s?p$2(r()):""),(!u||o)&&i.push([",",T$5,s&&fa$2(e,t)?D$4:""]);},n),o&&i.push("..."),i}function Af$1(e,t,r,n){let o=[];return e.each(({isLast:i,next:s})=>{o.push([r(),i?n:","]),i||o.push(fa$2(e,t)?[d$2,d$2]:x$3(s,g$1.Leading|g$1.Line)?d$2:T$5);},"elements"),yn$7(o)}function mi$6(e){return e.quasis.some(t=>t.value.raw.includes(`
 `))}function Gn$7(e,t){return (e.type==="TemplateLiteral"&&mi$6(e)||e.type==="TaggedTemplateExpression"&&mi$6(e.quasi))&&!J$6(t,b$2(e),{backwards:true})}var Tf$1=new WeakMap;function Da$3(e){return Z$5(Tf$1,e,t=>t.type==="ConditionalExpression"&&!Ce$6(t,r=>r.type==="ObjectExpression"))}var gf$2=e=>e.type==="SequenceExpression";function ya$2(e,t,r,n={}){let o=[],i,s=[],u=false,a=!n.expandLastArg&&e.node.body.type==="ArrowFunctionExpression",c;(function I(){let{node:k}=e,h=hf$1(e,t,r,n);if(o.length===0)o.push(h);else {let{leading:v,trailing:U}=Tn$7(e,t);o.push([v,h]),s.unshift(U);}a&&(u||(u=k.returnType&&ee$6(k).length>0||k.typeParameters||ee$6(k).some(v=>v.type!=="Identifier"))),!a||k.body.type!=="ArrowFunctionExpression"?(i=r("body",n),c=k.body):e.call(I,"body");})();let f=!Oe$5(t.originalText,c)&&(gf$2(c)||Sf$1(c,i,t)||!u&&Da$3(c)),y=e.key==="callee"&&Dt$7(e.parent),F=Symbol("arrow-chain"),A=Bf$1(e,n,{signatureDocs:o,shouldBreak:u}),E=false,P=false,C=false;return a&&(y||n.assignmentLayout)&&(P=true,C=!x$3(e.node,g$1.Leading&g$1.Line),E=n.assignmentLayout==="chain-tail-arrow-chain"||y&&!f),i=bf$1(e,t,n,{bodyDoc:i,bodyComments:s,functionBody:c,shouldPutBodyOnSameLine:f}),p$2([p$2(P?m$3([C?D$4:"",A]):A,{shouldBreak:E,id:F})," =>",a?ht$6(i,{groupId:F}):p$2(i),a&&y?O$4(D$4,"",{groupId:F}):""])}function hf$1(e,t,r,n){let{node:o}=e,i=[];if(o.async&&i.push("async "),kn$5(e,t))i.push(r(["params",0]));else {let u=n.expandLastArg||n.expandFirstArg,a=wn$6(e,r);if(u){if(ue$6(a))throw new St$5;a=p$2(Jt$6(a));}i.push(p$2([Ke$7(e,t,r,u,true),a]));}let s=W$3(e,t,{marker:"commentBeforeArrow"});return s&&i.push(" ",s),i}function Sf$1(e,t,r){return Y$5(e)||ie$6(e)||e.type==="ArrowFunctionExpression"||e.type==="DoExpression"||e.type==="BlockStatement"||H$7(e)||t.label?.hug!==false&&(t.label?.embed||Gn$7(e,r.originalText))}function Bf$1(e,t,{signatureDocs:r,shouldBreak:n}){if(r.length===1)return r[0];let{parent:o,key:i}=e;return i!=="callee"&&Dt$7(o)||be$8(o)?p$2([r[0]," =>",m$3([T$5,L$3([" =>",T$5],r.slice(1))])],{shouldBreak:n}):i==="callee"&&Dt$7(o)||t.assignmentLayout?p$2(L$3([" =>",T$5],r),{shouldBreak:n}):p$2(m$3(L$3([" =>",T$5],r)),{shouldBreak:n})}function bf$1(e,t,r,{bodyDoc:n,bodyComments:o,functionBody:i,shouldPutBodyOnSameLine:s}){let{node:u,parent:a}=e,c=r.expandLastArg?Ie$7(t,"all"):"",f=(r.expandLastArg||a.type==="JSXExpressionContainer")&&!x$3(u)?D$4:"";return s&&Da$3(i)?[" ",p$2([O$4("","("),m$3([D$4,n]),O$4("",")"),c,f]),o]:s?[" ",n,o]:[m$3([T$5,n,o]),c,f]}var Pf$1=.25;function Wr$4(e,t){let{printWidth:r}=t;if(x$3(e))return  false;let n=r*Pf$1;if(e.type==="ThisExpression"||e.type==="Identifier"&&e.name.length<=n||Jn$6(e)&&!x$3(e.argument))return  true;let o=e.type==="Literal"&&"regex"in e&&e.regex.pattern||e.type==="RegExpLiteral"&&e.pattern;return o?o.length<=n:q$6(e)?ot$4(ye$6(e),t).length<=n:e.type==="TemplateLiteral"?e.expressions.length===0&&e.quasis[0].value.raw.length<=n&&!e.quasis[0].value.raw.includes(`
 `):e.type==="UnaryExpression"?Wr$4(e.argument,{printWidth:r}):e.type==="CallExpression"&&e.arguments.length===0&&e.callee.type==="Identifier"?e.callee.name.length<=n-2:er$6(e)}function jt$6(e){return N$5(e)||e.type==="BindExpression"&&!!e.object}function Ea$3(e){if(e.length<=1)return  false;let t=0;for(let r of e)if(wt$6(r)){if(t+=1,t>1)return  true}else if(r=Pe$6(r),M$6(r)){for(let n of se$6(r))if(wt$6(n))return  true}return  false}function Un$6(e){let{node:t,parent:r,key:n}=e;return n==="callee"&&M$6(t)&&M$6(r)&&r.arguments.length>0&&t.arguments.length>r.arguments.length}var If$1=new Set(["!","-","+","~"]),kf$1=B$5(["Identifier","ThisExpression","Super","PrivateName","PrivateIdentifier"]);function st$7(e,t=2){if(t<=0)return  false;let r=n=>st$7(n,t-1);if(e=Pe$6(e),Xr$5(e))return dt$6(e.pattern??e.regex.pattern)<=5;if(er$6(e)||kf$1(e)||e.type==="ArgumentPlaceholder")return  true;if(e.type==="TemplateLiteral")return e.quasis.every(n=>!n.value.raw.includes(`
@@ -331904,7 +333240,7 @@ var flow = /*#__PURE__*/Object.freeze({
 	parsers: RI
 });
 
-var Mn$6=Object.defineProperty;var Oe$4=(e,t)=>{for(var r in t)Mn$6(e,r,{get:t[r],enumerable:true});};var Rn$7={};Oe$4(Rn$7,{languages:()=>Ln$6,parsers:()=>Sr$2,printers:()=>Pi$3});var Jt$5=(e,t)=>(r,s,...n)=>r|1&&s==null?void 0:(t.call(s)??s[e]).apply(s,n);var zn$5=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},Yn$6=Jt$5("replaceAll",function(){if(typeof this=="string")return zn$5}),ct$4=Yn$6;function Gn$6(e){return this[e<0?this.length+e:e]}var Kn$6=Jt$5("at",function(){if(Array.isArray(this)||typeof this=="string")return Gn$6}),V$5=Kn$6;var Wn$5=()=>{},Dt$6=Wn$5;var Ot$6="string",It$6="array",$t$7="cursor",kt$7="indent",Et$5="align",Xt$5="trim",vt$4="group",wt$5="fill",Tt$7="if-break",Zt$4="indent-if-break",te$4="line-suffix",ee$5="line-suffix-boundary",Q$4="line",re$5="label",xt$6="break-parent",ne$5=new Set([$t$7,kt$7,Et$5,Xt$5,vt$4,wt$5,Tt$7,Zt$4,te$4,ee$5,Q$4,re$5,xt$6]);function Lr$4(e,t,r){if(!e.has(t)){let s=r(t);e.set(t,s);}return e.get(t)}function jn$6(e){if(typeof e=="string")return Ot$6;if(Array.isArray(e))return It$6;if(!e)return;let{type:t}=e;if(ne$5.has(t))return t}var se$5=jn$6;var Qn$6=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Jn$5(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}', 
+var Mn$6=Object.defineProperty;var Oe$4=(e,t)=>{for(var r in t)Mn$6(e,r,{get:t[r],enumerable:true});};var Rn$7={};Oe$4(Rn$7,{languages:()=>Ln$6,parsers:()=>Sr$2,printers:()=>Pi$3});var Jt$5=(e,t)=>(r,s,...n)=>r|1&&s==null?void 0:(t.call(s)??s[e]).apply(s,n);var zn$5=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},Yn$6=Jt$5("replaceAll",function(){if(typeof this=="string")return zn$5}),ct$4=Yn$6;function Gn$6(e){return this[e<0?this.length+e:e]}var Kn$6=Jt$5("at",function(){if(Array.isArray(this)||typeof this=="string")return Gn$6}),V$5=Kn$6;var Wn$5=()=>{},Dt$6=Wn$5;var Ot$6="string",It$6="array",$t$7="cursor",kt$7="indent",Et$5="align",Xt$5="trim",vt$4="group",wt$5="fill",Tt$7="if-break",Zt$4="indent-if-break",te$4="line-suffix",ee$5="line-suffix-boundary",Q$4="line",re$5="label",xt$6="break-parent",ne$5=new Set([$t$7,kt$7,Et$5,Xt$5,vt$4,wt$5,Tt$7,Zt$4,te$4,ee$5,Q$4,re$5,xt$6]);function Lr$4(e,t,r){if(!e.has(t)){let s=r(t);e.set(t,s);}return e.get(t)}function jn$6(e){if(typeof e=="string")return Ot$6;if(Array.isArray(e))return It$6;if(!e)return;let{type:t}=e;if(ne$5.has(t))return t}var se$5=jn$6;var Qn$6=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Jn$5(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}',
 Expected it to be 'string' or 'object'.`;if(se$5(e))throw new Error("doc is valid.");let r=Object.prototype.toString.call(e);if(r!=="[object Object]")return `Unexpected doc '${r}'.`;let s=Qn$6([...ne$5].map(n=>`'${n}'`));return `Unexpected doc.type '${e.type}'.
 Expected it to be ${s}.`}var Ie$6=class Ie extends Error{name="InvalidDocError";constructor(t){super(Jn$5(t)),this.doc=t;}},Dr$3=Ie$6;function $n$6(e,t){if(typeof e=="string")return t(e);let r=new Map;return s(e);function s(i){return Lr$4(r,i,n)}function n(i){switch(se$5(i)){case It$6:return t(i.map(s));case wt$5:return t({...i,parts:i.parts.map(s)});case Tt$7:return t({...i,breakContents:s(i.breakContents),flatContents:s(i.flatContents)});case vt$4:{let{expandedStates:a,contents:o}=i;return a?(a=a.map(s),o=a[0]):o=s(o),t({...i,contents:o,expandedStates:a})}case Et$5:case kt$7:case Zt$4:case re$5:case te$4:return t({...i,contents:s(i.contents)});case Ot$6:case $t$7:case Xt$5:case ee$5:case Q$4:case xt$6:return t(i);default:throw new Dr$3(i)}}}function ie$5(e,t=Or$4){return $n$6(e,r=>typeof r=="string"?ut$5(t,r.split(`
 `)):r)}var ae$6=Dt$6;function F$4(e){return {type:kt$7,contents:e}}function Xn$6(e,t){return {type:Et$5,contents:t,n:e}}function Be$5(e){return Xn$6(-1,e)}var Re$6={type:xt$6};function qe$6(e){return {type:wt$5,parts:e}}function I$5(e,t={}){return ae$6(t.expandedStates),{type:vt$4,id:t.id,contents:e,break:!!t.shouldBreak,expandedStates:t.expandedStates}}function Ve$5(e,t="",r={}){return {type:Tt$7,breakContents:e,flatContents:t,groupId:r.groupId}}function ut$5(e,t){let r=[];for(let s=0;s<t.length;s++)s!==0&&r.push(e),r.push(t[s]);return r}var N$4={type:Q$4},H$6={type:Q$4,soft:true},Zn$6={type:Q$4,hard:true},ht$5=[Zn$6,Re$6],ts$4={type:Q$4,hard:true,literal:true},Or$4=[ts$4,Re$6];var Rr$3=Object.freeze({character:"'",codePoint:39}),qr$2=Object.freeze({character:'"',codePoint:34}),es$5=Object.freeze({preferred:Rr$3,alternate:qr$2}),rs$4=Object.freeze({preferred:qr$2,alternate:Rr$3});function oe$5(e,t){let{preferred:r,alternate:s}=t===true||t==="'"?es$5:rs$4,{length:n}=e,i=0,a=0;for(let o=0;o<n;o++){let c=e.charCodeAt(o);c===r.codePoint?i++:c===s.codePoint&&a++;}return (i>a?s:r).character}function Fe$7(e){if(typeof e!="string")throw new TypeError("Expected a string");return e.replace(/[|\\{}()[\]^$+*?.]/g,"\\$&").replace(/-/g,"\\x2d")}var He$5=class He{#t;constructor(t){this.#t=new Set(t);}getLeadingWhitespaceCount(t){let r=this.#t,s=0;for(let n=0;n<t.length&&r.has(t.charAt(n));n++)s++;return s}getTrailingWhitespaceCount(t){let r=this.#t,s=0;for(let n=t.length-1;n>=0&&r.has(t.charAt(n));n--)s++;return s}getLeadingWhitespace(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(0,r)}getTrailingWhitespace(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(t.length-r)}hasLeadingWhitespace(t){return this.#t.has(t.charAt(0))}hasTrailingWhitespace(t){return this.#t.has(V$5(0,t,-1))}trimStart(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(r)}trimEnd(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(0,t.length-r)}trim(t){return this.trimEnd(this.trimStart(t))}split(t,r=false){let s=`[${Fe$7([...this.#t].join(""))}]+`,n=new RegExp(r?`(${s})`:s);return t.split(n)}hasWhitespaceCharacter(t){let r=this.#t;return Array.prototype.some.call(t,s=>r.has(s))}hasNonWhitespaceCharacter(t){let r=this.#t;return Array.prototype.some.call(t,s=>!r.has(s))}isWhitespaceOnly(t){let r=this.#t;return Array.prototype.every.call(t,s=>r.has(s))}#e(t){let r=Number.POSITIVE_INFINITY;for(let s of t.split(`
@@ -331977,7 +333313,7 @@ var graphql = /*#__PURE__*/Object.freeze({
 	printers: oi$5
 });
 
-var Nr$3=Object.defineProperty;var Dr$2=e=>{throw TypeError(e)};var es$4=(e,t,r)=>t in e?Nr$3(e,t,{enumerable:true,configurable:true,writable:true,value:r}):e[t]=r;var Ir$3=(e,t)=>{for(var r in t)Nr$3(e,r,{get:t[r],enumerable:true});};var Wt$5=(e,t,r)=>es$4(e,typeof t!="symbol"?t+"":t,r),ts$3=(e,t,r)=>t.has(e)||Dr$2("Cannot "+r);var qe$4=(e,t,r)=>(ts$3(e,t,"read from private field"),r?r.call(e):t.get(e)),Rr$2=(e,t,r)=>t.has(e)?Dr$2("Cannot add the same private member more than once"):t instanceof WeakSet?t.add(e):t.set(e,r);var Zi$2={};Ir$3(Zi$2,{languages:()=>Ui$2,options:()=>zi$1,parsers:()=>Pr$3,printers:()=>$o$1});var ke$3=(e,t)=>(r,n,...i)=>r|1&&n==null?void 0:(t.call(n)??n[e]).apply(n,i);var rs$3=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},ns$3=ke$3("replaceAll",function(){if(typeof this=="string")return rs$3}),T$2=ns$3;function is$3(e){return this[e<0?this.length+e:e]}var ss$2=ke$3("at",function(){if(Array.isArray(this)||typeof this=="string")return is$3}),I$3=ss$2;var as$2=()=>{},He$3=as$2;var Fe$5="string",Ve$3="array",ot$2="cursor",be$5="indent",we$4="align",lt$3="trim",Te$4="group",ye$3="fill",Ee$4="if-break",xe$3="indent-if-break",ct$2="line-suffix",ut$3="line-suffix-boundary",z$3="line",pt$3="label",Le$2="break-parent",ht$3=new Set([ot$2,be$5,we$4,lt$3,Te$4,ye$3,Ee$4,xe$3,ct$2,ut$3,z$3,pt$3,Le$2]);function mt$4(e,t,r){if(!e.has(t)){let n=r(t);e.set(t,n);}return e.get(t)}function os$2(e){if(typeof e=="string")return Fe$5;if(Array.isArray(e))return Ve$3;if(!e)return;let{type:t}=e;if(ht$3.has(t))return t}var ft$3=os$2;var ls$2=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function cs$2(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}', 
+var Nr$3=Object.defineProperty;var Dr$2=e=>{throw TypeError(e)};var es$4=(e,t,r)=>t in e?Nr$3(e,t,{enumerable:true,configurable:true,writable:true,value:r}):e[t]=r;var Ir$3=(e,t)=>{for(var r in t)Nr$3(e,r,{get:t[r],enumerable:true});};var Wt$5=(e,t,r)=>es$4(e,typeof t!="symbol"?t+"":t,r),ts$3=(e,t,r)=>t.has(e)||Dr$2("Cannot "+r);var qe$4=(e,t,r)=>(ts$3(e,t,"read from private field"),r?r.call(e):t.get(e)),Rr$2=(e,t,r)=>t.has(e)?Dr$2("Cannot add the same private member more than once"):t instanceof WeakSet?t.add(e):t.set(e,r);var Zi$2={};Ir$3(Zi$2,{languages:()=>Ui$2,options:()=>zi$1,parsers:()=>Pr$3,printers:()=>$o$1});var ke$3=(e,t)=>(r,n,...i)=>r|1&&n==null?void 0:(t.call(n)??n[e]).apply(n,i);var rs$3=String.prototype.replaceAll??function(e,t){return e.global?this.replace(e,t):this.split(e).join(t)},ns$3=ke$3("replaceAll",function(){if(typeof this=="string")return rs$3}),T$2=ns$3;function is$3(e){return this[e<0?this.length+e:e]}var ss$2=ke$3("at",function(){if(Array.isArray(this)||typeof this=="string")return is$3}),I$3=ss$2;var as$2=()=>{},He$3=as$2;var Fe$5="string",Ve$3="array",ot$2="cursor",be$5="indent",we$4="align",lt$3="trim",Te$4="group",ye$3="fill",Ee$4="if-break",xe$3="indent-if-break",ct$2="line-suffix",ut$3="line-suffix-boundary",z$3="line",pt$3="label",Le$2="break-parent",ht$3=new Set([ot$2,be$5,we$4,lt$3,Te$4,ye$3,Ee$4,xe$3,ct$2,ut$3,z$3,pt$3,Le$2]);function mt$4(e,t,r){if(!e.has(t)){let n=r(t);e.set(t,n);}return e.get(t)}function os$2(e){if(typeof e=="string")return Fe$5;if(Array.isArray(e))return Ve$3;if(!e)return;let{type:t}=e;if(ht$3.has(t))return t}var ft$3=os$2;var ls$2=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function cs$2(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}',
 Expected it to be 'string' or 'object'.`;if(ft$3(e))throw new Error("doc is valid.");let r=Object.prototype.toString.call(e);if(r!=="[object Object]")return `Unexpected doc '${r}'.`;let n=ls$2([...ht$3].map(i=>`'${i}'`));return `Unexpected doc.type '${e.type}'.
 Expected it to be ${n}.`}var zt$3=class zt extends Error{name="InvalidDocError";constructor(t){super(cs$2(t)),this.doc=t;}},Or$3=zt$3;function Gt$3(e,t){if(typeof e=="string")return t(e);let r=new Map;return n(e);function n(s){return mt$4(r,s,i)}function i(s){switch(ft$3(s)){case Ve$3:return t(s.map(n));case ye$3:return t({...s,parts:s.parts.map(n)});case Ee$4:return t({...s,breakContents:n(s.breakContents),flatContents:n(s.flatContents)});case Te$4:{let{expandedStates:a,contents:o}=s;return a?(a=a.map(n),o=a[0]):o=n(o),t({...s,contents:o,expandedStates:a})}case we$4:case be$5:case xe$3:case pt$3:case ct$2:return t({...s,contents:n(s.contents)});case Fe$5:case ot$2:case lt$3:case ut$3:case z$3:case Le$2:return t(s);default:throw new Or$3(s)}}}function L$1(e,t=Mr$3){return Gt$3(e,r=>typeof r=="string"?R$3(t,r.split(`
 `)):r)}var dt$3=He$3;function A$2(e){return {type:be$5,contents:e}}function us$2(e,t){return {type:we$4,contents:t,n:e}}function Hr$3(e){return us$2(Number.NEGATIVE_INFINITY,e)}var G$4={type:Le$2};function gt$3(e){return {type:ye$3,parts:e}}function C$2(e,t={}){return dt$3(t.expandedStates),{type:Te$4,id:t.id,contents:e,break:!!t.shouldBreak,expandedStates:t.expandedStates}}function $$2(e,t="",r={}){return {type:Ee$4,breakContents:e,flatContents:t,groupId:r.groupId}}function Fr$1(e,t){return {type:xe$3,contents:e,groupId:t.groupId,negate:t.negate}}function R$3(e,t){let r=[];for(let n=0;n<t.length;n++)n!==0&&r.push(e),r.push(t[n]);return r}var S$2={type:z$3},y$2={type:z$3,soft:true},ps$2={type:z$3,hard:true},k=[ps$2,G$4],hs$2={type:z$3,hard:true,literal:true},Mr$3=[hs$2,G$4];var Vr$2=Object.freeze({character:"'",codePoint:39}),Ur$2=Object.freeze({character:'"',codePoint:34}),ms$1=Object.freeze({preferred:Vr$2,alternate:Ur$2}),fs$2=Object.freeze({preferred:Ur$2,alternate:Vr$2});function Wr$2(e,t){let{preferred:r,alternate:n}=t===true||t==="'"?ms$1:fs$2,{length:i}=e,s=0,a=0;for(let o=0;o<i;o++){let l=e.charCodeAt(o);l===r.codePoint?s++:l===n.codePoint&&a++;}return (s>a?n:r).character}function $t$5(e){if(typeof e!="string")throw new TypeError("Expected a string");return e.replace(/[|\\{}()[\]^$+*?.]/g,"\\$&").replace(/-/g,"\\x2d")}var jt$4=class jt{#e;constructor(t){this.#e=new Set(t);}getLeadingWhitespaceCount(t){let r=this.#e,n=0;for(let i=0;i<t.length&&r.has(t.charAt(i));i++)n++;return n}getTrailingWhitespaceCount(t){let r=this.#e,n=0;for(let i=t.length-1;i>=0&&r.has(t.charAt(i));i--)n++;return n}getLeadingWhitespace(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(0,r)}getTrailingWhitespace(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(t.length-r)}hasLeadingWhitespace(t){return this.#e.has(t.charAt(0))}hasTrailingWhitespace(t){return this.#e.has(I$3(0,t,-1))}trimStart(t){let r=this.getLeadingWhitespaceCount(t);return t.slice(r)}trimEnd(t){let r=this.getTrailingWhitespaceCount(t);return t.slice(0,t.length-r)}trim(t){return this.trimEnd(this.trimStart(t))}split(t,r=false){let n=`[${$t$5([...this.#e].join(""))}]+`,i=new RegExp(r?`(${n})`:n);return t.split(i)}hasWhitespaceCharacter(t){let r=this.#e;return Array.prototype.some.call(t,n=>r.has(n))}hasNonWhitespaceCharacter(t){let r=this.#e;return Array.prototype.some.call(t,n=>!r.has(n))}isWhitespaceOnly(t){let r=this.#e;return Array.prototype.every.call(t,n=>r.has(n))}#t(t){let r=Number.POSITIVE_INFINITY;for(let n of t.split(`
@@ -332051,7 +333387,7 @@ ${t}`,r),u=n;if(u||(u=t==="+++"?"toml":"yaml"),a===-1&&t==="---"&&u==="yaml"&&(a
 `)),l.length},get column(){return l??(l=s.split(`
 `)),J$2(0,l,-1).length}},[Qr$3]:true}}function Cd$1(e){let t=wd$1(e);return t?{frontMatter:t,get content(){let{raw:r}=t;return oo$1(r)+e.slice(r.length)}}:{content:e}}var Ve$2=Cd$1;function bi$3(e,t){let r=String(e);if(typeof t!="string")throw new TypeError("Expected character");let n=0,a=r.indexOf(t);for(;a!==-1;)n++,a=r.indexOf(t,a+t.length);return n}function ve$4(e){if(typeof e!="string")throw new TypeError("Expected a string");return e.replace(/[|\\{}()[\]^$+*?.]/g,"\\$&").replace(/-/g,"\\x2d")}var Bt$4=(function(e){if(e==null)return Td;if(typeof e=="function")return Jr$1(e);if(typeof e=="object")return Array.isArray(e)?yd$1(e):vd(e);if(typeof e=="string")return Ad$1(e);throw new Error("Expected function, string, or object as test")});function yd$1(e){let t=[],r=-1;for(;++r<e.length;)t[r]=Bt$4(e[r]);return Jr$1(n);function n(...a){let u=-1;for(;++u<t.length;)if(t[u].apply(this,a))return  true;return  false}}function vd(e){let t=e;return Jr$1(r);function r(n){let a=n,u;for(u in e)if(a[u]!==t[u])return  false;return  true}}function Ad$1(e){return Jr$1(t);function t(r){return r&&r.type===e}}function Jr$1(e){return t;function t(r,n,a){return !!(Sd$1(r)&&e.call(this,r,typeof n=="number"?n:void 0,a||void 0))}}function Td(){return  true}function Sd$1(e){return e!==null&&typeof e=="object"&&"type"in e}var so$1=[],lo$1=true,Ei$2=false,co$2="skip";function wi$3(e,t,r,n){let a;a=t;let u=Bt$4(a),i=1;o(e,void 0,[])();function o(s,l,c){let f=s&&typeof s=="object"?s:{};if(typeof f.type=="string"){let m=typeof f.tagName=="string"?f.tagName:typeof f.name=="string"?f.name:void 0;Object.defineProperty(h,"name",{value:"node ("+(s.type+(m?"<"+m+">":""))+")"});}return h;function h(){let m=so$1,D,x,g;if((u(s,l,c[c.length-1]||void 0))&&(m=Ld$1(r(s,c)),m[0]===Ei$2))return m;if("children"in s&&s.children){let k=s;if(k.children&&m[0]!==co$2)for(x=(-1)+i,g=c.concat(k);x>-1&&x<k.children.length;){let E=k.children[x];if(D=o(E,x,g)(),D[0]===Ei$2)return D;x=typeof D[1]=="number"?D[1]:x+i;}}return m}}}function Ld$1(e){return Array.isArray(e)?e:typeof e=="number"?[lo$1,e]:e==null?so$1:[e]}function Ci$2(e,t,r){let a=Bt$4((r||{}).ignore||[]),u=Id$1(t),i=-1;for(;++i<u.length;)wi$3(e,"text",o);function o(l,c){let f=-1,h;for(;++f<c.length;){let m=c[f],D=h?h.children:void 0;if(a(m,D?D.indexOf(m):void 0,h))return;h=m;}if(h)return s(l,c)}function s(l,c){let f=c[c.length-1],h=u[i][0],m=u[i][1],D=0,g=f.children.indexOf(l),k=false,E=[];h.lastIndex=0;let C=h.exec(l.value);for(;C;){let S=C.index,w={index:C.index,input:C.input,stack:[...c,l]},d=m(...C,w);if(typeof d=="string"&&(d=d.length>0?{type:"text",value:d}:void 0),d===false?h.lastIndex=S+1:(D!==S&&E.push({type:"text",value:l.value.slice(D,S)}),Array.isArray(d)?E.push(...d):d&&E.push(d),D=S+C[0].length,k=true),!h.global)break;C=h.exec(l.value);}return k?(D<l.value.length&&E.push({type:"text",value:l.value.slice(D)}),f.children.splice(g,1,...E)):E=[l],g+E.length}}function Id$1(e){let t=[];if(!Array.isArray(e))throw new TypeError("Expected find and replace tuple or list of tuples");let r=!e[0]||Array.isArray(e[0])?e:[e],n=-1;for(;++n<r.length;){let a=r[n];t.push([qd$1(a[0]),Bd$1(a[1])]);}return t}function qd$1(e){return typeof e=="string"?new RegExp(ve$4(e),"g"):e}function Bd$1(e){return typeof e=="function"?e:function(){return e}}function vi$3(){return {transforms:[Md$1],enter:{literalAutolink:_d$1,literalAutolinkEmail:yi$3,literalAutolinkHttp:yi$3,literalAutolinkWww:yi$3},exit:{literalAutolink:Rd$1,literalAutolinkEmail:Nd$1,literalAutolinkHttp:Pd$1,literalAutolinkWww:Od$1}}}function _d$1(e){this.enter({type:"link",title:null,url:"",children:[]},e);}function yi$3(e){this.config.enter.autolinkProtocol.call(this,e);}function Pd$1(e){this.config.exit.autolinkProtocol.call(this,e);}function Od$1(e){this.config.exit.data.call(this,e);let t=this.stack[this.stack.length-1];t.type,t.url="http://"+this.sliceSerialize(e);}function Nd$1(e){this.config.exit.autolinkEmail.call(this,e);}function Rd$1(e){this.exit(e);}function Md$1(e){Ci$2(e,[[/(https?:\/\/|www(?=\.))([-.\w]+)([^ \t\r\n]*)/gi,zd$1],[/(?<=^|\s|\p{P}|\p{S})([-.\w+]+)@([-\w]+(?:\.[-\w]+)+)/gu,Ud$1]],{ignore:["link","linkReference"]});}function zd$1(e,t,r,n,a){let u="";if(!fo$2(a)||(/^w/i.test(t)&&(r=t+r,t="",u="http://"),!Hd$1(r)))return  false;let i=Vd$1(r+n);if(!i[0])return  false;let o={type:"link",title:null,url:u+t+i[0],children:[{type:"text",value:t+i[0]}]};return i[1]?[o,{type:"text",value:i[1]}]:o}function Ud$1(e,t,r,n){return !fo$2(n,true)||/[-\d_]$/.test(r)?false:{type:"link",title:null,url:"mailto:"+t+"@"+r,children:[{type:"text",value:t+"@"+r}]}}function Hd$1(e){let t=e.split(".");return !(t.length<2||t[t.length-1]&&(/_/.test(t[t.length-1])||!/[a-zA-Z\d]/.test(t[t.length-1]))||t[t.length-2]&&(/_/.test(t[t.length-2])||!/[a-zA-Z\d]/.test(t[t.length-2])))}function Vd$1(e){let t=/[!"&'),.:;<>?\]}]+$/.exec(e);if(!t)return [e,void 0];e=e.slice(0,t.index);let r=t[0],n=r.indexOf(")"),a=bi$3(e,"("),u=bi$3(e,")");for(;n!==-1&&a>u;)e+=r.slice(0,n+1),r=r.slice(n+1),n=r.indexOf(")"),u++;return [e,r]}function fo$2(e,t){let r=e.input.charCodeAt(e.index-1);return (e.index===0||Ie$3(r)||Dt$3(r))&&(!t||r!==47)}function Wd(){this.buffer();}function Yd(e){this.enter({type:"footnoteReference",identifier:"",label:""},e);}function jd$1(){this.buffer();}function $d$1(e){this.enter({type:"footnoteDefinition",identifier:"",label:"",children:[]},e);}function Kd$1(e){let t=this.resume(),r=this.stack[this.stack.length-1];r.type,r.identifier=fe$2(this.sliceSerialize(e)).toLowerCase(),r.label=t;}function Qd$1(e){this.exit(e);}function Jd$1(e){let t=this.resume(),r=this.stack[this.stack.length-1];r.type,r.identifier=fe$2(this.sliceSerialize(e)).toLowerCase(),r.label=t;}function Xd$1(e){this.exit(e);}function Ai$2(){return {enter:{gfmFootnoteCallString:Wd,gfmFootnoteCall:Yd,gfmFootnoteDefinitionLabelString:jd$1,gfmFootnoteDefinition:$d$1},exit:{gfmFootnoteCallString:Kd$1,gfmFootnoteCall:Qd$1,gfmFootnoteDefinitionLabelString:Jd$1,gfmFootnoteDefinition:Xd$1}}}function Ti$3(){return {canContainEols:["delete"],enter:{strikethrough:rg$2},exit:{strikethrough:ng$1}}}function rg$2(e){this.enter({type:"delete",children:[]},e);}function ng$1(e){this.exit(e);}function Li$2(){return {enter:{table:og$2,tableData:po$1,tableHeader:po$1,tableRow:lg$2},exit:{codeText:cg$2,table:sg$2,tableData:Si$3,tableHeader:Si$3,tableRow:Si$3}}}function og$2(e){let t=e._align;this.enter({type:"table",align:t.map(function(r){return r==="none"?null:r}),children:[]},e),this.data.inTable=true;}function sg$2(e){this.exit(e),this.data.inTable=void 0;}function lg$2(e){this.enter({type:"tableRow",children:[]},e);}function Si$3(e){this.exit(e);}function po$1(e){this.enter({type:"tableCell",children:[]},e);}function cg$2(e){let t=this.resume();this.data.inTable&&(t=t.replace(/\\([\\|])/g,fg$2));let r=this.stack[this.stack.length-1];r.type,r.value=t,this.exit(e);}function fg$2(e,t){return t==="|"?t:e}function Ii$2(){return {exit:{taskListCheckValueChecked:ho$1,taskListCheckValueUnchecked:ho$1,paragraph:hg$2}}}function ho$1(e){let t=this.stack[this.stack.length-2];t.type,t.checked=e.type==="taskListCheckValueChecked";}function hg$2(e){let t=this.stack[this.stack.length-2];if(t&&t.type==="listItem"&&typeof t.checked=="boolean"){let r=this.stack[this.stack.length-1];r.type;let n=r.children[0];if(n&&n.type==="text"){let a=t.children,u=-1,i;for(;++u<a.length;){let o=a[u];if(o.type==="paragraph"){i=o;break}}i===r&&(n.value=n.value.slice(1),n.value.length===0?r.children.shift():r.position&&n.position&&typeof n.position.start.offset=="number"&&(n.position.start.column++,n.position.start.offset++,r.position.start=Object.assign({},n.position.start)));}}this.exit(e);}function qi$2(){return [vi$3(),Ai$2(),Ti$3(),Li$2(),Ii$2()]}function mo$1(){let e=qi$2(),t=e.find(r=>r.enter.literalAutolink);return t.transforms=[],e}var M$3={eof:null,exclamationMark:33,quotationMark:34,percentSign:37,apostrophe:39,dash:45,dot:46,slash:47,colon:58,lessThan:60,equalsTo:61,greaterThan:62,questionMark:63,leftSquareBracket:91,rightSquareBracket:93,underscore:95,graveAccent:96,leftCurlyBrace:123,rightCurlyBrace:125};var Bi$2={cdataOpeningString:"CDATA["};var se$2={data:"data",lineEnding:"lineEnding",htmlText:"htmlText",htmlTextData:"htmlTextData"};var Dg$1={name:"htmlText",tokenize:dg$2,add:"before"};function dg$2(e,t,r){let n=this,a,u,i;return o;function o(p){return Xr$3(p===M$3.lessThan,"expected `<`"),e.enter(se$2.htmlText),e.enter(se$2.htmlTextData),e.consume(p),s}function s(p){return p===M$3.exclamationMark?(e.consume(p),l):p===M$3.slash?(e.consume(p),w):p===M$3.questionMark?(e.consume(p),C):K$2(p)?(e.consume(p),L):r(p)}function l(p){return p===M$3.dash?(e.consume(p),c):p===M$3.leftSquareBracket?(e.consume(p),u=0,D):K$2(p)?(e.consume(p),E):r(p)}function c(p){return p===M$3.dash?(e.consume(p),m):r(p)}function f(p){return p===M$3.eof?r(p):p===M$3.dash?(e.consume(p),h):B$2(p)?(i=f,N(p)):(e.consume(p),f)}function h(p){return p===M$3.dash?(e.consume(p),m):f(p)}function m(p){return p===M$3.greaterThan?z(p):p===M$3.dash?h(p):f(p)}function D(p){let Y=Bi$2.cdataOpeningString;return p===Y.charCodeAt(u++)?(e.consume(p),u===Y.length?x:D):r(p)}function x(p){return p===M$3.eof?r(p):p===M$3.rightSquareBracket?(e.consume(p),g):B$2(p)?(i=x,N(p)):(e.consume(p),x)}function g(p){return p===M$3.rightSquareBracket?(e.consume(p),k):x(p)}function k(p){return p===M$3.greaterThan?z(p):p===M$3.rightSquareBracket?(e.consume(p),k):x(p)}function E(p){return p===M$3.eof||p===M$3.greaterThan?z(p):B$2(p)?(i=E,N(p)):(e.consume(p),E)}function C(p){return p===M$3.eof?r(p):p===M$3.questionMark?(e.consume(p),S):B$2(p)?(i=C,N(p)):(e.consume(p),C)}function S(p){return p===M$3.greaterThan?z(p):C(p)}function w(p){return K$2(p)?(e.consume(p),d):r(p)}function d(p){return p===M$3.dash||Q$2(p)?(e.consume(p),d):v(p)}function v(p){return B$2(p)?(i=v,N(p)):H$3(p)?(e.consume(p),v):z(p)}function L(p){return p===M$3.dash||Q$2(p)?(e.consume(p),L):p===M$3.slash||p===M$3.greaterThan||G$3(p)?y(p):r(p)}function y(p){return p===M$3.slash?(e.consume(p),z):p===M$3.colon||p===M$3.underscore||K$2(p)?(e.consume(p),b):B$2(p)?(i=y,N(p)):H$3(p)?(e.consume(p),y):z(p)}function b(p){return p===M$3.dash||p===M$3.dot||p===M$3.colon||p===M$3.underscore||Q$2(p)?(e.consume(p),b):_(p)}function _(p){return p===M$3.equalsTo?(e.consume(p),I):B$2(p)?(i=_,N(p)):H$3(p)?(e.consume(p),_):y(p)}function I(p){return p===M$3.eof||p===M$3.lessThan||p===M$3.equalsTo||p===M$3.greaterThan||p===M$3.graveAccent?r(p):p===M$3.quotationMark||p===M$3.apostrophe?(e.consume(p),a=p,T):B$2(p)?(i=I,N(p)):H$3(p)?(e.consume(p),I):(e.consume(p),R)}function T(p){return p===a?(e.consume(p),a=void 0,O):p===M$3.eof?r(p):B$2(p)?(i=T,N(p)):(e.consume(p),T)}function R(p){return p===M$3.eof||p===M$3.quotationMark||p===M$3.apostrophe||p===M$3.lessThan||p===M$3.equalsTo||p===M$3.graveAccent?r(p):p===M$3.slash||p===M$3.greaterThan||G$3(p)?y(p):(e.consume(p),R)}function O(p){return p===M$3.slash||p===M$3.greaterThan||G$3(p)?y(p):r(p)}function z(p){return p===M$3.greaterThan?(e.consume(p),e.exit(se$2.htmlTextData),e.exit(se$2.htmlText),t):r(p)}function N(p){return Xr$3(i,"expected return state"),Xr$3(B$2(p),"expected eol"),e.exit(se$2.htmlTextData),e.enter(se$2.lineEnding),e.consume(p),e.exit(se$2.lineEnding),W}function W(p){return Xr$3(n.parser.constructs.disable.null,"expected `disable.null` to be populated"),ne(p)}function ne(p){return e.enter(se$2.htmlTextData),i(p)}}function Do$2(){return {text:{[M$3.lessThan]:Dg$1}}}function Xr$3(...e){}var or$1="liquidNode";function go$1(){return {canContainEols:[or$1],enter:{[or$1]:e},exit:{[or$1]:t}};function e(r){this.enter({type:or$1},r),this.buffer();}function t(r){this.resume();let n=J$2(0,this.stack,-1);n.value=this.sliceSerialize(r),this.exit(r);}}function xo$1(){return {text:{[M$3.leftCurlyBrace]:{name:"liquid",tokenize:e}}};function e(t,r,n){let a;return u;function u(s){return t.enter("liquidNode"),t.enter(se$2.data),t.consume(s),function(l){switch(l){case M$3.percentSign:case M$3.leftCurlyBrace:return a=l===M$3.percentSign?M$3.percentSign:M$3.rightCurlyBrace,t.consume(l),i;default:return n(l)}}}function i(s){switch(s){case a:return t.consume(s),o;case M$3.eof:return n(s);default:return B$2(s)?(t.exit(se$2.data),t.enter(se$2.lineEnding),t.consume(s),t.exit(se$2.lineEnding),t.enter(se$2.data),i):(t.consume(s),i)}}function o(s){return s===M$3.rightCurlyBrace?(t.consume(s),t.exit(se$2.data),t.exit(or$1),r):i}}}var gg$2;function xg$1(){return gg$2??(gg$2={extensions:[no$1(),Fi$2(),Yn$3({aliasDivider:{charCodeAt:()=>Number.NaN}}),xo$1(),Do$2()],mdastExtensions:[mo$1(),pi$2(),Gn$3(),go$1()]})}function _i$2(e){let{frontMatter:t,content:r}=Ve$2(e),n=fi$3(r,xg$1());if(t){let[a,u]=[t.start,t.end].map(({line:i,column:o,index:s})=>({line:i,column:o+1,offset:s}));n.children.unshift({...t,type:"frontMatter",position:{start:a,end:u}});}return n}var ch$1=At$3(Fo$2()),fh$1=At$3(_o$1()),ph$1=At$3(Lf$1()),hh$1=At$3(wp$1());var Ab=/^import\s/,Tb$1=/^export\s/,Cp$1="[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*|",yp=/<!---->|<!---?[^>-](?:-?[^-])*-->/,Sb$1=/^\{\s*\/\*(.*)\*\/\s*\}/;var Lb$1=e=>Ab.test(e),vp=e=>Tb$1.test(e),Ap$1=e=>Lb$1(e)||vp(e),Ua$3=(e,t)=>{let r=t.indexOf(`
 
-`),n=r===-1?t:t.slice(0,r);if(Ap$1(n))return e(n)({type:vp(n)?"export":"import",value:n})};Ua$3.notInBlock=true;Ua$3.locator=e=>Ap$1(e)?-1:1;var Tp=(e,t)=>{let r=Sb$1.exec(t);if(r)return e(r[0])({type:"esComment",value:r[1].trim()})};Tp.locator=(e,t)=>e.indexOf("{",t);var Sp$1=function(){let{Parser:e}=this,{blockTokenizers:t,blockMethods:r,inlineTokenizers:n,inlineMethods:a}=e.prototype;t.esSyntax=Ua$3,n.esComment=Tp,r.splice(r.indexOf("paragraph"),0,"esSyntax"),a.splice(a.indexOf("text"),0,"esComment");};var De$3="string",de$2="array",st$3="cursor",Ae$4="indent",Te$3="align",je$3="trim",ke$2="group",Fe$4="fill",be$4="if-break",$e$3="indent-if-break",Ke$3="line-suffix",Qe$2="line-suffix-boundary",ge$3="line",Je$3="label",Se$3="break-parent",An$4=new Set([st$3,Ae$4,Te$3,je$3,ke$2,Fe$4,be$4,$e$3,Ke$3,Qe$2,ge$3,Je$3,Se$3]);function Lp$1(e,t,r){if(!e.has(t)){let n=r(t);e.set(t,n);}return e.get(t)}function Ib$1(e){if(typeof e=="string")return De$3;if(Array.isArray(e))return de$2;if(!e)return;let{type:t}=e;if(An$4.has(t))return t}var me$2=Ib$1;var qb$1=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Bb$1(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}', 
+`),n=r===-1?t:t.slice(0,r);if(Ap$1(n))return e(n)({type:vp(n)?"export":"import",value:n})};Ua$3.notInBlock=true;Ua$3.locator=e=>Ap$1(e)?-1:1;var Tp=(e,t)=>{let r=Sb$1.exec(t);if(r)return e(r[0])({type:"esComment",value:r[1].trim()})};Tp.locator=(e,t)=>e.indexOf("{",t);var Sp$1=function(){let{Parser:e}=this,{blockTokenizers:t,blockMethods:r,inlineTokenizers:n,inlineMethods:a}=e.prototype;t.esSyntax=Ua$3,n.esComment=Tp,r.splice(r.indexOf("paragraph"),0,"esSyntax"),a.splice(a.indexOf("text"),0,"esComment");};var De$3="string",de$2="array",st$3="cursor",Ae$4="indent",Te$3="align",je$3="trim",ke$2="group",Fe$4="fill",be$4="if-break",$e$3="indent-if-break",Ke$3="line-suffix",Qe$2="line-suffix-boundary",ge$3="line",Je$3="label",Se$3="break-parent",An$4=new Set([st$3,Ae$4,Te$3,je$3,ke$2,Fe$4,be$4,$e$3,Ke$3,Qe$2,ge$3,Je$3,Se$3]);function Lp$1(e,t,r){if(!e.has(t)){let n=r(t);e.set(t,n);}return e.get(t)}function Ib$1(e){if(typeof e=="string")return De$3;if(Array.isArray(e))return de$2;if(!e)return;let{type:t}=e;if(An$4.has(t))return t}var me$2=Ib$1;var qb$1=e=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(e);function Bb$1(e){let t=e===null?"null":typeof e;if(t!=="string"&&t!=="object")return `Unexpected doc '${t}',
 Expected it to be 'string' or 'object'.`;if(me$2(e))throw new Error("doc is valid.");let r=Object.prototype.toString.call(e);if(r!=="[object Object]")return `Unexpected doc '${r}'.`;let n=qb$1([...An$4].map(a=>`'${a}'`));return `Unexpected doc.type '${e.type}'.
 Expected it to be ${n}.`}var Ha$2=class Ha extends Error{name="InvalidDocError";constructor(t){super(Bb$1(t)),this.doc=t;}},wt$2=Ha$2;var Ip$1={};function _b$1(e,t,r,n){let a=[e];for(;a.length>0;){let u=a.pop();if(u===Ip$1){r(a.pop());continue}r&&a.push(u,Ip$1);let i=me$2(u);if(!i)throw new wt$2(u);if(t?.(u)!==false)switch(i){case de$2:case Fe$4:{let o=i===de$2?u:u.parts;for(let s=o.length,l=s-1;l>=0;--l)a.push(o[l]);break}case be$4:a.push(u.flatContents,u.breakContents);break;case ke$2:if(n&&u.expandedStates)for(let o=u.expandedStates.length,s=o-1;s>=0;--s)a.push(u.expandedStates[s]);else a.push(u.contents);break;case Te$3:case Ae$4:case $e$3:case Je$3:case Ke$3:a.push(u.contents);break;case De$3:case st$3:case je$3:case Qe$2:case ge$3:case Se$3:break;default:throw new wt$2(u)}}}var qp$1=_b$1;function Pb$1(e,t){if(typeof e=="string")return t(e);let r=new Map;return n(e);function n(u){return Lp$1(r,u,a)}function a(u){switch(me$2(u)){case de$2:return t(u.map(n));case Fe$4:return t({...u,parts:u.parts.map(n)});case be$4:return t({...u,breakContents:n(u.breakContents),flatContents:n(u.flatContents)});case ke$2:{let{expandedStates:i,contents:o}=u;return i?(i=i.map(n),o=i[0]):o=n(o),t({...u,contents:o,expandedStates:i})}case Te$3:case Ae$4:case $e$3:case Je$3:case Ke$3:return t({...u,contents:n(u.contents)});case De$3:case st$3:case je$3:case Qe$2:case ge$3:case Se$3:return t(u);default:throw new wt$2(u)}}}function Bp$1(e){if(e.length>0){let t=J$2(0,e,-1);!t.expandedStates&&!t.break&&(t.break="propagated");}return null}function _p(e){let t=new Set,r=[];function n(u){if(u.type===Se$3&&Bp$1(r),u.type===ke$2){if(r.push(u),t.has(u))return  false;t.add(u);}}function a(u){u.type===ke$2&&r.pop().break&&Bp$1(r);}qp$1(e,n,a,true);}function Xe$3(e,t=wr$1){return Pb$1(e,r=>typeof r=="string"?Tn$3(t,r.split(`
 `)):r)}var Sn$3=ar$2;function Cr$1(e){return {type:Ae$4,contents:e}}function we$3(e,t){return {type:Te$3,contents:t,n:e}}function yr$2(e){return we$3({type:"root"},e)}var Wt$4={type:Se$3};function Yt$3(e){return {type:Fe$4,parts:e}}function jt$3(e,t={}){return Sn$3(t.expandedStates),{type:ke$2,id:t.id,contents:e,break:!!t.shouldBreak,expandedStates:t.expandedStates}}function Np$1(e,t="",r={}){return {type:be$4,breakContents:e,flatContents:t,groupId:r.groupId}}function Tn$3(e,t){let r=[];for(let n=0;n<t.length;n++)n!==0&&r.push(e),r.push(t[n]);return r}var Ln$3={type:ge$3},In$3={type:ge$3,soft:true},vr$1={type:ge$3,hard:true},Z$2=[vr$1,Wt$4],Ob={type:ge$3,hard:true,literal:true},wr$1=[Ob,Wt$4];var Nb$1="cr",Rb$1="crlf";var Mb$1="\r",zb$1=`\r
@@ -332134,7 +333470,7 @@ https://evilmartians.com/chronicles/postcss-8-plugin-migration`));let u=s(...o);
 `),u=o.length-1,u>0?(f=p+u,h=n-o[u].length):(f=p,h=m),e.push(["comment",a,p,y-m,f,n-h,y]),m=h,p=f,y=n):(Pr.lastIndex=y+1,Pr.test(s),Pr.lastIndex===0?n=s.length-1:n=Pr.lastIndex-2,e.push(["word",s.slice(y,n+1),p,y-m,p,n-m,y]),y=n);break}y++;}return e}ku.exports=Rr.default;});var Nu=w$1((Ir,Cu)=>{"use strict";Ir.__esModule=!0;var Td=(function(){function t(e,s){for(var r=0;r<s.length;r++){var n=s[r];n.enumerable=n.enumerable||!1,n.configurable=!0,"value"in n&&(n.writable=!0),Object.defineProperty(e,n.key,n);}}return function(e,s,r){return s&&t(e.prototype,s),r&&t(e,r),e}})(),kd=Hs$1(),Od=L(kd),Ad=Qs$1(),rn=L(Ad),Cd=Ks$1(),Nd=L(Cd),Pd=ja$2(),Rd=L(Pd),Id=Qa$2(),sn=L(Id),Ld=Ja$2(),qd=L(Ld),Dd=eu(),Md=L(Dd),Bd=ru(),Ud=L(Bd),Fd=nu(),Wd=L(Fd),$d=ou(),Gd=L($d),Yd=uu(),Vd=L(Yd),zd=cu(),jd=L(zd),Hd=pu(),Qd=L(Hd),Kd=mu(),Xd=L(Kd),Jd=yu(),Zd=L(Jd),ey=wu(),ty=L(ey),ry=Ou(),Au=L(ry),sy=M$1(),ny=iy(sy);function iy(t){if(t&&t.__esModule)return t;var e={};if(t!=null)for(var s in t)Object.prototype.hasOwnProperty.call(t,s)&&(e[s]=t[s]);return e.default=t,e}function L(t){return t&&t.__esModule?t:{default:t}}function oy(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}var ay=(function(){function t(e){oy(this,t),this.input=e,this.lossy=e.options.lossless===!1,this.position=0,this.root=new Rd.default;var s=new sn.default;return this.root.append(s),this.current=s,this.lossy?this.tokens=(0,Au.default)({safe:e.safe,css:e.css.trim()}):this.tokens=(0,Au.default)(e),this.loop()}return t.prototype.attribute=function(){var s="",r=void 0,n=this.currToken;for(this.position++;this.position<this.tokens.length&&this.currToken[0]!=="]";)s+=this.tokens[this.position][1],this.position++;this.position===this.tokens.length&&!~s.indexOf("]")&&this.error("Expected a closing square bracket.");var i=s.split(/((?:[*~^$|]?=))([^]*)/),o=i[0].split(/(\|)/g),u={operator:i[1],value:i[2],source:{start:{line:n[2],column:n[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:n[4]};if(o.length>1?(o[0]===""&&(o[0]=!0),u.attribute=this.parseValue(o[2]),u.namespace=this.parseNamespace(o[0])):u.attribute=this.parseValue(i[0]),r=new jd.default(u),i[2]){var a=i[2].split(/(\s+i\s*?)$/),c=a[0].trim();r.value=this.lossy?c:a[0],a[1]&&(r.insensitive=!0,this.lossy||(r.raws.insensitive=a[1])),r.quoted=c[0]==="'"||c[0]==='"',r.raws.unquoted=r.quoted?c.slice(1,-1):c;}this.newNode(r),this.position++;},t.prototype.combinator=function(){if(this.currToken[1]==="|")return this.namespace();for(var s=new Xd.default({value:"",source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:this.currToken[4]});this.position<this.tokens.length&&this.currToken&&(this.currToken[0]==="space"||this.currToken[0]==="combinator");)this.nextToken&&this.nextToken[0]==="combinator"?(s.spaces.before=this.parseSpace(this.currToken[1]),s.source.start.line=this.nextToken[2],s.source.start.column=this.nextToken[3],s.source.end.column=this.nextToken[3],s.source.end.line=this.nextToken[2],s.sourceIndex=this.nextToken[4]):this.prevToken&&this.prevToken[0]==="combinator"?s.spaces.after=this.parseSpace(this.currToken[1]):this.currToken[0]==="combinator"?s.value=this.currToken[1]:this.currToken[0]==="space"&&(s.value=this.parseSpace(this.currToken[1]," ")),this.position++;return this.newNode(s)},t.prototype.comma=function(){if(this.position===this.tokens.length-1){this.root.trailingComma=!0,this.position++;return}var s=new sn.default;this.current.parent.append(s),this.current=s,this.position++;},t.prototype.comment=function(){var s=new Md.default({value:this.currToken[1],source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[4],column:this.currToken[5]}},sourceIndex:this.currToken[6]});this.newNode(s),this.position++;},t.prototype.error=function(s){throw new this.input.error(s)},t.prototype.missingBackslash=function(){return this.error("Expected a backslash preceding the semicolon.")},t.prototype.missingParenthesis=function(){return this.error("Expected opening parenthesis.")},t.prototype.missingSquareBracket=function(){return this.error("Expected opening square bracket.")},t.prototype.namespace=function(){var s=this.prevToken&&this.prevToken[1]||!0;if(this.nextToken[0]==="word")return this.position++,this.word(s);if(this.nextToken[0]==="*")return this.position++,this.universal(s)},t.prototype.nesting=function(){this.newNode(new Zd.default({value:this.currToken[1],source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:this.currToken[4]})),this.position++;},t.prototype.parentheses=function(){var s=this.current.last;if(s&&s.type===ny.PSEUDO){var r=new sn.default,n=this.current;s.append(r),this.current=r;var i=1;for(this.position++;this.position<this.tokens.length&&i;)this.currToken[0]==="("&&i++,this.currToken[0]===")"&&i--,i?this.parse():(r.parent.source.end.line=this.currToken[2],r.parent.source.end.column=this.currToken[3],this.position++);i&&this.error("Expected closing parenthesis."),this.current=n;}else {var o=1;for(this.position++,s.value+="(";this.position<this.tokens.length&&o;)this.currToken[0]==="("&&o++,this.currToken[0]===")"&&o--,s.value+=this.parseParenthesisToken(this.currToken),this.position++;o&&this.error("Expected closing parenthesis.");}},t.prototype.pseudo=function(){for(var s=this,r="",n=this.currToken;this.currToken&&this.currToken[0]===":";)r+=this.currToken[1],this.position++;if(!this.currToken)return this.error("Expected pseudo-class or pseudo-element");if(this.currToken[0]==="word"){var i=void 0;this.splitWord(!1,function(o,u){r+=o,i=new Vd.default({value:r,source:{start:{line:n[2],column:n[3]},end:{line:s.currToken[4],column:s.currToken[5]}},sourceIndex:n[4]}),s.newNode(i),u>1&&s.nextToken&&s.nextToken[0]==="("&&s.error("Misplaced parenthesis.");});}else this.error('Unexpected "'+this.currToken[0]+'" found.');},t.prototype.space=function(){var s=this.currToken;this.position===0||this.prevToken[0]===","||this.prevToken[0]==="("?(this.spaces=this.parseSpace(s[1]),this.position++):this.position===this.tokens.length-1||this.nextToken[0]===","||this.nextToken[0]===")"?(this.current.last.spaces.after=this.parseSpace(s[1]),this.position++):this.combinator();},t.prototype.string=function(){var s=this.currToken;this.newNode(new Gd.default({value:this.currToken[1],source:{start:{line:s[2],column:s[3]},end:{line:s[4],column:s[5]}},sourceIndex:s[6]})),this.position++;},t.prototype.universal=function(s){var r=this.nextToken;if(r&&r[1]==="|")return this.position++,this.namespace();this.newNode(new Qd.default({value:this.currToken[1],source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:this.currToken[4]}),s),this.position++;},t.prototype.splitWord=function(s,r){for(var n=this,i=this.nextToken,o=this.currToken[1];i&&i[0]==="word";){this.position++;var u=this.currToken[1];if(o+=u,u.lastIndexOf("\\")===u.length-1){var a=this.nextToken;a&&a[0]==="space"&&(o+=this.parseSpace(a[1]," "),this.position++);}i=this.nextToken;}var c=(0,rn.default)(o,"."),f=(0,rn.default)(o,"#"),h=(0,rn.default)(o,"#{");h.length&&(f=f.filter(function(d){return !~h.indexOf(d)}));var l=(0,ty.default)((0,Nd.default)((0,Od.default)([[0],c,f])));l.forEach(function(d,x){var m=l[x+1]||o.length,p=o.slice(d,m);if(x===0&&r)return r.call(n,p,l.length);var y=void 0;~c.indexOf(d)?y=new qd.default({value:p.slice(1),source:{start:{line:n.currToken[2],column:n.currToken[3]+d},end:{line:n.currToken[4],column:n.currToken[3]+(m-1)}},sourceIndex:n.currToken[6]+l[x]}):~f.indexOf(d)?y=new Ud.default({value:p.slice(1),source:{start:{line:n.currToken[2],column:n.currToken[3]+d},end:{line:n.currToken[4],column:n.currToken[3]+(m-1)}},sourceIndex:n.currToken[6]+l[x]}):y=new Wd.default({value:p,source:{start:{line:n.currToken[2],column:n.currToken[3]+d},end:{line:n.currToken[4],column:n.currToken[3]+(m-1)}},sourceIndex:n.currToken[6]+l[x]}),n.newNode(y,s);}),this.position++;},t.prototype.word=function(s){var r=this.nextToken;return r&&r[1]==="|"?(this.position++,this.namespace()):this.splitWord(s)},t.prototype.loop=function(){for(;this.position<this.tokens.length;)this.parse(!0);return this.root},t.prototype.parse=function(s){switch(this.currToken[0]){case "space":this.space();break;case "comment":this.comment();break;case "(":this.parentheses();break;case ")":s&&this.missingParenthesis();break;case "[":this.attribute();break;case "]":this.missingSquareBracket();break;case "at-word":case "word":this.word();break;case ":":this.pseudo();break;case ";":this.missingBackslash();break;case ",":this.comma();break;case "*":this.universal();break;case "&":this.nesting();break;case "combinator":this.combinator();break;case "string":this.string();break}},t.prototype.parseNamespace=function(s){if(this.lossy&&typeof s=="string"){var r=s.trim();return r.length?r:!0}return s},t.prototype.parseSpace=function(s,r){return this.lossy?r||"":s},t.prototype.parseValue=function(s){return this.lossy&&s&&typeof s=="string"?s.trim():s},t.prototype.parseParenthesisToken=function(s){return this.lossy?s[0]==="space"?this.parseSpace(s[1]," "):this.parseValue(s[1]):s[1]},t.prototype.newNode=function(s,r){return r&&(s.namespace=this.parseNamespace(r)),this.spaces&&(s.spaces.before=this.spaces,this.spaces=""),this.current.append(s)},Td(t,[{key:"currToken",get:function(){return this.tokens[this.position]}},{key:"nextToken",get:function(){return this.tokens[this.position+1]}},{key:"prevToken",get:function(){return this.tokens[this.position-1]}}]),t})();Ir.default=ay;Cu.exports=Ir.default;});var Ru=w$1((Lr,Pu)=>{"use strict";Lr.__esModule=!0;var uy=(function(){function t(e,s){for(var r=0;r<s.length;r++){var n=s[r];n.enumerable=n.enumerable||!1,n.configurable=!0,"value"in n&&(n.writable=!0),Object.defineProperty(e,n.key,n);}}return function(e,s,r){return s&&t(e.prototype,s),r&&t(e,r),e}})(),ly=Nu(),cy=fy(ly);function fy(t){return t&&t.__esModule?t:{default:t}}function py(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}var hy=(function(){function t(e){return py(this,t),this.func=e||function(){},this}return t.prototype.process=function(s){var r=arguments.length>1&&arguments[1]!==void 0?arguments[1]:{},n=new cy.default({css:s,error:function(o){throw new Error(o)},options:r});return this.res=n,this.func(n),this},uy(t,[{key:"result",get:function(){return String(this.res)}}]),t})();Lr.default=hy;Pu.exports=Lr.default;});var j$1=w$1((fb,Lu)=>{"use strict";var nn=function(t,e){let s=new t.constructor;for(let r in t){if(!t.hasOwnProperty(r))continue;let n=t[r],i=typeof n;r==="parent"&&i==="object"?e&&(s[r]=e):r==="source"?s[r]=n:n instanceof Array?s[r]=n.map(o=>nn(o,s)):r!=="before"&&r!=="after"&&r!=="between"&&r!=="semicolon"&&(i==="object"&&n!==null&&(n=nn(n)),s[r]=n);}return s};Lu.exports=class{constructor(e){e=e||{},this.raws={before:"",after:""};for(let s in e)this[s]=e[s];}remove(){return this.parent&&this.parent.removeChild(this),this.parent=void 0,this}toString(){return [this.raws.before,String(this.value),this.raws.after].join("")}clone(e){e=e||{};let s=nn(this);for(let r in e)s[r]=e[r];return s}cloneBefore(e){e=e||{};let s=this.clone(e);return this.parent.insertBefore(this,s),s}cloneAfter(e){e=e||{};let s=this.clone(e);return this.parent.insertAfter(this,s),s}replaceWith(){let e=Array.prototype.slice.call(arguments);if(this.parent){for(let s of e)this.parent.insertBefore(this,s);this.remove();}return this}moveTo(e){return this.cleanRaws(this.root()===e.root()),this.remove(),e.append(this),this}moveBefore(e){return this.cleanRaws(this.root()===e.root()),this.remove(),e.parent.insertBefore(e,this),this}moveAfter(e){return this.cleanRaws(this.root()===e.root()),this.remove(),e.parent.insertAfter(e,this),this}next(){let e=this.parent.index(this);return this.parent.nodes[e+1]}prev(){let e=this.parent.index(this);return this.parent.nodes[e-1]}toJSON(){let e={};for(let s in this){if(!this.hasOwnProperty(s)||s==="parent")continue;let r=this[s];r instanceof Array?e[s]=r.map(n=>typeof n=="object"&&n.toJSON?n.toJSON():n):typeof r=="object"&&r.toJSON?e[s]=r.toJSON():e[s]=r;}return e}root(){let e=this;for(;e.parent;)e=e.parent;return e}cleanRaws(e){delete this.raws.before,delete this.raws.after,e||delete this.raws.between;}positionInside(e){let s=this.toString(),r=this.source.start.column,n=this.source.start.line;for(let i=0;i<e;i++)s[i]===`
 `?(r=1,n+=1):r+=1;return {line:n,column:r}}positionBy(e){let s=this.source.start;if(Object(e).index)s=this.positionInside(e.index);else if(Object(e).word){let r=this.toString().indexOf(e.word);r!==-1&&(s=this.positionInside(r));}return s}};});var U$1=w$1((pb,qu)=>{"use strict";var dy=j$1(),He=class extends dy{constructor(e){super(e),this.nodes||(this.nodes=[]);}push(e){return e.parent=this,this.nodes.push(e),this}each(e){this.lastEach||(this.lastEach=0),this.indexes||(this.indexes={}),this.lastEach+=1;let s=this.lastEach,r,n;if(this.indexes[s]=0,!!this.nodes){for(;this.indexes[s]<this.nodes.length&&(r=this.indexes[s],n=e(this.nodes[r],r),n!==!1);)this.indexes[s]+=1;return delete this.indexes[s],n}}walk(e){return this.each((s,r)=>{let n=e(s,r);return n!==!1&&s.walk&&(n=s.walk(e)),n})}walkType(e,s){if(!e||!s)throw new Error("Parameters {type} and {callback} are required.");let r=typeof e=="function";return this.walk((n,i)=>{if(r&&n instanceof e||!r&&n.type===e)return s.call(this,n,i)})}append(e){return e.parent=this,this.nodes.push(e),this}prepend(e){return e.parent=this,this.nodes.unshift(e),this}cleanRaws(e){if(super.cleanRaws(e),this.nodes)for(let s of this.nodes)s.cleanRaws(e);}insertAfter(e,s){let r=this.index(e),n;this.nodes.splice(r+1,0,s);for(let i in this.indexes)n=this.indexes[i],r<=n&&(this.indexes[i]=n+this.nodes.length);return this}insertBefore(e,s){let r=this.index(e),n;this.nodes.splice(r,0,s);for(let i in this.indexes)n=this.indexes[i],r<=n&&(this.indexes[i]=n+this.nodes.length);return this}removeChild(e){e=this.index(e),this.nodes[e].parent=void 0,this.nodes.splice(e,1);let s;for(let r in this.indexes)s=this.indexes[r],s>=e&&(this.indexes[r]=s-1);return this}removeAll(){for(let e of this.nodes)e.parent=void 0;return this.nodes=[],this}every(e){return this.nodes.every(e)}some(e){return this.nodes.some(e)}index(e){return typeof e=="number"?e:this.nodes.indexOf(e)}get first(){if(this.nodes)return this.nodes[0]}get last(){if(this.nodes)return this.nodes[this.nodes.length-1]}toString(){let e=this.nodes.map(String).join("");return this.value&&(e=this.value+e),this.raws.before&&(e=this.raws.before+e),this.raws.after&&(e+=this.raws.after),e}};He.registerWalker=t=>{let e="walk"+t.name;e.lastIndexOf("s")!==e.length-1&&(e+="s"),!He.prototype[e]&&(He.prototype[e]=function(s){return this.walkType(t,s)});};qu.exports=He;});var Mu=w$1((mb,Du)=>{"use strict";var yy=U$1();Du.exports=class extends yy{constructor(e){super(e),this.type="root";}};});var Uu=w$1((yb,Bu)=>{"use strict";var gy=U$1();Bu.exports=class extends gy{constructor(e){super(e),this.type="value",this.unbalanced=0;}};});var $u=w$1((gb,Wu)=>{"use strict";var Fu=U$1(),qr=class extends Fu{constructor(e){super(e),this.type="atword";}toString(){let e=this.quoted?this.raws.quote:"";return [this.raws.before,"@",String.prototype.toString.call(this.value),this.raws.after].join("")}};Fu.registerWalker(qr);Wu.exports=qr;});var Yu=w$1((wb,Gu)=>{"use strict";var wy=U$1(),vy=j$1(),Dr=class extends vy{constructor(e){super(e),this.type="colon";}};wy.registerWalker(Dr);Gu.exports=Dr;});var zu=w$1((vb,Vu)=>{"use strict";var xy=U$1(),_y=j$1(),Mr=class extends _y{constructor(e){super(e),this.type="comma";}};xy.registerWalker(Mr);Vu.exports=Mr;});var Hu=w$1((xb,ju)=>{"use strict";var by=U$1(),Ey=j$1(),Br=class extends Ey{constructor(e){super(e),this.type="comment",this.inline=Object(e).inline||!1;}toString(){return [this.raws.before,this.inline?"//":"/*",String(this.value),this.inline?"":"*/",this.raws.after].join("")}};by.registerWalker(Br);ju.exports=Br;});var Xu=w$1((_b,Ku)=>{"use strict";var Qu=U$1(),Ur=class extends Qu{constructor(e){super(e),this.type="func",this.unbalanced=-1;}};Qu.registerWalker(Ur);Ku.exports=Ur;});var Zu=w$1((bb,Ju)=>{"use strict";var Sy=U$1(),Ty=j$1(),Fr=class extends Ty{constructor(e){super(e),this.type="number",this.unit=Object(e).unit||"";}toString(){return [this.raws.before,String(this.value),this.unit,this.raws.after].join("")}};Sy.registerWalker(Fr);Ju.exports=Fr;});var tl$1=w$1((Eb,el)=>{"use strict";var ky=U$1(),Oy=j$1(),Wr=class extends Oy{constructor(e){super(e),this.type="operator";}};ky.registerWalker(Wr);el.exports=Wr;});var sl$1=w$1((Sb,rl)=>{"use strict";var Ay=U$1(),Cy=j$1(),$r=class extends Cy{constructor(e){super(e),this.type="paren",this.parenType="";}};Ay.registerWalker($r);rl.exports=$r;});var il$1=w$1((Tb,nl)=>{"use strict";var Ny=U$1(),Py=j$1(),Gr=class extends Py{constructor(e){super(e),this.type="string";}toString(){let e=this.quoted?this.raws.quote:"";return [this.raws.before,e,this.value+"",e,this.raws.after].join("")}};Ny.registerWalker(Gr);nl.exports=Gr;});var al$1=w$1((kb,ol)=>{"use strict";var Ry=U$1(),Iy=j$1(),Yr=class extends Iy{constructor(e){super(e),this.type="word";}};Ry.registerWalker(Yr);ol.exports=Yr;});var ll$2=w$1((Ob,ul)=>{"use strict";var Ly=U$1(),qy=j$1(),Vr=class extends qy{constructor(e){super(e),this.type="unicode-range";}};Ly.registerWalker(Vr);ul.exports=Vr;});var fl$2=w$1((Ab,cl)=>{"use strict";var on=class extends Error{constructor(e){super(e),this.name=this.constructor.name,this.message=e||"An error ocurred while tokzenizing.",typeof Error.captureStackTrace=="function"?Error.captureStackTrace(this,this.constructor):this.stack=new Error(e).stack;}};cl.exports=on;});var ml$1=w$1((Cb,hl)=>{"use strict";var zr=/[ \n\t\r\{\(\)'"\\;,/]/g,Dy=/[ \n\t\r\(\)\{\}\*:;@!&'"\+\|~>,\[\]\\]|\/(?=\*)/g,Qe=/[ \n\t\r\(\)\{\}\*:;@!&'"\-\+\|~>,\[\]\\]|\//g,My=/^[a-z0-9]/i,By=/^[a-f0-9?\-]/i,pl=fl$2();hl.exports=function(e,s){s=s||{};let r=[],n=e.valueOf(),i=n.length,o=-1,u=1,a=0,c=0,f=null,h,l,d,x,m,p,y,g,v,C,q,W;function se(k){let b=`Unclosed ${k} at line: ${u}, column: ${a-o}, token: ${a}`;throw new pl(b)}function ye(){let k=`Syntax error at line: ${u}, column: ${a-o}, token: ${a}`;throw new pl(k)}for(;a<i;){switch(h=n.charCodeAt(a),h===10&&(o=a,u+=1),h){case 10:case 32:case 9:case 13:case 12:l=a;do l+=1,h=n.charCodeAt(l),h===10&&(o=l,u+=1);while(h===32||h===10||h===9||h===13||h===12);r.push(["space",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;break;case 58:l=a+1,r.push(["colon",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;break;case 44:l=a+1,r.push(["comma",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;break;case 123:r.push(["{","{",u,a-o,u,l-o,a]);break;case 125:r.push(["}","}",u,a-o,u,l-o,a]);break;case 40:c++,f=!f&&c===1&&r.length>0&&r[r.length-1][0]==="word"&&r[r.length-1][1]==="url",r.push(["(","(",u,a-o,u,l-o,a]);break;case 41:c--,f=f&&c>0,r.push([")",")",u,a-o,u,l-o,a]);break;case 39:case 34:d=h===39?"'":'"',l=a;do for(C=!1,l=n.indexOf(d,l+1),l===-1&&se("quote",d),q=l;n.charCodeAt(q-1)===92;)q-=1,C=!C;while(C);r.push(["string",n.slice(a,l+1),u,a-o,u,l-o,a]),a=l;break;case 64:zr.lastIndex=a+1,zr.test(n),zr.lastIndex===0?l=n.length-1:l=zr.lastIndex-2,r.push(["atword",n.slice(a,l+1),u,a-o,u,l-o,a]),a=l;break;case 92:l=a,h=n.charCodeAt(l+1),y&&h!==47&&h!==32&&h!==10&&h!==9&&h!==13&&h!==12&&(l+=1),r.push(["word",n.slice(a,l+1),u,a-o,u,l-o,a]),a=l;break;case 43:case 45:case 42:l=a+1,W=n.slice(a+1,l+1);let k=n.slice(a-1,a);if(h===45&&W.charCodeAt(0)===45){l++,r.push(["word",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;break}r.push(["operator",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;break;default:if(h===47&&(n.charCodeAt(a+1)===42||s.loose&&!f&&n.charCodeAt(a+1)===47)){if(n.charCodeAt(a+1)===42)l=n.indexOf("*/",a+2)+1,l===0&&se("comment","*/");else {let S=n.indexOf(`
 `,a+2);l=S!==-1?S-1:i;}p=n.slice(a,l+1),x=p.split(`
-`),m=x.length-1,m>0?(g=u+m,v=l-x[m].length):(g=u,v=o),r.push(["comment",p,u,a-o,g,l-v,a]),o=v,u=g,a=l;}else if(h===35&&!My.test(n.slice(a+1,a+2)))l=a+1,r.push(["#",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;else if((h===117||h===85)&&n.charCodeAt(a+1)===43){l=a+2;do l+=1,h=n.charCodeAt(l);while(l<i&&By.test(n.slice(l,l+1)));r.push(["unicoderange",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;}else if(h===47)l=a+1,r.push(["operator",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;else {let b=Dy;if(h>=48&&h<=57&&(b=Qe),b.lastIndex=a+1,b.test(n),b.lastIndex===0?l=n.length-1:l=b.lastIndex-2,b===Qe||h===46){let S=n.charCodeAt(l),fn=n.charCodeAt(l+1),pn=n.charCodeAt(l+2);(S===101||S===69)&&(fn===45||fn===43)&&pn>=48&&pn<=57&&(Qe.lastIndex=l+2,Qe.test(n),Qe.lastIndex===0?l=n.length-1:l=Qe.lastIndex-2);}r.push(["word",n.slice(a,l+1),u,a-o,u,l-o,a]),a=l;}break}a++;}return r};});var yl$1=w$1((Nb,dl)=>{"use strict";var an=class extends Error{constructor(e){super(e),this.name=this.constructor.name,this.message=e||"An error ocurred while parsing.",typeof Error.captureStackTrace=="function"?Error.captureStackTrace(this,this.constructor):this.stack=new Error(e).stack;}};dl.exports=an;});var xl$1=w$1((Rb,vl)=>{"use strict";var Uy=Mu(),Fy=Uu(),Wy=$u(),$y=Yu(),Gy=zu(),Yy=Hu(),Vy=Xu(),zy=Zu(),jy=tl$1(),gl=sl$1(),Hy=il$1(),wl=al$1(),Qy=ll$2(),Ky=ml$1(),Xy=Hs$1(),Jy=Qs$1(),Zy=Ks$1(),eg=yl$1();function tg(t){return t.sort((e,s)=>e-s)}vl.exports=class{constructor(e,s){let r={loose:!1};this.cache=[],this.input=e,this.options=Object.assign({},r,s),this.position=0,this.unbalanced=0,this.root=new Uy;let n=new Fy;this.root.append(n),this.current=n,this.tokens=Ky(e,this.options);}parse(){return this.loop()}colon(){let e=this.currToken;this.newNode(new $y({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}comma(){let e=this.currToken;this.newNode(new Gy({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}comment(){let e=!1,s=this.currToken[1].replace(/\/\*|\*\//g,""),r;this.options.loose&&s.startsWith("//")&&(s=s.substring(2),e=!0),r=new Yy({value:s,inline:e,source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[4],column:this.currToken[5]}},sourceIndex:this.currToken[6]}),this.newNode(r),this.position++;}error(e,s){throw new eg(e+` at line: ${s[2]}, column ${s[3]}`)}loop(){for(;this.position<this.tokens.length;)this.parseTokens();return !this.current.last&&this.spaces?this.current.raws.before+=this.spaces:this.spaces&&(this.current.last.raws.after+=this.spaces),this.spaces="",this.root}operator(){let e=this.currToken[1],s;if(e==="+"||e==="-"){if(this.options.loose||this.position>0&&(this.current.type==="func"&&this.current.value==="calc"?this.prevToken[0]!=="space"&&this.prevToken[0]!=="("?this.error("Syntax Error",this.currToken):this.nextToken[0]!=="space"&&this.nextToken[0]!=="word"?this.error("Syntax Error",this.currToken):this.nextToken[0]==="word"&&this.current.last.type!=="operator"&&this.current.last.value!=="("&&this.error("Syntax Error",this.currToken):(this.nextToken[0]==="space"||this.nextToken[0]==="operator"||this.prevToken[0]==="operator")&&this.error("Syntax Error",this.currToken)),this.options.loose){if((!this.current.nodes.length||this.current.last&&this.current.last.type==="operator")&&this.nextToken[0]==="word")return this.word()}else if(this.nextToken[0]==="word")return this.word()}return s=new jy({value:this.currToken[1],source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:this.currToken[4]}),this.position++,this.newNode(s)}parseTokens(){switch(this.currToken[0]){case "space":this.space();break;case "colon":this.colon();break;case "comma":this.comma();break;case "comment":this.comment();break;case "(":this.parenOpen();break;case ")":this.parenClose();break;case "atword":case "word":this.word();break;case "operator":this.operator();break;case "string":this.string();break;case "unicoderange":this.unicodeRange();break;default:this.word();break}}parenOpen(){let e=1,s=this.position+1,r=this.currToken,n;for(;s<this.tokens.length&&e;){let i=this.tokens[s];i[0]==="("&&e++,i[0]===")"&&e--,s++;}if(e&&this.error("Expected closing parenthesis",r),n=this.current.last,n&&n.type==="func"&&n.unbalanced<0&&(n.unbalanced=0,this.current=n),this.current.unbalanced++,this.newNode(new gl({value:r[1],source:{start:{line:r[2],column:r[3]},end:{line:r[4],column:r[5]}},sourceIndex:r[6]})),this.position++,this.current.type==="func"&&this.current.unbalanced&&this.current.value==="url"&&this.currToken[0]!=="string"&&this.currToken[0]!==")"&&!this.options.loose){let i=this.nextToken,o=this.currToken[1],u={line:this.currToken[2],column:this.currToken[3]};for(;i&&i[0]!==")"&&this.current.unbalanced;)this.position++,o+=this.currToken[1],i=this.nextToken;this.position!==this.tokens.length-1&&(this.position++,this.newNode(new wl({value:o,source:{start:u,end:{line:this.currToken[4],column:this.currToken[5]}},sourceIndex:this.currToken[6]})));}}parenClose(){let e=this.currToken;this.newNode(new gl({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++,!(this.position>=this.tokens.length-1&&!this.current.unbalanced)&&(this.current.unbalanced--,this.current.unbalanced<0&&this.error("Expected opening parenthesis",e),!this.current.unbalanced&&this.cache.length&&(this.current=this.cache.pop()));}space(){let e=this.currToken;this.position===this.tokens.length-1||this.nextToken[0]===","||this.nextToken[0]===")"?(this.current.last.raws.after+=e[1],this.position++):(this.spaces=e[1],this.position++);}unicodeRange(){let e=this.currToken;this.newNode(new Qy({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}splitWord(){let e=this.nextToken,s=this.currToken[1],r=/^[\+\-]?((\d+(\.\d*)?)|(\.\d+))([eE][\+\-]?\d+)?/,n=/^(?!\#([a-z0-9]+))[\#\{\}]/gi,i,o;if(!n.test(s))for(;e&&e[0]==="word";){this.position++;let u=this.currToken[1];s+=u,e=this.nextToken;}i=Jy(s,"@"),o=tg(Zy(Xy([[0],i]))),o.forEach((u,a)=>{let c=o[a+1]||s.length,f=s.slice(u,c),h;if(~i.indexOf(u))h=new Wy({value:f.slice(1),source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a]});else if(r.test(this.currToken[1])){let l=f.replace(r,"");h=new zy({value:f.replace(l,""),source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a],unit:l});}else h=new(e&&e[0]==="("?Vy:wl)({value:f,source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a]}),h.type==="word"?(h.isHex=/^#(.+)/.test(f),h.isColor=/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(f)):this.cache.push(this.current);this.newNode(h);}),this.position++;}string(){let e=this.currToken,s=this.currToken[1],r=/^(\"|\')/,n=r.test(s),i="",o;n&&(i=s.match(r)[0],s=s.slice(1,s.length-1)),o=new Hy({value:s,source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6],quoted:n}),o.raws.quote=i,this.newNode(o),this.position++;}word(){return this.splitWord()}newNode(e){return this.spaces&&(e.raws.before+=this.spaces,this.spaces=""),this.current.append(e)}get currToken(){return this.tokens[this.position]}get nextToken(){return this.tokens[this.position+1]}get prevToken(){return this.tokens[this.position-1]}};});var Ml$1={};hn$1(Ml$1,{languages:()=>Fi$1,options:()=>$i$2,parsers:()=>cn$1,printers:()=>gg$1});var Tt$2=(t,e)=>(s,r,...n)=>s|1&&r==null?void 0:(e.call(r)??r[t]).apply(r,n);var Yl=String.prototype.replaceAll??function(t,e){return t.global?this.replace(t,e):this.split(t).join(e)},Vl$1=Tt$2("replaceAll",function(){if(typeof this=="string")return Yl}),T$1=Vl$1;function zl$1(t){return this[t<0?this.length+t:t]}var jl$1=Tt$2("at",function(){if(Array.isArray(this)||typeof this=="string")return zl$1}),$=jl$1;var Hl=()=>{},G$1=Hl;var Ke$1="string",Xe$1="array",kt$2="cursor",ne$1="indent",Pe$1="align",Ot$1="trim",ie$2="group",oe$1="fill",ge$1="if-break",At$1="indent-if-break",Re$1="line-suffix",Ie$1="line-suffix-boundary",H$1="line",Ct$2="label",Le="break-parent",Nt$1=new Set([kt$2,ne$1,Pe$1,Ot$1,ie$2,oe$1,ge$1,At$1,Re$1,Ie$1,H$1,Ct$2,Le]);function mn$1(t,e,s){if(!t.has(e)){let r=s(e);t.set(e,r);}return t.get(e)}function Ql(t){if(typeof t=="string")return Ke$1;if(Array.isArray(t))return Xe$1;if(!t)return;let{type:e}=t;if(Nt$1.has(e))return e}var ae$1=Ql;var Kl=t=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(t);function Xl(t){let e=t===null?"null":typeof t;if(e!=="string"&&e!=="object")return `Unexpected doc '${e}', 
+`),m=x.length-1,m>0?(g=u+m,v=l-x[m].length):(g=u,v=o),r.push(["comment",p,u,a-o,g,l-v,a]),o=v,u=g,a=l;}else if(h===35&&!My.test(n.slice(a+1,a+2)))l=a+1,r.push(["#",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;else if((h===117||h===85)&&n.charCodeAt(a+1)===43){l=a+2;do l+=1,h=n.charCodeAt(l);while(l<i&&By.test(n.slice(l,l+1)));r.push(["unicoderange",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;}else if(h===47)l=a+1,r.push(["operator",n.slice(a,l),u,a-o,u,l-o,a]),a=l-1;else {let b=Dy;if(h>=48&&h<=57&&(b=Qe),b.lastIndex=a+1,b.test(n),b.lastIndex===0?l=n.length-1:l=b.lastIndex-2,b===Qe||h===46){let S=n.charCodeAt(l),fn=n.charCodeAt(l+1),pn=n.charCodeAt(l+2);(S===101||S===69)&&(fn===45||fn===43)&&pn>=48&&pn<=57&&(Qe.lastIndex=l+2,Qe.test(n),Qe.lastIndex===0?l=n.length-1:l=Qe.lastIndex-2);}r.push(["word",n.slice(a,l+1),u,a-o,u,l-o,a]),a=l;}break}a++;}return r};});var yl$1=w$1((Nb,dl)=>{"use strict";var an=class extends Error{constructor(e){super(e),this.name=this.constructor.name,this.message=e||"An error ocurred while parsing.",typeof Error.captureStackTrace=="function"?Error.captureStackTrace(this,this.constructor):this.stack=new Error(e).stack;}};dl.exports=an;});var xl$1=w$1((Rb,vl)=>{"use strict";var Uy=Mu(),Fy=Uu(),Wy=$u(),$y=Yu(),Gy=zu(),Yy=Hu(),Vy=Xu(),zy=Zu(),jy=tl$1(),gl=sl$1(),Hy=il$1(),wl=al$1(),Qy=ll$2(),Ky=ml$1(),Xy=Hs$1(),Jy=Qs$1(),Zy=Ks$1(),eg=yl$1();function tg(t){return t.sort((e,s)=>e-s)}vl.exports=class{constructor(e,s){let r={loose:!1};this.cache=[],this.input=e,this.options=Object.assign({},r,s),this.position=0,this.unbalanced=0,this.root=new Uy;let n=new Fy;this.root.append(n),this.current=n,this.tokens=Ky(e,this.options);}parse(){return this.loop()}colon(){let e=this.currToken;this.newNode(new $y({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}comma(){let e=this.currToken;this.newNode(new Gy({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}comment(){let e=!1,s=this.currToken[1].replace(/\/\*|\*\//g,""),r;this.options.loose&&s.startsWith("//")&&(s=s.substring(2),e=!0),r=new Yy({value:s,inline:e,source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[4],column:this.currToken[5]}},sourceIndex:this.currToken[6]}),this.newNode(r),this.position++;}error(e,s){throw new eg(e+` at line: ${s[2]}, column ${s[3]}`)}loop(){for(;this.position<this.tokens.length;)this.parseTokens();return !this.current.last&&this.spaces?this.current.raws.before+=this.spaces:this.spaces&&(this.current.last.raws.after+=this.spaces),this.spaces="",this.root}operator(){let e=this.currToken[1],s;if(e==="+"||e==="-"){if(this.options.loose||this.position>0&&(this.current.type==="func"&&this.current.value==="calc"?this.prevToken[0]!=="space"&&this.prevToken[0]!=="("?this.error("Syntax Error",this.currToken):this.nextToken[0]!=="space"&&this.nextToken[0]!=="word"?this.error("Syntax Error",this.currToken):this.nextToken[0]==="word"&&this.current.last.type!=="operator"&&this.current.last.value!=="("&&this.error("Syntax Error",this.currToken):(this.nextToken[0]==="space"||this.nextToken[0]==="operator"||this.prevToken[0]==="operator")&&this.error("Syntax Error",this.currToken)),this.options.loose){if((!this.current.nodes.length||this.current.last&&this.current.last.type==="operator")&&this.nextToken[0]==="word")return this.word()}else if(this.nextToken[0]==="word")return this.word()}return s=new jy({value:this.currToken[1],source:{start:{line:this.currToken[2],column:this.currToken[3]},end:{line:this.currToken[2],column:this.currToken[3]}},sourceIndex:this.currToken[4]}),this.position++,this.newNode(s)}parseTokens(){switch(this.currToken[0]){case "space":this.space();break;case "colon":this.colon();break;case "comma":this.comma();break;case "comment":this.comment();break;case "(":this.parenOpen();break;case ")":this.parenClose();break;case "atword":case "word":this.word();break;case "operator":this.operator();break;case "string":this.string();break;case "unicoderange":this.unicodeRange();break;default:this.word();break}}parenOpen(){let e=1,s=this.position+1,r=this.currToken,n;for(;s<this.tokens.length&&e;){let i=this.tokens[s];i[0]==="("&&e++,i[0]===")"&&e--,s++;}if(e&&this.error("Expected closing parenthesis",r),n=this.current.last,n&&n.type==="func"&&n.unbalanced<0&&(n.unbalanced=0,this.current=n),this.current.unbalanced++,this.newNode(new gl({value:r[1],source:{start:{line:r[2],column:r[3]},end:{line:r[4],column:r[5]}},sourceIndex:r[6]})),this.position++,this.current.type==="func"&&this.current.unbalanced&&this.current.value==="url"&&this.currToken[0]!=="string"&&this.currToken[0]!==")"&&!this.options.loose){let i=this.nextToken,o=this.currToken[1],u={line:this.currToken[2],column:this.currToken[3]};for(;i&&i[0]!==")"&&this.current.unbalanced;)this.position++,o+=this.currToken[1],i=this.nextToken;this.position!==this.tokens.length-1&&(this.position++,this.newNode(new wl({value:o,source:{start:u,end:{line:this.currToken[4],column:this.currToken[5]}},sourceIndex:this.currToken[6]})));}}parenClose(){let e=this.currToken;this.newNode(new gl({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++,!(this.position>=this.tokens.length-1&&!this.current.unbalanced)&&(this.current.unbalanced--,this.current.unbalanced<0&&this.error("Expected opening parenthesis",e),!this.current.unbalanced&&this.cache.length&&(this.current=this.cache.pop()));}space(){let e=this.currToken;this.position===this.tokens.length-1||this.nextToken[0]===","||this.nextToken[0]===")"?(this.current.last.raws.after+=e[1],this.position++):(this.spaces=e[1],this.position++);}unicodeRange(){let e=this.currToken;this.newNode(new Qy({value:e[1],source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6]})),this.position++;}splitWord(){let e=this.nextToken,s=this.currToken[1],r=/^[\+\-]?((\d+(\.\d*)?)|(\.\d+))([eE][\+\-]?\d+)?/,n=/^(?!\#([a-z0-9]+))[\#\{\}]/gi,i,o;if(!n.test(s))for(;e&&e[0]==="word";){this.position++;let u=this.currToken[1];s+=u,e=this.nextToken;}i=Jy(s,"@"),o=tg(Zy(Xy([[0],i]))),o.forEach((u,a)=>{let c=o[a+1]||s.length,f=s.slice(u,c),h;if(~i.indexOf(u))h=new Wy({value:f.slice(1),source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a]});else if(r.test(this.currToken[1])){let l=f.replace(r,"");h=new zy({value:f.replace(l,""),source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a],unit:l});}else h=new(e&&e[0]==="("?Vy:wl)({value:f,source:{start:{line:this.currToken[2],column:this.currToken[3]+u},end:{line:this.currToken[4],column:this.currToken[3]+(c-1)}},sourceIndex:this.currToken[6]+o[a]}),h.type==="word"?(h.isHex=/^#(.+)/.test(f),h.isColor=/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(f)):this.cache.push(this.current);this.newNode(h);}),this.position++;}string(){let e=this.currToken,s=this.currToken[1],r=/^(\"|\')/,n=r.test(s),i="",o;n&&(i=s.match(r)[0],s=s.slice(1,s.length-1)),o=new Hy({value:s,source:{start:{line:e[2],column:e[3]},end:{line:e[4],column:e[5]}},sourceIndex:e[6],quoted:n}),o.raws.quote=i,this.newNode(o),this.position++;}word(){return this.splitWord()}newNode(e){return this.spaces&&(e.raws.before+=this.spaces,this.spaces=""),this.current.append(e)}get currToken(){return this.tokens[this.position]}get nextToken(){return this.tokens[this.position+1]}get prevToken(){return this.tokens[this.position-1]}};});var Ml$1={};hn$1(Ml$1,{languages:()=>Fi$1,options:()=>$i$2,parsers:()=>cn$1,printers:()=>gg$1});var Tt$2=(t,e)=>(s,r,...n)=>s|1&&r==null?void 0:(e.call(r)??r[t]).apply(r,n);var Yl=String.prototype.replaceAll??function(t,e){return t.global?this.replace(t,e):this.split(t).join(e)},Vl$1=Tt$2("replaceAll",function(){if(typeof this=="string")return Yl}),T$1=Vl$1;function zl$1(t){return this[t<0?this.length+t:t]}var jl$1=Tt$2("at",function(){if(Array.isArray(this)||typeof this=="string")return zl$1}),$=jl$1;var Hl=()=>{},G$1=Hl;var Ke$1="string",Xe$1="array",kt$2="cursor",ne$1="indent",Pe$1="align",Ot$1="trim",ie$2="group",oe$1="fill",ge$1="if-break",At$1="indent-if-break",Re$1="line-suffix",Ie$1="line-suffix-boundary",H$1="line",Ct$2="label",Le="break-parent",Nt$1=new Set([kt$2,ne$1,Pe$1,Ot$1,ie$2,oe$1,ge$1,At$1,Re$1,Ie$1,H$1,Ct$2,Le]);function mn$1(t,e,s){if(!t.has(e)){let r=s(e);t.set(e,r);}return t.get(e)}function Ql(t){if(typeof t=="string")return Ke$1;if(Array.isArray(t))return Xe$1;if(!t)return;let{type:e}=t;if(Nt$1.has(e))return e}var ae$1=Ql;var Kl=t=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(t);function Xl(t){let e=t===null?"null":typeof t;if(e!=="string"&&e!=="object")return `Unexpected doc '${e}',
 Expected it to be 'string' or 'object'.`;if(ae$1(t))throw new Error("doc is valid.");let s=Object.prototype.toString.call(t);if(s!=="[object Object]")return `Unexpected doc '${s}'.`;let r=Kl([...Nt$1].map(n=>`'${n}'`));return `Unexpected doc.type '${t.type}'.
 Expected it to be ${r}.`}var Kr$2=class Kr extends Error{name="InvalidDocError";constructor(e){super(Xl(e)),this.doc=e;}},dn$1=Kr$2;function yn$2(t,e){if(typeof t=="string")return e(t);let s=new Map;return r(t);function r(i){return mn$1(s,i,n)}function n(i){switch(ae$1(i)){case Xe$1:return e(i.map(r));case oe$1:return e({...i,parts:i.parts.map(r)});case ge$1:return e({...i,breakContents:r(i.breakContents),flatContents:r(i.flatContents)});case ie$2:{let{expandedStates:o,contents:u}=i;return o?(o=o.map(r),u=o[0]):u=r(u),e({...i,contents:u,expandedStates:o})}case Pe$1:case ne$1:case At$1:case Ct$2:case Re$1:return e({...i,contents:r(i.contents)});case Ke$1:case kt$2:case Ot$1:case Ie$1:case H$1:case Le:return e(i);default:throw new dn$1(i)}}}function Jl$1(t){return t.type===H$1&&!t.hard?t.soft?"":" ":t.type===ge$1?t.flatContents:t}function gn$1(t){return yn$2(t,Jl$1)}function wn$1(t,e=vn$1){return yn$2(t,s=>typeof s=="string"?Y$1(e,s.split(`
 `)):s)}var we$1=G$1;function R$1(t){return {type:ne$1,contents:t}}function Zl(t,e){return {type:Pe$1,contents:e,n:t}}function ue$1(t){return Zl(-1,t)}var ve$2={type:Le};function qe$1(t){return {type:oe$1,parts:t}}function D$1(t,e={}){return we$1(e.expandedStates),{type:ie$2,id:e.id,contents:t,break:!!e.shouldBreak,expandedStates:e.expandedStates}}function Pt$1(t,e="",s={}){return {type:ge$1,breakContents:t,flatContents:e,groupId:s.groupId}}function Y$1(t,e){let s=[];for(let r=0;r<e.length;r++)r!==0&&s.push(t),s.push(e[r]);return s}var A$1={type:H$1},I$1={type:H$1,soft:true},ec={type:H$1,hard:true},O$1=[ec,ve$2],Xr$2={type:H$1,hard:true,literal:true},vn$1=[Xr$2,ve$2];function Rt$1(t){return {type:Re$1,contents:t}}var It$1={type:Ie$1};function tc(t){return Array.isArray(t)&&t.length>0}var le$1=tc;var En$2=Object.freeze({character:"'",codePoint:39}),Sn$1=Object.freeze({character:'"',codePoint:34}),rc=Object.freeze({preferred:En$2,alternate:Sn$1}),sc=Object.freeze({preferred:Sn$1,alternate:En$2});function Tn$1(t,e){let{preferred:s,alternate:r}=e===true||e==="'"?rc:sc,{length:n}=t,i=0,o=0;for(let u=0;u<n;u++){let a=t.charCodeAt(u);a===s.codePoint?i++:a===r.codePoint&&o++;}return (i>o?r:s).character}var nc=/\\(["'\\])|(["'])/g;function ic(t,e){let s=e==='"'?"'":'"',r=T$1(0,t,nc,(n,i,o)=>i?i===s?s:n:o===e?"\\"+o:o);return e+r+e}var On$1=ic;function oc(t,e){let s=t.slice(1,-1),r;return e.parser==="json"||e.parser==="jsonc"||e.parser==="json-stringify"||e.parser==="json5"&&e.quoteProps==="preserve"&&!e.singleQuote?r='"':e.__isInHtmlAttribute?r="'":r=Tn$1(s,e.singleQuote),t.charAt(0)===r?t:On$1(s,r)}var Lt$1=oc;var Zr$2=class Zr extends Error{name="UnexpectedNodeError";constructor(e,s,r="type"){super(`Unexpected ${s} node ${r}: ${JSON.stringify(e[r])}.`),this.node=e;}},An$2=Zr$2;function Cn$2(){}Cn$2.getVisitorKeys=t=>t.type==="css-root"?["frontMatter"]:[];var Nn$2=Cn$2;var Je$1=null;function Ze$1(t){if(Je$1!==null&&typeof Je$1.property){let e=Je$1;return Je$1=Ze$1.prototype=null,e}return Je$1=Ze$1.prototype=t??Object.create(null),new Ze$1}var ac=10;for(let t=0;t<=ac;t++)Ze$1();function es$2(t){return Ze$1(t)}function uc(t,e="type"){es$2(t);function s(r){let n=r[e],i=t[n];if(!Array.isArray(i))throw Object.assign(new Error(`Missing visitor keys for '${n}'.`),{node:r});return i}return s}var Pn$2=uc;var Q$1=[["nodes"],["group"]],Rn$2={"css-root":["frontMatter","nodes"],"css-comment":[],"css-rule":["selector","nodes"],"css-decl":["value","selector","nodes"],"css-atrule":["selector","params","value","nodes"],"media-query-list":Q$1[0],"media-query":Q$1[0],"media-type":[],"media-feature-expression":Q$1[0],"media-feature":[],"media-colon":[],"media-value":[],"media-keyword":[],"media-url":[],"media-unknown":[],"selector-root":Q$1[0],"selector-selector":Q$1[0],"selector-comment":[],"selector-string":[],"selector-tag":[],"selector-id":[],"selector-class":[],"selector-attribute":[],"selector-combinator":Q$1[0],"selector-universal":[],"selector-pseudo":Q$1[0],"selector-nesting":[],"selector-unknown":[],"value-value":Q$1[1],"value-root":Q$1[1],"value-comment":[],"value-comma_group":["groups"],"value-paren_group":["open","groups","close"],"value-func":Q$1[1],"value-paren":[],"value-number":[],"value-operator":[],"value-word":[],"value-colon":[],"value-comma":[],"value-string":[],"value-atword":[],"value-unicode-range":[],"value-unknown":[]};var lc=Pn$2(Rn$2),In$1=lc;function cc(t,e){let s=0;for(let r=0;r<t.line-1;++r)s=e.indexOf(`
@@ -332206,7 +333542,7 @@ var typescript = /*#__PURE__*/Object.freeze({
 	parsers: yd
 });
 
-var Oo=Object.defineProperty;var Qt=(t,e)=>{for(var n in e)Oo(t,n,{get:e[n],enumerable:true});};var To={};Qt(To,{__parsePrettierYamlConfig:()=>fl,languages:()=>vr,options:()=>Dr,parsers:()=>Xs,printers:()=>cl});var Ht=(t,e)=>(n,s,...r)=>n|1&&s==null?void 0:(e.call(s)??s[t]).apply(s,r);function _o(t){return this[t<0?this.length+t:t]}var Io=Ht("at",function(){if(Array.isArray(this)||typeof this=="string")return _o}),V=Io;var Lo=String.prototype.replaceAll??function(t,e){return t.global?this.replace(t,e):this.split(t).join(e)},Po=Ht("replaceAll",function(){if(typeof this=="string")return Lo}),Jt=Po;var vo=()=>{},dt=vo;var gt="string",yt="array",Wt="cursor",Xt="indent",Ue="align",zt="trim",je="group",Ve="fill",Ge="if-break",Zt="indent-if-break",Qe="line-suffix",en="line-suffix-boundary",ke="line",tn="label",He="break-parent",nn=new Set([Wt,Xt,Ue,zt,je,Ve,Ge,Zt,Qe,en,ke,tn,He]);function sn(t,e,n){if(!t.has(e)){let s=n(e);t.set(e,s);}return t.get(e)}function Do(t){if(typeof t=="string")return gt;if(Array.isArray(t))return yt;if(!t)return;let{type:e}=t;if(nn.has(e))return e}var rn=Do;var xo=t=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(t);function Mo(t){let e=t===null?"null":typeof t;if(e!=="string"&&e!=="object")return `Unexpected doc '${e}', 
+var Oo=Object.defineProperty;var Qt=(t,e)=>{for(var n in e)Oo(t,n,{get:e[n],enumerable:true});};var To={};Qt(To,{__parsePrettierYamlConfig:()=>fl,languages:()=>vr,options:()=>Dr,parsers:()=>Xs,printers:()=>cl});var Ht=(t,e)=>(n,s,...r)=>n|1&&s==null?void 0:(e.call(s)??s[t]).apply(s,r);function _o(t){return this[t<0?this.length+t:t]}var Io=Ht("at",function(){if(Array.isArray(this)||typeof this=="string")return _o}),V=Io;var Lo=String.prototype.replaceAll??function(t,e){return t.global?this.replace(t,e):this.split(t).join(e)},Po=Ht("replaceAll",function(){if(typeof this=="string")return Lo}),Jt=Po;var vo=()=>{},dt=vo;var gt="string",yt="array",Wt="cursor",Xt="indent",Ue="align",zt="trim",je="group",Ve="fill",Ge="if-break",Zt="indent-if-break",Qe="line-suffix",en="line-suffix-boundary",ke="line",tn="label",He="break-parent",nn=new Set([Wt,Xt,Ue,zt,je,Ve,Ge,Zt,Qe,en,ke,tn,He]);function sn(t,e,n){if(!t.has(e)){let s=n(e);t.set(e,s);}return t.get(e)}function Do(t){if(typeof t=="string")return gt;if(Array.isArray(t))return yt;if(!t)return;let{type:e}=t;if(nn.has(e))return e}var rn=Do;var xo=t=>new Intl.ListFormat("en-US",{type:"disjunction"}).format(t);function Mo(t){let e=t===null?"null":typeof t;if(e!=="string"&&e!=="object")return `Unexpected doc '${e}',
 Expected it to be 'string' or 'object'.`;if(rn(t))throw new Error("doc is valid.");let n=Object.prototype.toString.call(t);if(n!=="[object Object]")return `Unexpected doc '${n}'.`;let s=xo([...nn].map(r=>`'${r}'`));return `Unexpected doc.type '${t.type}'.
 Expected it to be ${s}.`}var os=class extends Error{name="InvalidDocError";constructor(e){super(Mo(e)),this.doc=e;}},Zs=os;function $o(t,e){if(typeof t=="string")return e(t);let n=new Map;return s(t);function s(i){return sn(n,i,r)}function r(i){switch(rn(i)){case yt:return e(i.map(s));case Ve:return e({...i,parts:i.parts.map(s)});case Ge:return e({...i,breakContents:s(i.breakContents),flatContents:s(i.flatContents)});case je:{let{expandedStates:o,contents:a}=i;return o?(o=o.map(s),a=o[0]):a=s(a),e({...i,contents:a,expandedStates:o})}case Ue:case Xt:case Zt:case tn:case Qe:return e({...i,contents:s(i.contents)});case gt:case Wt:case zt:case en:case ke:case He:return e(i);default:throw new Zs(i)}}}function er(t,e=wt){return $o(t,n=>typeof n=="string"?R(e,n.split(`
 `)):n)}var on=dt;function bt(t,e){return {type:Ue,contents:e,n:t}}function as(t){return bt(Number.NEGATIVE_INFINITY,t)}function sr(t){return bt({type:"root"},t)}function rr(t){return bt(-1,t)}var kt={type:He};function an(t){return {type:Ve,parts:t}}function Je(t,e={}){return on(e.expandedStates),{type:je,id:e.id,contents:t,break:!!e.shouldBreak,expandedStates:e.expandedStates}}function ls(t,e){return Je(t[0],{...e,expandedStates:t})}function St(t,e="",n={}){return {type:Ge,breakContents:t,flatContents:e,groupId:n.groupId}}function R(t,e){let n=[];for(let s=0;s<e.length;s++)s!==0&&n.push(t),n.push(e[s]);return n}var Se={type:ke},ln={type:ke,soft:true},Bo={type:ke,hard:true},O=[Bo,kt],Ro={type:ke,hard:true,literal:true},wt=[Ro,kt];function ir(t){return {type:Qe,contents:t}}function cn(t){return (e,n,s)=>{if(n===false)return  false;let r=!!s?.backwards,{length:i}=e,o=n;for(;o>=0&&o<i;){let a=e.charAt(o);if(t instanceof RegExp){if(!t.test(a))return o}else if(!t.includes(a))return o;r?o--:o++;}return o===-1||o===i?o:false}}var cs=cn(" 	");var or=t=>t===`

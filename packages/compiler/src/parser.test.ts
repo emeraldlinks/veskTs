@@ -728,6 +728,17 @@ describe('TypeScript Inside Components', () => {
 		expect(ast.body[0].body.body[0]).toBeTruthy();
 	});
 
+	it('parses unambiguous angle-bracket type assertions in component bodies', () => {
+		const ast = parse(`component App(props: { value: unknown }) {
+			const primitive = <number>props.value;
+			const named = <String>props.value;
+			return <p>{primitive}{named}</p>;
+		}`);
+		const declarations = ast.body[0].body.body.slice(0, 2);
+		expect(declarations[0].declarations[0].init.type).toBe('TSTypeAssertion');
+		expect(declarations[1].declarations[0].init.type).toBe('TSTypeAssertion');
+	});
+
 	it('parses interface declaration inside statement-mode component body', () => {
 		const ast = parse(`
 			component Counter() {
@@ -1199,6 +1210,9 @@ describe('For-of key/index clauses and #empty blocks', () => {
 		expect(anns[0].keyRange[0]).toBe(s.indexOf('todo.id'));
 		expect(anns[0].keyRange[1]).toBe(s.indexOf('todo.id') + 'todo.id'.length);
 		expect(anns[1].indexName).toBe('i');
+		expect(anns[1].indexRange).toBeTruthy();
+		expect(anns[1].indexRange[0]).toBe(s.indexOf('index i') + 'index '.length);
+		expect(anns[1].indexRange[1]).toBe(s.indexOf('index i') + 'index i'.length);
 	});
 
 	it('does not blank classic for-loops with a key variable', () => {

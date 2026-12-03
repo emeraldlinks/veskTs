@@ -53,6 +53,8 @@ async function build() {
       commonjs(),
       json(),
       typescript({
+        tsconfig: false,
+        include: [resolvePath(repoRoot, 'packages/lsp/src/**/*.ts')],
         compilerOptions: {
           target: 'ES2022',
           module: 'ESNext',

@@ -42,6 +42,7 @@ function parseStylesheet(doc: TextDocument): Stylesheet {
 export interface StyleRegion {
   start: number;
   end: number;
+  contentStart: number;
   content: string;
 }
 
@@ -84,10 +85,7 @@ function offsetToPosition(text: string, offset: number): { line: number; charact
 function locate(state: DocState, position: { line: number; character: number }) {
   const offset = positionToOffset(state.text, position);
   for (const region of state.regions) {
-    let contentStart = state.text.indexOf(region.content, region.start);
-    if (contentStart === -1 || contentStart >= region.end) {
-      contentStart = Math.max(0, region.end - region.content.length);
-    }
+    const contentStart = region.contentStart;
     const bodyEnd = contentStart + region.content.length;
     if (offset >= contentStart && offset <= bodyEnd) {
       return { region, contentStart, bodyEnd, offset };

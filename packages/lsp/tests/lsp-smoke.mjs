@@ -111,10 +111,12 @@ async function main() {
   });
   const caps = init.result.capabilities;
   assert(caps.completionProvider, 'completionProvider advertised');
+  assert(caps.completionProvider.triggerCharacters?.includes('<'), 'tag completion triggers on `<`');
   assert(caps.hoverProvider, 'hoverProvider advertised');
   assert(!caps.documentOnTypeFormattingProvider, 'onTypeFormatting removed (client-side autoclose now)');
   assert(caps.semanticTokensProvider, 'semantic tokens advertised');
   assert(caps.codeActionProvider, 'code actions advertised');
+  assert(caps.inlayHintProvider, 'inlay hints advertised');
 
   notify('initialized', {});
   notify('textDocument/didOpen', {
@@ -155,6 +157,14 @@ async function main() {
   // 2b. intrinsic-element attributes are typed via AMBIENT IntrinsicElements
   // (not the `[elemName: string]: unknown` index signature).
   const h1Line = source.split('\n').findIndex(l => l.includes('<h1 '));
+  const tagStartComp = await request('textDocument/completion', {
+    textDocument: { uri },
+    position: pos(h1Line, source.split('\n')[h1Line].indexOf('<h1') + 1),
+  });
+  const tagStartList = results(tagStartComp);
+  const tagStartItems = Array.isArray(tagStartList) ? tagStartList : (tagStartList?.items ?? []);
+  assert(tagStartItems.some((item) => item.label === 'div'), 'completion immediately after `<` includes HTML tags');
+
   const h1AttrCol = source.split('\n')[h1Line].indexOf('h1 ') + 3;
   const h1Comp = await request('textDocument/completion', {
     textDocument: { uri },
@@ -263,6 +273,43 @@ async function main() {
   });
   const defRes = results(def);
   assert(!!defRes && (Array.isArray(defRes) ? defRes.length > 0 : true), 'definition for Card resolves');
+
+  const refs = await request('textDocument/references', {
+    textDocument: { uri },
+    position: pos(14, cardCol),
+    context: { includeDeclaration: true },
+  });
+  const refRes = results(refs);
+  assert(Array.isArray(refRes) && refRes.length >= 2, `references for Card include declaration and use (${refRes?.length ?? 0})`);
+
+  const rename = await request('textDocument/rename', {
+    textDocument: { uri },
+    position: pos(14, cardCol),
+    newName: 'ProductCard',
+  });
+  const renameChanges = results(rename)?.changes?.[uri] ?? [];
+  assert(renameChanges.length >= 2, `rename for Card edits declaration and use (${renameChanges.length})`);
+  assert(renameChanges.every((edit) => edit.newText === 'ProductCard'), 'rename edits use the requested identifier');
+
+  const undefDiagnostic = diagSnapshot.find((diagnostic) => diagnostic.message.includes("Cannot find name 'undefinedVar'"));
+  const codeActions = await request('textDocument/codeAction', {
+    textDocument: { uri },
+    range: undefDiagnostic?.range ?? { start: pos(0, 0), end: pos(0, 0) },
+    context: { diagnostics: undefDiagnostic ? [undefDiagnostic] : [] },
+  });
+  assert(Array.isArray(results(codeActions)), 'code-action request returns an LSP action list');
+
+  const semanticTokens = await request('textDocument/semanticTokens/full', { textDocument: { uri } });
+  const semanticData = results(semanticTokens)?.data;
+  assert(Array.isArray(semanticData) && semanticData.length > 0, `semantic tokens return encoded token data (${semanticData?.length ?? 0})`);
+
+  const lastLine = source.split('\n').length - 1;
+  const lastCharacter = source.split('\n')[lastLine].length;
+  const inlayHints = await request('textDocument/inlayHint', {
+    textDocument: { uri },
+    range: { start: pos(0, 0), end: pos(lastLine, lastCharacter) },
+  });
+  assert(Array.isArray(results(inlayHints)), 'inlay-hint request returns a list');
 
   // 12. hover on HTML element <h1>
   const h1Col = source.split('\n')[13].indexOf('<h1') + 1;

@@ -2,6 +2,56 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Vesk TypeScript-to-LSP parity pass (2026-12-02):**
+
+- [x] LSP TSX generation now retains mapped custom `key` expressions and
+      `index` bindings inside loop scope; parser annotations include the index
+      identifier range.
+- [x] CSS embedded mappings use the exact CSS `contentStart`; the style shim
+      shares that explicit offset instead of searching repeated CSS text.
+- [x] Vesk's Acorn TS plugin allows unambiguous angle-bracket assertions;
+      the LSP TSX generator rewrites them to mapped `as` assertions in both
+      expression- and statement-mode components.
+- [x] Component-usage prop inference uses the AST parser and ignores JSX-like
+      text in strings/comments.
+- [x] VS Code TextMate grammar recognizes TS declaration names, type operators,
+      and common modifiers; manifest contract test checks these tokens.
+- [x] LSP smoke tests now exercise references, rename, code-action requests,
+      semantic-token results, and inlay-hint capability/request.
+- [x] Scoped the LSP bundle TypeScript plugin to `packages/lsp/tsconfig.json`,
+      avoiding unrelated `packages/lucide-vesk/scripts/generate.ts` diagnostics.
+- [x] Verification: compiler parser 135/135, TSX codegen 34/34, LSP AST/CSS
+      test passed, source LSP protocol 22/22, bundled LSP smoke 49/49, VS Code
+      manifest contract and extension typecheck passed, root `npm run typecheck`
+      and `git diff --check` passed.
+
+**VS Code .vsk file icon logo (2026-12-02):**
+
+- [x] Replaced the `.vsk` file icon with `logo_two_no_text.png`.
+- [x] Packaged the exact source PNG in VSIX `0.3.21` and verified its archive
+      SHA-256 matches the source (`6032d1d...f773`).
+- [x] Installed `cofoundr-technologies-limited.vesk-vscode@0.3.21` successfully.
+
+**VS Code .vsk file icons (2026-12-02):**
+
+- [x] Root cause: the custom icon theme was declared but the packager did not copy
+      `vsk-icon-theme.json` or `vsk-file-icon.png` into the VSIX.
+- [x] Added direct `contributes.languages[].icon` metadata so `.vsk` files receive
+      the icon even without manually selecting the custom theme.
+- [x] Updated the deterministic packager to include the custom theme and icon
+      payload, and extended the manifest contract test.
+- [x] Rebuilt and packaged `vesk-vscode-0.3.19.vsix`; verified both the direct
+      icon metadata and theme payload, with one copy of the PNG in the archive.
+
+**VS Code extension packaging (2026-12-02):**
+
+- [x] Rebuilt both LSP server bundles with `scripts/build-lsp.js`.
+- [x] Bumped the VS Code extension and packaged
+      `extension/vsk-vscode/vesk-vscode-0.3.18.vsix` (9.4 MB).
+- [x] Verified VSIX contents and stamped manifest version `0.3.18`, extension
+      manifest contract, extension typecheck, and bundled LSP smoke suite
+      (`42 passed, 0 failed`).
+
 Companion tracker: `/root/vesk-libs/TODO.md` — the first-party library ports
 (VeskAuth, VeskPaystack, VeskChart, +30 catalogued). Lives outside the repo.
 

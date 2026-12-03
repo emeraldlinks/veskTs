@@ -203,6 +203,7 @@ export function createCompletionPlugin(): LanguageServicePlugin {
     name: 'vesk-completion',
     capabilities: {
       completionProvider: {
+        triggerCharacters: ['<'],
         resolveProvider: false,
       },
     },

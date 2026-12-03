@@ -89,3 +89,34 @@ npx tsc --noEmit -p packages/cli/tsconfig.json
 # hydration (needs running test-app dev server + chromium)
 CHROMIUM_PATH="${CHROMIUM_PATH:-/data/data/com.termux/files/usr/bin/chromium-browser}" BASE=http://localhost:3017 node tests/hydration-test.mjs
 ```
+
+# Handoff: Vesk TypeScript-to-LSP parity and remote merge (2026-12-02)
+
+## Current state
+- Fast-forward merged `origin/main` commit `e56c4224` (`perf: dedupe route chunk hydration helpers`).
+- LSP completion now advertises `<` as a trigger. The bundled smoke test confirms `div` is offered immediately after typing `<`.
+- Compiler LSP TSX generation preserves mapped `key` expressions and `index` bindings in loop scope.
+- CSS embedded mappings use explicit `contentStart`; the style shim no longer searches repeated CSS text.
+- Vesk parsing accepts unambiguous angle-bracket assertions. LSP TSX codegen rewrites them to source-mapped `as` assertions in statement and expression modes.
+- Component usage inference is AST-based, ignoring JSX-like strings/comments.
+- VS Code TextMate grammar includes TS declaration names/operators/modifiers; contract test covers representative tokens.
+- Protocol smoke covers references, rename, code actions, semantic tokens, and inlay hints.
+- `scripts/build-lsp.js` scopes the TypeScript plugin to `packages/lsp/tsconfig.json`, preventing unrelated Lucide generator diagnostics.
+
+## Verification
+- Compiler parser: 135/135.
+- Compiler TSX codegen: 34/34.
+- LSP AST/CSS mapping test passed.
+- Source LSP protocol: 22/22.
+- Bundled LSP protocol: 49/49 (including `<` → `div`, rename, references, semantic tokens, code actions, inlay hints).
+- VS Code manifest contract and extension typecheck passed.
+- Root `npm run typecheck` passed.
+- `git diff --check` passed.
+
+## Caveat
+- A broad compiler suite after the remote merge has 16 stale assertions that still expect the old `__vesk_ensure_delegate` helper name. The remote change deduplicated hydration helpers; focused parser/TSX/LSP suites above pass. Update those expectations before treating the full compiler suite as green.
+- This commit includes the pending worktree as requested, including existing deletions under `probe-*`, `test2/`, selected VSIX artifacts, and `test-app/vercel.json`; those deletions were present before this handoff/commit step.
+
+## Next
+- Re-run the stale compiler suite and update assertions if the expected deduplicated helper behavior is confirmed.
+- Package/install a new VSIX if the latest source LSP bundle should be distributed immediately; installed extension is currently `0.3.21`.

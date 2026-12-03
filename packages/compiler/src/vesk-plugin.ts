@@ -15,6 +15,7 @@ declare module 'acorn' {
     isLet(context: any): boolean;
     parseBindingAtom(): any;
     parseExpression(noIn: boolean, refDestructuringErrors: any): any;
+    parseMaybeUnary(refExpressionErrors: any, sawUnary?: boolean, incDec?: boolean, forInit?: boolean): any;
     parseStatement(context: any, ...args: any[]): any;
     parseBlock(createNewLexicalScope?: boolean, node?: any, exitStrict?: boolean): any;
     startNode(): any;
@@ -108,6 +109,7 @@ function looksLikeGenericArrowAt(input: string, pos: number): boolean {
   while (i < input.length && isWsChar(input.charCodeAt(i))) i++;
   if (input.charCodeAt(i) !== 62) return false; // '>'
   i++;
+  if (input.indexOf(`</${name}>`, i) !== -1) return false;
   while (i < input.length && isWsChar(input.charCodeAt(i))) i++;
   if (input.charCodeAt(i) !== 40) return false; // '('
   return true;
@@ -148,6 +150,7 @@ function looksLikeTypeAssertionAt(input: string, pos: number): boolean {
   while (i < input.length && isWsChar(input.charCodeAt(i))) i++;
   if (input.charCodeAt(i) !== 62) return false; // '>'
   i++;
+  if (input.indexOf(`</${name}>`, i) !== -1) return false;
   while (i < input.length && isWsChar(input.charCodeAt(i))) i++;
   if (i >= input.length) return false;
   const c = input.charCodeAt(i);
@@ -441,6 +444,10 @@ export function VeskParserPlugin(config: VeskPluginConfig = {}) {
           }
           return super.readToken(this.input.codePointAt(this.pos) as number);
         }
+        if (this.#jsxAllowed() && code === 60 && looksLikeTypeAssertionAt(this.input, this.pos)) {
+          this.#jsxStartsStatement = false;
+          return (acorn.Parser.prototype as any).readToken.call(this, code);
+        }
         if (this.#jsxAllowed() && code === 60 && this.#isBlockContext()) {
           const next = this.input.charCodeAt(this.pos + 1);
           const startsNewStatement = (this as any).hasPrecedingLineBreak();
@@ -494,6 +501,21 @@ export function VeskParserPlugin(config: VeskPluginConfig = {}) {
         }
         this.#jsxStartsStatement = false;
         return super.readToken(code);
+      }
+
+      parseMaybeUnary(refExpressionErrors: any, sawUnary?: boolean, incDec?: boolean, forInit?: boolean): any {
+        if (
+          this.type === tt.relational &&
+          this.value === '<' &&
+          looksLikeTypeAssertionAt(this.input, this.start)
+        ) {
+          this.#jsxStartsStatement = false;
+          return (this as any).tsParseTypeAssertion();
+        }
+        const baseParser = Object.getPrototypeOf(VeskParser.prototype) as {
+          parseMaybeUnary: (...args: unknown[]) => unknown;
+        };
+        return baseParser.parseMaybeUnary.call(this, refExpressionErrors, sawUnary, incDec, forInit);
       }
 
       isLet(context: any): boolean {

@@ -1,0 +1,6 @@
+import { Md } from '@vesk/runtime'
+
+component MdDoc {
+	const doc = `<a id="custom-target">d</a>`
+	<Md content={doc} />
+}

@@ -1049,8 +1049,7 @@ function keywordTypeFromName(value) {
   }
 }
 function tsPlugin(options) {
-  const { dts = false } = options || {};
-  const disallowAmbiguousJSXLike = true;
+  const { dts = false, disallowAmbiguousJSXLike = true } = options || {};
   return function(Parser) {
     const _acorn = Parser.acorn || acornNamespace;
     const acornTypeScript = generateAcornTypeScript(_acorn);

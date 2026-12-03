@@ -63,6 +63,7 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(resolve(work, 'extension/dist'), { recursive: true });
 mkdirSync(resolve(work, 'extension/lsp-server'), { recursive: true });
 mkdirSync(resolve(work, 'extension/syntaxes'), { recursive: true });
+mkdirSync(resolve(work, 'extension/icons'), { recursive: true });
 
 const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
@@ -121,6 +122,7 @@ if (pkg.icon) {
 copy(resolve(extDir, 'language-configuration.json'), 'extension/language-configuration.json');
 copy(resolve(extDir, 'LICENSE'), 'extension/LICENSE.txt');
 copy(resolve(extDir, 'syntaxes/vsk.tmLanguage.json'), 'extension/syntaxes/vsk.tmLanguage.json');
+copy(resolve(extDir, 'icons/vsk-icon-theme.json'), 'extension/icons/vsk-icon-theme.json');
 copy(resolve(extDir, 'lsp-server/index.mjs'), 'extension/lsp-server/index.mjs');
 if (existsSync(resolve(extDir, 'lsp-server/index.mjs.map'))) {
   copy(resolve(extDir, 'lsp-server/index.mjs.map'), 'extension/lsp-server/index.mjs.map');
@@ -142,6 +144,7 @@ const zipFiles = [
   'extension/language-configuration.json',
   'extension/LICENSE.txt',
   'extension/syntaxes/vsk.tmLanguage.json',
+  'extension/icons/vsk-icon-theme.json',
   'extension/lsp-server/index.mjs.map',
   'extension/lsp-server/index.mjs',
   'extension/dist/extension.js.map',

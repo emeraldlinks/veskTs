@@ -5,6 +5,7 @@
   "fileTypes": ["vsk"],
   "patterns": [
     { "include": "#comments" },
+    { "include": "#type-declarations" },
     { "include": "#component-declaration" },
     { "include": "#control-flow" },
     { "include": "#imports" },
@@ -19,6 +20,21 @@
     { "include": "#keywords" }
   ],
   "repository": {
+    "type-declarations": {
+      "patterns": [
+        {
+          "match": "\\b(interface|type|enum|namespace|module|class)\\s+([A-Za-z_$][\\w$]*)",
+          "captures": {
+            "1": { "name": "storage.type.declaration.vsk" },
+            "2": { "name": "entity.name.type.vsk" }
+          }
+        },
+        {
+          "name": "storage.type.declaration.vsk",
+          "match": "\\b(interface|type|enum|namespace|module|class)\\b"
+          }
+      ]
+    },
     "comments": {
       "patterns": [
         {
@@ -305,6 +321,14 @@
         {
           "name": "keyword.operator.vsk",
           "match": "\\b(new|typeof|instanceof|void|delete|in|of)\\b"
+        },
+        {
+          "name": "keyword.operator.type.vsk",
+          "match": "\\b(as|satisfies|keyof|infer|is|asserts|unique)\\b"
+        },
+        {
+          "name": "storage.modifier.typescript.vsk",
+          "match": "\\b(declare|abstract|implements|override|readonly|public|private|protected)\\b"
         },
         {
           "name": "keyword.operator.arithmetic.vsk",

@@ -146,12 +146,12 @@ export class VeskVirtualCode implements VirtualCode {
   private mappingGenToSource: Map<string, CompilerCodeMapping> | null = null;
   private mappingSourceToGen: Map<string, CompilerCodeMapping> | null = null;
   /** Style regions of whichever state is currently served. */
-  private activeStyleRegions: { start: number; end: number; content: string }[] = [];
+  private activeStyleRegions: { start: number; end: number; contentStart: number; content: string }[] = [];
   /** Last successfully compiled state — served during transient fatal states. */
   private lastGood: {
     generatedCode: string;
     compilerMappings: CompilerCodeMapping[];
-    styleRegions: { start: number; end: number; content: string }[];
+    styleRegions: { start: number; end: number; contentStart: number; content: string }[];
   } | null = null;
 
   constructor(fileName: string, snapshot: IScriptSnapshot) {
@@ -256,14 +256,14 @@ export class VeskVirtualCode implements VirtualCode {
   }
 
   /** Style regions (source coords) of the currently served state. */
-  getStyleRegions(): { start: number; end: number; content: string }[] {
+  getStyleRegions(): { start: number; end: number; contentStart: number; content: string }[] {
     return this.activeStyleRegions;
   }
 
-  private createCssEmbeddedCodes(styleRegions: { start: number; end: number; content: string }[]): VirtualCode[] {
+  private createCssEmbeddedCodes(styleRegions: { start: number; end: number; contentStart: number; content: string }[]): VirtualCode[] {
     return styleRegions.map((region, index) => {
       const mapping: VolarCodeMapping = {
-        sourceOffsets: [region.start],
+        sourceOffsets: [region.contentStart],
         generatedOffsets: [0],
         lengths: [region.content.length],
         generatedLengths: [region.content.length],
@@ -414,27 +414,42 @@ export function scanReactiveBindings(source: string): string[] {
  */
 export function scanComponentUsages(source: string): Map<string, { attrs: Set<string>; count: number }> {
   const usages = new Map<string, { attrs: Set<string>; count: number }>();
-  const tagPattern = /<([A-Z][\w$]*)(?:\s|\/|>)/g;
-  const attrPattern = /[\w$]+(?=\s*=\s*(?:"[^"]*"|'[^']*'|\{))/g;
-  let match: RegExpExecArray | null;
-  while ((match = tagPattern.exec(source)) !== null) {
-    const name = match[1];
-    if (!usages.has(name)) {
-      usages.set(name, { attrs: new Set(), count: 0 });
-    }
-    const usage = usages.get(name)!;
-    usage.count++;
-    const tagStart = match.index;
-    // Scan attributes within this single tag only. lastIndex must be relative
-    // to `segment`, not to `source`: exec() runs against the slice.
-    attrPattern.lastIndex = 0;
-    let attrMatch: RegExpExecArray | null;
-    const end = source.indexOf('>', tagStart);
-    const segment = source.slice(tagStart, end === -1 ? tagStart + match[0].length + 200 : end + 1);
-    while ((attrMatch = attrPattern.exec(segment)) !== null) {
-      usage.attrs.add(attrMatch[0]);
-    }
+  let ast: unknown;
+  try {
+    ast = parse(source);
+  } catch {
+    return usages;
   }
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    const record = node as Record<string, any>;
+    if (record.type === 'JSXElement') {
+      const nameNode = record.openingElement?.name;
+      const name = nameNode?.type === 'JSXIdentifier' ? nameNode.name : null;
+      if (typeof name === 'string' && name.length > 0 && name.charCodeAt(0) >= 65 && name.charCodeAt(0) <= 90) {
+        let usage = usages.get(name);
+        if (!usage) {
+          usage = { attrs: new Set(), count: 0 };
+          usages.set(name, usage);
+        }
+        usage.count++;
+        for (const attr of record.openingElement.attributes ?? []) {
+          if (attr?.type === 'JSXAttribute' && attr.name?.type === 'JSXIdentifier') {
+            usage.attrs.add(attr.name.name);
+          }
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(record)) {
+      if (key === 'loc' || key === 'start' || key === 'end' || key === 'range') continue;
+      visit(value);
+    }
+  };
+  visit(ast);
   return usages;
 }
 

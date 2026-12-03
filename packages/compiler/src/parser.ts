@@ -31,6 +31,8 @@ export interface VeskAnnotation {
   keyRange?: [number, number];
   /** The index variable name, when `index` was used. */
   indexName?: string;
+  /** Source range of the index variable, when `index` was used. */
+  indexRange?: [number, number];
 }
 
 function isIdentChar(code: number): boolean {
@@ -201,6 +203,7 @@ export function preprocessForClauses(
             let clauseCode = clause;
             let keyRange: [number, number] | undefined;
             let indexName: string | undefined;
+            let indexRange: [number, number] | undefined;
 
             // `clause` starts with the `;` — parse the keyword by hand so no
             // regex is involved: `; key <expr>` or `; index <ident>`.
@@ -248,6 +251,7 @@ export function preprocessForClauses(
               while (m < end && isWhitespaceChar(source[m])) m++;
               if (ident && m === end) {
                 indexName = ident;
+                indexRange = [identStart, k];
                 clauseCode = ' '.repeat(clause.length);
               }
             }
@@ -261,6 +265,7 @@ export function preprocessForClauses(
                 clauseEnd: end,
                 ...(keyRange ? { keyRange } : {}),
                 ...(indexName !== undefined ? { indexName } : {}),
+                ...(indexRange ? { indexRange } : {}),
               });
             }
           }
@@ -503,7 +508,7 @@ function canStartRegex(source: string, start: number): boolean {
 }
 
 export function createBaseParser(): typeof acorn.Parser {
-  return acorn.Parser.extend(tsPlugin({}) as unknown as (BaseParser: typeof acorn.Parser) => typeof acorn.Parser, VeskParserPlugin() as unknown as (BaseParser: typeof acorn.Parser) => typeof acorn.Parser);
+  return acorn.Parser.extend(tsPlugin({ disallowAmbiguousJSXLike: false }) as unknown as (BaseParser: typeof acorn.Parser) => typeof acorn.Parser, VeskParserPlugin() as unknown as (BaseParser: typeof acorn.Parser) => typeof acorn.Parser);
 }
 
 /**

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { vskToTsx, generateVskDts } from '@vesk/compiler/src/vsk-tsx';
+import ts from 'typescript';
+import { compileVskCodegen, vskToTsx, generateVskDts } from '@vesk/compiler/src/vsk-tsx';
 
 const expect = (cond: boolean, msg: string) => {
   if (!cond) {
@@ -107,6 +108,56 @@ test('style block stripped', () => {
   const tsx = vskToTsx(`component C { <style>.x { color: red }</style> <div class="x">hi</div> }`);
   notHas(tsx, '<style>', 'style block gone');
   has(tsx, '<div class="x">hi</div>', 'jsx kept');
+});
+
+test('style region records the exact CSS content start after its opening tag', () => {
+  const src = `component C { <style>.x { color: red }</style><div class="x" /> }`;
+  const region = compileVskCodegen(src).styleRegions[0];
+  expect(region !== undefined, 'style region is recorded');
+  if (region) {
+    expect(region.contentStart === src.indexOf('.x'), 'contentStart points at CSS, not <style>');
+    expect(src.slice(region.contentStart, region.contentStart + region.content.length) === region.content, 'content range matches CSS text');
+  }
+});
+
+test('key and index clauses survive in scoped LSP TSX with source mappings', () => {
+  const src = `component List(props: { items: { id: number }[] }) {
+  for (const todo of props.items; key todo.id; index i) {
+    <p>{i}{todo.id}</p>
+  }
+}`;
+  const result = compileVskCodegen(src, { typedCells: true });
+  has(result.code, 'void (todo.id);', 'key expression is type-checked in loop scope');
+  has(result.code, 'const i: number = 0;', 'index binding is available in loop scope');
+  const keyStart = src.indexOf('todo.id');
+  expect(result.mappings.some((mapping) => mapping.sourceOffsets[0] === keyStart), 'key maps to source');
+  const indexStart = src.indexOf('index i') + 'index '.length;
+  expect(result.mappings.some((mapping) => mapping.sourceOffsets[0] === indexStart), 'index maps to source');
+  expect(result.errors.length === 0, 'custom loop compiles without errors');
+  const generated = ts.createSourceFile('generated.tsx', result.code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  expect(generated.parseDiagnostics.length === 0, 'generated TSX parses');
+});
+
+test('angle assertions become mapped TSX-safe as assertions in both body modes', () => {
+  const sources = [
+    `component Statement(props: { value: unknown }) {
+  const value = <number>props.value;
+  <p>{value}</p>
+}`,
+    `component Expression(props: { value: unknown }) {
+  return <p>{(<number>props.value)}</p>;
+}`,
+  ];
+  for (const source of sources) {
+    const result = compileVskCodegen(source, { typedCells: true });
+    has(result.code, 'props.value as number', 'assertion converted to TSX-safe syntax');
+    const assertionStart = source.indexOf('<number>');
+    expect(result.mappings.some((mapping) => mapping.sourceOffsets[0] === assertionStart + '<number>'.length), 'expression maps to source');
+    expect(result.mappings.some((mapping) => mapping.sourceOffsets[0] === assertionStart + 1), 'type maps to source');
+    const generated = ts.createSourceFile('generated.tsx', result.code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    expect(generated.parseDiagnostics.length === 0, 'rewritten TSX parses');
+    expect(result.errors.length === 0, 'source compiles');
+  }
 });
 
 test('Head ambient injected when used in a module', () => {

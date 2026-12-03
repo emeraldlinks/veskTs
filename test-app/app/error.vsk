@@ -17,4 +17,5 @@ export component ErrorPage(props: ErrorProps) {
 			<Link href="/" class="error-home-link text-blue-600 no-underline hover:underline font-medium">← Go home</Link>
 		</div>
 	</div>
-}
+
+	}

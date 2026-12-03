@@ -47,6 +47,8 @@ export interface StyleRegion {
   /** Source range of the whole `<style>` element. */
   start: number;
   end: number;
+  /** Source offset where CSS content begins, after the opening tag. */
+  contentStart: number;
   /** The CSS text between the opening and closing tags. */
   content: string;
 }
@@ -90,11 +92,31 @@ class VskGen {
   code = '';
   mappings: CodeMapping[] = [];
   styleRegions: StyleRegion[] = [];
+  originalSource = '';
+  forClauses = new Map<number, ForClauseAnnotation>();
+  typeAssertions: any[] = [];
   /** Counts track-decl rewrites so typedCells cell names stay unique within a codegen run. */
   cellCount = 0;
 
   /** Appends `text`; when a source range is given, records a mapping. */
   add(text: string, srcStart?: number, srcEnd?: number, data: CodeInfo = FULL_DATA): void {
+    if (
+      srcStart !== undefined &&
+      srcEnd !== undefined &&
+      text.length > 0 &&
+      this.originalSource.slice(srcStart, srcStart + text.length) === text
+    ) {
+      const end = srcStart + text.length;
+      const assertions = this.typeAssertions.filter((node) => node.start >= srcStart && node.end <= end);
+      if (assertions.length > 0) {
+        this.addMappedSourceRange(srcStart, end, data, assertions);
+        return;
+      }
+    }
+    this.addMappedText(text, srcStart, srcEnd, data);
+  }
+
+  private addMappedText(text: string, srcStart?: number, srcEnd?: number, data: CodeInfo = FULL_DATA): void {
     const start = this.code.length;
     this.code += text;
     if (text.length > 0 && srcStart !== undefined && srcEnd !== undefined && srcEnd > srcStart) {
@@ -106,6 +128,31 @@ class VskGen {
         data,
       });
     }
+  }
+
+  private addMappedSourceRange(start: number, end: number, data: CodeInfo, assertions: any[]): void {
+    let cursor = start;
+    for (const assertion of assertions.sort((a, b) => a.start - b.start)) {
+      if (assertion.start < cursor || assertion.start < start || assertion.end > end) continue;
+      this.addMappedText(this.originalSource.slice(cursor, assertion.start), cursor, assertion.start, data);
+      this.addRaw('(');
+      this.add(
+        this.originalSource.slice(assertion.expression.start, assertion.expression.end),
+        assertion.expression.start,
+        assertion.expression.end,
+        data,
+      );
+      this.addRaw(' as ');
+      this.add(
+        this.originalSource.slice(assertion.typeAnnotation.start, assertion.typeAnnotation.end),
+        assertion.typeAnnotation.start,
+        assertion.typeAnnotation.end,
+        data,
+      );
+      this.addRaw(')');
+      cursor = assertion.end;
+    }
+    this.addMappedText(this.originalSource.slice(cursor, end), cursor, end, data);
   }
 
   /** Appends synthetic text with no source mapping. */
@@ -120,8 +167,8 @@ class VskGen {
     }
   }
 
-  recordStyle(start: number, end: number, content: string): void {
-    this.styleRegions.push({ start, end, content });
+  recordStyle(start: number, end: number, contentStart: number, content: string): void {
+    this.styleRegions.push({ start, end, contentStart, content });
   }
 }
 
@@ -141,8 +188,12 @@ function getComponents(ast: any): Array<{ node: any; exported: boolean; defaultE
 
 interface ForClauseAnnotation {
   kind: string;
+  forStart: number;
   clauseStart: number;
   clauseEnd: number;
+  keyRange?: [number, number];
+  indexName?: string;
+  indexRange?: [number, number];
 }
 
 function blankForClauses(source: string, ast: any): string {
@@ -749,7 +800,7 @@ function emitJSXChildren(
       if (getJSXTagName(child) === 'style') {
         const openEnd = child.openingElement?.end ?? child.start;
         const closeStart = child.closingElement?.start ?? child.end;
-        g.recordStyle(child.start, child.end, source.slice(openEnd, closeStart));
+        g.recordStyle(child.start, child.end, openEnd, source.slice(openEnd, closeStart));
         i++;
         continue;
       }
@@ -811,6 +862,30 @@ function emitLoopVariable(g: VskGen, source: string, left: any): void {
   g.add(source.slice(left.start, left.end), left.start, left.end);
 }
 
+function emitForClauseBody(g: VskGen, source: string, stmt: any, indent: string, opts: VskCodegenOptions): void {
+  const clause = g.forClauses.get(stmt.start);
+  if (!clause?.keyRange && !clause?.indexRange) {
+    emitBlock(g, source, stmt.body, indent, opts);
+    return;
+  }
+
+  g.addRaw('{\n');
+  if (clause.indexName && clause.indexRange) {
+    g.addRaw(`${indent}  const `);
+    g.add(clause.indexName, clause.indexRange[0], clause.indexRange[1]);
+    g.addRaw(': number = 0;\n');
+  }
+  if (clause.keyRange) {
+    g.addRaw(`${indent}  void (`);
+    g.add(g.originalSource.slice(clause.keyRange[0], clause.keyRange[1]), clause.keyRange[0], clause.keyRange[1]);
+    g.addRaw(');\n');
+  }
+  emitBlock(g, source, stmt.body, indent + '  ', opts);
+  g.addRaw('\n');
+  g.add(indent);
+  g.addRaw('}');
+}
+
 function emitForOf(g: VskGen, source: string, stmt: any, indent: string, opts: VskCodegenOptions): void {
   g.add(indent);
   g.addRaw('for (');
@@ -818,7 +893,7 @@ function emitForOf(g: VskGen, source: string, stmt: any, indent: string, opts: V
   g.addRaw(' of ');
   g.add(source.slice(stmt.right.start, stmt.right.end), stmt.right.start, stmt.right.end);
   g.addRaw(') ');
-  emitBlock(g, source, stmt.body, indent, opts);
+  emitForClauseBody(g, source, stmt, indent, opts);
 }
 
 function emitForIn(g: VskGen, source: string, stmt: any, indent: string, opts: VskCodegenOptions): void {
@@ -828,7 +903,7 @@ function emitForIn(g: VskGen, source: string, stmt: any, indent: string, opts: V
   g.addRaw(' in ');
   g.add(source.slice(stmt.right.start, stmt.right.end), stmt.right.start, stmt.right.end);
   g.addRaw(') ');
-  emitBlock(g, source, stmt.body, indent, opts);
+  emitForClauseBody(g, source, stmt, indent, opts);
 }
 
 function emitFor(g: VskGen, source: string, stmt: any, indent: string, opts: VskCodegenOptions): void {
@@ -929,7 +1004,7 @@ function emitStatement(
       if (getJSXTagName(stmt) === 'style') {
         const openEnd = stmt.openingElement?.end ?? stmt.start;
         const closeStart = stmt.closingElement?.start ?? stmt.end;
-        g.recordStyle(stmt.start, stmt.end, source.slice(openEnd, closeStart));
+        g.recordStyle(stmt.start, stmt.end, openEnd, source.slice(openEnd, closeStart));
         return;
       }
       g.add(indent);
@@ -1076,7 +1151,7 @@ function emitChunkMapped(g: VskGen, source: string, start: number, end: number):
           const closeIdx = source.indexOf('</style>', openEnd);
           if (closeIdx !== -1 && closeIdx + 8 <= end) {
             g.add(source.slice(pos, i), pos, i);
-            g.recordStyle(i, closeIdx + 8, source.slice(openEnd, closeIdx));
+            g.recordStyle(i, closeIdx + 8, openEnd, source.slice(openEnd, closeIdx));
             pos = closeIdx + 8;
             i = closeIdx + 8;
             continue;
@@ -1397,6 +1472,31 @@ export function compileVskCodegen(source: string, opts: VskCodegenOptions = {}):
 
   const clean = blankForClauses(source, ast);
   const g = new VskGen();
+  g.originalSource = source;
+  const collectAssertions = (node: any): void => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'TSTypeAssertion') g.typeAssertions.push(node);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'loc' || key === 'start' || key === 'end' || key === 'range') continue;
+      if (Array.isArray(value)) {
+        for (const child of value) collectAssertions(child);
+      } else if (value && typeof value === 'object') {
+        collectAssertions(value);
+      }
+    }
+  };
+  collectAssertions(ast);
+  for (const annotation of (ast as { __vskAnnotations?: ForClauseAnnotation[] }).__vskAnnotations ?? []) {
+    if (annotation.kind !== 'for-clause') continue;
+    const previous = g.forClauses.get(annotation.forStart);
+    g.forClauses.set(annotation.forStart, {
+      ...previous,
+      ...annotation,
+      keyRange: annotation.keyRange ?? previous?.keyRange,
+      indexName: annotation.indexName ?? previous?.indexName,
+      indexRange: annotation.indexRange ?? previous?.indexRange,
+    });
+  }
   const components = getComponents(ast).sort((a, b) => a.start - b.start);
   let pos = 0;
   for (const { node, start } of components) {
