@@ -7,7 +7,7 @@ ESM + TypeScript monorepo package; `"type": "module"`; entry `dist/index.js`.
 Package: `@vesk/adapter` v0.2.16 — builds deployable `.vesk/` output for Node and
 serverless platforms. Public exports from `src/index.ts`: `build`,
 `startProdServer` (re-exported).
-
+ 
 ---
 
 ## 1. Function / export inventory (per file)
