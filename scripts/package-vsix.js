@@ -69,8 +69,8 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
     <Identity Language="en-US" Id="vesk-vscode" Version="${version}" Publisher="${pkg.publisher}" />
-    <DisplayName>Vesk Language Support</DisplayName>
-    <Description xml:space="preserve">Language support for .vsk component files</Description>
+    <DisplayName>${pkg.displayName}</DisplayName>
+    <Description xml:space="preserve">${pkg.description}</Description>
     <Tags>vesk,vsk,.vsk,Vesk,__ext_vsk</Tags>
     <Categories>Programming Languages,Linters</Categories>
     <GalleryFlags>Public</GalleryFlags>
@@ -99,6 +99,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icons/vsk-file-icon.png" Addressable="true" />
   </Assets>
 </PackageManifest>
 `;

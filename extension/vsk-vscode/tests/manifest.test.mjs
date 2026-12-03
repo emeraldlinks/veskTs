@@ -6,6 +6,8 @@ const root = resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
 assert.equal(manifest.main, './dist/extension.js');
+assert.equal(manifest.publisher, 'Cofoundr-Technologies-Ltd');
+assert.equal(manifest.displayName, 'Vesk Component Studio');
 assert.equal(manifest.activationEvents.includes('onLanguage:vsk'), true);
 assert.equal(manifest.contributes.languages[0].id, 'vsk');
 assert.deepEqual(manifest.contributes.languages[0].extensions, ['.vsk']);

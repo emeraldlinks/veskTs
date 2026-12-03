@@ -9,5 +9,8 @@ component SharedCounter(props: SharedCounterProps) {
 	<div class="shared-counter-box">
 		<p class="shared-counter-label">Shared counter says {n}</p>
 		<button onClick={() => n++}> + </button>
+			<span class="sh">
+				<div class="sh" id="eie"><span></span></div>
+			</span>
 	</div>
 }

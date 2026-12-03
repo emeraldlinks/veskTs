@@ -1,11 +1,11 @@
 {
   "name": "vesk-vscode",
-  "displayName": "Vesk Language Support",
+  "displayName": "Vesk Component Studio",
   "description": "Language support for .vsk component files",
-  "version": "0.3.22",
+  "version": "0.3.25",
   "private": true,
   "license": "MIT",
-  "publisher": " Cofoundr-Technologies-Ltd",
+  "publisher": "Cofoundr-Technologies-Ltd",
   "repository": {
     "type": "git",
     "url": "https://github.com/emeraldlinks/veskTs"
