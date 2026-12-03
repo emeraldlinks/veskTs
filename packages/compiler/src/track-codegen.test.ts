@@ -287,5 +287,42 @@ test('server expr-mode: a plain track() in a string does NOT bind it', () => {
   expect(html).toContain('<p>track(0)</p>');
 });
 
+// ============================================================
+// TrackDecl hoisting must not jump above a body statement that binds a
+// name its initializer reads. Destructuring patterns are the common trap:
+// `const [searchParams] = useSearchParams()` followed by
+// `let &[q] = track(searchParams.get('q') || '')` used to emit the track
+// first, so hydration hit "Cannot access 'searchParams' before initialization".
+// ============================================================
+function indexOrThrow(code: string, needle: string): number {
+  const i = code.indexOf(needle);
+  if (i < 0) throw new Error(`expected to find ${JSON.stringify(needle)}`);
+  return i;
+}
+
+test('client: array-destructured const stays before a track reading it', () => {
+  const source = `component Page {
+    const [searchParams] = useSearchParams()
+    let &[q] = track(searchParams.get('q') || '')
+    <div>{q}</div>
+  }`;
+  const code = compileClient(source, 'Page', { hydrate: true });
+  const decl = indexOrThrow(code, 'const [searchParams] = useSearchParams()');
+  const cell = indexOrThrow(code, 'const q = track(');
+  if (decl > cell) throw new Error(`searchParams declared after the track that reads it:\n${code.slice(0, 400)}`);
+});
+
+test('client: object-destructured const stays before a track reading it', () => {
+  const source = `component Page {
+    const { q: seed } = useQuery()
+    let &[q] = track(seed || '')
+    <div>{q}</div>
+  }`;
+  const code = compileClient(source, 'Page', { hydrate: true });
+  const decl = indexOrThrow(code, 'const { q: seed } = useQuery()');
+  const cell = indexOrThrow(code, 'const q = track(');
+  if (decl > cell) throw new Error(`seed declared after the track that reads it:\n${code.slice(0, 400)}`);
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);

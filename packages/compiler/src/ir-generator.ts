@@ -35,6 +35,7 @@ import { stripTypeImport } from '@vesk/compiler/src/vsk-imports';
 import { importBindingPairs } from '@vesk/compiler/src/module-imports';
 import { extractImportNames, importModuleTarget } from '@vesk/compiler/src/tokens';
 import type { VeskAnnotation } from '@vesk/compiler/src/parser';
+import { validateEffectPlacement, validateTopLevelEffectPlacement } from '@vesk/compiler/src/abuse-checks';
 
 let __vskAnnotations: VeskAnnotation[] = [];
 
@@ -2702,6 +2703,13 @@ export function generateIR(ast: any, source: string, filename?: string): IRRoot 
   }
 
   for (const comp of components) warnStaleConstBindings(comp, file);
+
+  // Effects must be CREATED while the render block is active. Catch the
+  // positions that are guaranteed to run later (module scope, event handlers,
+  // timer/promise/listener callbacks, teardown) at build time, with the source
+  // location, instead of letting hydration throw a bare EffectContextError.
+  for (const comp of components) validateEffectPlacement(comp, file, source);
+  validateTopLevelEffectPlacement(topLevelCode, file, source);
 
   const irRoot = new IRRoot(components, imports, importedNames, staticProps, loadFn, topLevelCode, exportAliases, reexportSources);
   irRoot.metadataSource = metadataSource;

@@ -2,6 +2,36 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Client TrackDecl hoist vs destructured body bindings (2026-12-03):**
+
+- [x] Root cause: `runtimeDeclaredNames` only saw top-level `Identifier`
+      declarators, so `const [searchParams] = useSearchParams()` did not block
+      hoisting. A later `let &[q] = track(searchParams.get('q') || '')` was
+      emitted above the declaration → hydration TDZ
+      (`Cannot access 'searchParams' before initialization`).
+- [x] Collect array/object/rest/assignment pattern bindings AST-only; defer the
+      TrackDecl so source order is preserved.
+- [x] Tests: array- and object-pattern ordering in `track-codegen.test.ts`.
+      Verification: track-codegen 28/28, client-codegen 439/439, compiler tsc clean.
+
+**Fail the build for effect() outside a reactive context (2026-12-03):**
+
+- [x] `effect()`/`user_effect()`/`pre_effect()` are only valid while a render
+      block is active. `generateIR` now rejects creation at module scope, in a
+      DOM event handler, in a timer/promise/listener callback
+      (`setTimeout`, `.then`, `queueMicrotask`, `addEventListener`, …), and in
+      an `on_destroy` callback. Error `V0504` carries the component, file,
+      line, and code frame.
+- [x] Deliberately narrow: body-level effects, effects in synchronous
+      `.map`/render callbacks, effects created by a helper called during
+      render, and effects nested inside another effect still compile.
+- [x] Runtime `EffectContextError` now names the likely causes and includes the
+      effect body snippet (`effectSource`) for throws the static check cannot
+      see.
+- [x] Tests: `abuse-effect-placement.test.ts` (11 pos/neg cases),
+      `runtime/src/effect-context.test.ts` (2). Repo-wide scan: 152 `.vsk`
+      files compile, 0 false positives.
+
 **Vesk TypeScript-to-LSP parity pass (2026-12-02):**
 
 - [x] LSP TSX generation now retains mapped custom `key` expressions and

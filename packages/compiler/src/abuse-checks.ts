@@ -28,16 +28,27 @@
 import type { Node as ESTreeNode } from 'estree';
 import { walk } from 'zimmerframe';
 import {
+  AwaitBoundary,
   ClientBlock,
+  ComponentCall,
   DynamicBinding,
+  ForLoop,
+  HeadBlock,
+  MapRegion,
   OpaqueDynamicRegion,
+  PendingBoundary,
+  PropSlot,
   RuntimeStatement,
   ServerBlock,
+  SwitchBlock,
   TrackDecl,
+  TryCatch,
   StaticNode,
+  WhileLoop,
   type ComponentIR,
 } from '@vesk/compiler/src/ir';
 import { VeskError, codeFrame } from '@vesk/compiler/src/errors';
+import { parse } from '@vesk/compiler/src/parser';
 
 /** Offset -> 1-based line/column, for a code frame in a diagnostic. */
 function offsetToLineCol(source: string, offset: number): { line: number; column: number } {
@@ -340,4 +351,269 @@ export function validateAbuse(comp: ComponentIR, file?: string, source?: string)
   const { cells, values } = collectCells(comp);
   const ctx: Ctx = { compName: comp.name, file, source, cells, values };
   for (const node of comp.body) checkNode(node, ctx);
+}
+/**
+ * Effect creation that cannot succeed.
+ *
+ * `effect()`/`user_effect()` must be CREATED while the render block is active.
+ * The compiler can name four positions that are guaranteed to run later:
+ *
+ *  - module scope (top-level code), which runs at import time;
+ *  - a DOM event handler (`onClick` etc.), dispatched by the browser;
+ *  - a callback to a scheduling API (`setTimeout`, `.then`, `queueMicrotask`,
+ *    `addEventListener`, …);
+ *  - the callback to `on_destroy`, which runs during teardown.
+ *
+ * Everything else (body statements, JSX expressions, `.map(x => …)`, an effect
+ * created inside another effect) is synchronous and must keep working, so this
+ * check is deliberately narrow: no data-flow inference, no "function looks
+ * async" guesses. Those would fire on correct code, which is worse than a
+ * missed build error.
+ */
+const EFFECT_CALLS = new Set(['effect', 'user_effect', 'pre_effect']);
+
+const DEFERRED_CALLBACK_CALLS = new Set([
+  'setTimeout',
+  'setInterval',
+  'queueMicrotask',
+  'queue_microtask',
+  'requestAnimationFrame',
+  'requestIdleCallback',
+  'addEventListener',
+  'on_destroy',
+]);
+
+const DEFERRED_CALLBACK_METHODS = new Set([
+  'then',
+  'catch',
+  'finally',
+  'addEventListener',
+  'setTimeout',
+  'setInterval',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'requestIdleCallback',
+]);
+
+function isEffectCall(node: any): boolean {
+  const callee = node?.callee;
+  // Only the unqualified runtime call is the one the compiler auto-imports.
+  // `something.effect(...)` is a different API and must not be flagged.
+  return !!callee && callee.type === 'Identifier' && EFFECT_CALLS.has(String(callee.name));
+}
+
+function isDeferredCallbackCall(node: any): boolean {
+  const callee = node?.callee;
+  if (!callee) return false;
+  if (callee.type === 'Identifier') return DEFERRED_CALLBACK_CALLS.has(String(callee.name));
+  if (callee.type === 'MemberExpression' && !callee.computed && callee.property?.type === 'Identifier') {
+    return DEFERRED_CALLBACK_METHODS.has(String(callee.property.name));
+  }
+  return false;
+}
+
+function isFunctionNode(node: any): boolean {
+  return (
+    node?.type === 'ArrowFunctionExpression' ||
+    node?.type === 'FunctionExpression' ||
+    node?.type === 'FunctionDeclaration'
+  );
+}
+
+/** Walk an ESTree subtree and fail on effect creation in a deferred position. */
+function checkEffectCalls(
+  ast: unknown,
+  ctx: Ctx,
+  where: string,
+  startDeferred = false,
+  startModuleScope = false,
+): void {
+  let deferred = startDeferred ? 1 : 0;
+  let moduleScope = startModuleScope;
+  const visit = (node: any): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    const type = node.type;
+    if (typeof type !== 'string') {
+      for (const key of Object.keys(node)) visit(node[key]);
+      return;
+    }
+    if (type === 'CallExpression') {
+      if (isEffectCall(node) && (deferred > 0 || moduleScope)) {
+        const name =
+          node.callee.type === 'Identifier' ? String(node.callee.name) : String(node.callee.property.name);
+        throw VeskError.effectOutsideContext(name, where, at(node as never, ctx) as never);
+      }
+      if (isDeferredCallbackCall(node)) {
+        // The callee and every non-function argument still run NOW. Only the
+        // callback bodies run later, so only those are deferred.
+        visit(node.callee);
+        for (const arg of node.arguments || []) {
+          if (isFunctionNode(arg)) {
+            deferred++;
+            visit(arg);
+            deferred--;
+          } else {
+            visit(arg);
+          }
+        }
+        return;
+      }
+      visit(node.callee);
+      visit(node.arguments);
+      return;
+    }
+    // Function body: new scope. The deferred flag is inherited (a function
+    // declared inside a timer callback still runs later), but module scope ends
+    // at the function boundary — a `function setup()` defined at module level
+    // may be called later during a render. We do not add a new deferred reason
+    // here because a plain helper may be called synchronously during render.
+    if (isFunctionNode(node)) {
+      const prevModule = moduleScope;
+      moduleScope = false;
+      visit(node.body);
+      moduleScope = prevModule;
+      return;
+    }
+    for (const key of Object.keys(node)) {
+      if (key === 'loc' || key === 'range' || key === 'start' || key === 'end' || key === 'raw') continue;
+      visit(node[key]);
+    }
+  };
+  visit(ast);
+}
+
+/** Expression holders whose value is evaluated during render. */
+function checkExpressionEffect(expr: { ast?: ESTreeNode | null } | null | undefined, ctx: Ctx): void {
+  checkEffectCalls(expr?.ast ?? null, ctx, 'during render', false);
+}
+
+function walkEffectNodes(node: unknown, ctx: Ctx): void {
+  if (!node || typeof node !== 'object') return;
+  if (node instanceof RuntimeStatement) {
+    checkEffectCalls(node.ast, ctx, 'in a body statement', false);
+    return;
+  }
+  if (node instanceof DynamicBinding) {
+    const binding = node as unknown as { kind?: string; target?: string | null };
+    const target = String(binding.target || '');
+    const isHandler = target.startsWith('on') || binding.kind === 'event';
+    checkEffectCalls(node.expression.ast, ctx, isHandler ? 'inside an event handler (it runs on click/input, after hydration)' : 'during render', isHandler);
+    return;
+  }
+  if (node instanceof TrackDecl) {
+    let ast: unknown = null;
+    try {
+      ast = parse(`(${node.init})`);
+    } catch {
+      return;
+    }
+    checkEffectCalls(ast, ctx, 'inside a track() initializer', false);
+    return;
+  }
+  if (node instanceof OpaqueDynamicRegion) {
+    checkExpressionEffect(node.condition, ctx);
+    for (const child of node.consequentNodes || []) walkEffectNodes(child, ctx);
+    for (const child of node.alternateNodes || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof MapRegion) {
+    checkExpressionEffect(node.expression, ctx);
+    checkExpressionEffect(node.keyExpr, ctx);
+    for (const child of node.bodyTemplate || []) walkEffectNodes(child, ctx);
+    for (const child of node.alternateNodes || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof ForLoop) {
+    checkExpressionEffect(node.condition, ctx);
+    for (const child of node.bodyTemplate || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof WhileLoop) {
+    checkExpressionEffect(node.condition, ctx);
+    for (const child of node.bodyTemplate || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof SwitchBlock) {
+    checkExpressionEffect(node.discriminant, ctx);
+    for (const c of node.cases || []) {
+      checkExpressionEffect(c.test, ctx);
+      for (const child of c.body || []) walkEffectNodes(child, ctx);
+    }
+    return;
+  }
+  if (node instanceof TryCatch) {
+    for (const child of node.bodyTemplate || []) walkEffectNodes(child, ctx);
+    for (const child of node.catchBody || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof ComponentCall) {
+    for (const prop of node.props || []) checkExpressionEffect(prop.value, ctx);
+    for (const spread of node.spreadProps || []) checkExpressionEffect(spread, ctx);
+    for (const child of node.children || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof PropSlot) {
+    for (const child of node.body || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof PendingBoundary) {
+    for (const child of node.body || []) walkEffectNodes(child, ctx);
+    for (const child of node.fallback || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  if (node instanceof AwaitBoundary) {
+    walkEffectNodes(node.statement, ctx);
+    return;
+  }
+  if (node instanceof StaticNode) {
+    for (const child of node.children || []) walkEffectNodes(child, ctx);
+    checkExpressionEffect(node.keyExpr, ctx);
+    return;
+  }
+  if (node instanceof ClientBlock || node instanceof ServerBlock || node instanceof HeadBlock) {
+    for (const child of node.children || []) walkEffectNodes(child, ctx);
+    return;
+  }
+  const record = node as Record<string, unknown>;
+  if (record.expression && typeof record.expression === 'object') {
+    checkExpressionEffect(record.expression as { ast?: ESTreeNode | null }, ctx);
+  }
+  for (const key of Object.keys(record)) {
+    const value = record[key];
+    if (Array.isArray(value)) for (const item of value) walkEffectNodes(item, ctx);
+    else if (value && typeof value === 'object' && (value as { constructor?: { name?: string } }).constructor?.name?.endsWith('Node')) {
+      walkEffectNodes(value, ctx);
+    }
+  }
+}
+
+/**
+ * Fail the build when a component creates an effect in a position that is
+ * guaranteed to run outside the active render block.
+ */
+export function validateEffectPlacement(comp: ComponentIR, file?: string, source?: string): void {
+  const ctx: Ctx = { compName: comp.name, file, source, cells: new Map(), values: new Map() };
+  for (const node of comp.body) walkEffectNodes(node, ctx);
+}
+
+/**
+ * Module-scope code runs at import time, before any component render block, so
+ * an effect created there can never attach. Walk each top-level snippet with
+ * its own source so the code frame points at the statement.
+ */
+export function validateTopLevelEffectPlacement(topLevelCode: string[], file?: string, source?: string): void {
+  for (const snippet of topLevelCode) {
+    let ast: unknown = null;
+    try {
+      ast = parse(snippet);
+    } catch {
+      continue;
+    }
+    const ctx: Ctx = { compName: '<module>', file, source: snippet, cells: new Map(), values: new Map() };
+    checkEffectCalls(ast, ctx, 'at module scope (it runs once when the module is imported)', false, true);
+  }
 }

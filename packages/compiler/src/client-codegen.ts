@@ -447,19 +447,48 @@ export function transformTrackedInit(init: string, tracked: Map<string, TrackedI
 }
 
 /**
- * Names a body-level `RuntimeStatement` binds (`const list = …`, `let x = …`).
- * Only top-level `Identifier` declarators count — destructuring patterns are
- * rare here and a false negative only means we hoist, which is the previous
- * behaviour.
+ * Names a body-level `RuntimeStatement` binds (`const list = …`, `let x = …`),
+ * including destructuring patterns (`const [searchParams] = useSearchParams()`).
+ * Missing a destructured binding is not harmless: a later `TrackDecl` whose
+ * initializer reads it would be hoisted above the declaration and throw a
+ * temporal-dead-zone ReferenceError at render time.
  */
 function runtimeDeclaredNames(node: IRNode): string[] {
   if (!(node instanceof RuntimeStatement)) return [];
-  const stmt = node.ast as { type?: string; declarations?: Array<{ id?: { type?: string; name?: string } }> } | null;
+  const stmt = node.ast as { type?: string; declarations?: Array<{ id?: unknown }> } | null;
   if (!stmt || stmt.type !== 'VariableDeclaration' || !stmt.declarations) return [];
   const out: string[] = [];
-  for (const d of stmt.declarations) {
-    if (d.id && d.id.type === 'Identifier' && typeof d.id.name === 'string') out.push(d.id.name);
-  }
+  const collect = (id: unknown): void => {
+    if (!id || typeof id !== 'object') return;
+    const n = id as Record<string, unknown>;
+    if (n.type === 'Identifier' && typeof n.name === 'string') {
+      out.push(n.name);
+      return;
+    }
+    if (n.type === 'AssignmentPattern') {
+      collect(n.left);
+      return;
+    }
+    if (n.type === 'RestElement') {
+      collect(n.argument);
+      return;
+    }
+    if (n.type === 'ArrayPattern') {
+      const elems = n.elements;
+      if (Array.isArray(elems)) for (const el of elems) collect(el);
+      return;
+    }
+    if (n.type === 'ObjectPattern') {
+      const props = n.properties;
+      if (!Array.isArray(props)) return;
+      for (const p of props) {
+        if (!p || typeof p !== 'object') continue;
+        const prop = p as Record<string, unknown>;
+        collect(prop.type === 'RestElement' ? prop.argument : prop.value);
+      }
+    }
+  };
+  for (const d of stmt.declarations) collect(d.id);
   return out;
 }
 

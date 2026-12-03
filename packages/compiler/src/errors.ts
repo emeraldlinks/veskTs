@@ -362,6 +362,40 @@ export class VeskError extends Error {
     );
   }
 
+  /**
+   * `effect()`/`user_effect()` in a position that runs after the render window.
+   *
+   * The runtime needs an active reactive block when the effect is CREATED; an
+   * effect made from a timer, a promise callback, an event handler, or module
+   * scope is orphaned (or, for `user_effect`, throws `EffectContextError` with
+   * no file, line, or component). The compiler can see those positions, so it
+   * fails the build with the source location instead.
+   */
+  static effectOutsideContext(
+    name: string,
+    where: string,
+    context: Partial<VeskErrorOptions> & { inComponent?: string } = {},
+  ): VeskError {
+    return new VeskError(
+      `\`${name}()\` is created ${where}, so there is no active reactive block.`,
+      {
+        ...context,
+        code: context.code || 'V0504',
+        suggestions: [
+          'Create the effect during component render, at the top level of the component body.',
+          'Move the effect OUT of the callback and have the callback update a track() cell instead.',
+          'If the work belongs to a DOM event, do it directly in the event handler — no effect is needed.',
+        ],
+        nextSteps: [
+          `component ${context.inComponent ?? 'this component'}: hoist \`${name}(...)\` next to the other body-level effects.`,
+          'Timers/promise callbacks/event handlers run after hydration; they can read and write cells, but cannot create effects.',
+        ],
+        tip:
+          'An effect must be created while the render block is active. Deferred callbacks execute later, when that block is gone, so the effect is orphaned or throws EffectContextError.',
+      },
+    );
+  }
+
   static serverBlockInClient(compName: string, context: VeskErrorOptions = {}): VeskError {
     return new VeskError(
       `{#server} block found in client island "${compName}". Client islands render on both server and client, so {#server} blocks have no effect.`,

@@ -31,12 +31,42 @@ import {
 import type { Block, Component, Derived } from '@vesk/runtime/src/ripple-runtime';
 import { is_ripple_object } from '@vesk/runtime/src/ripple-utils';
 
+function effectSourceHint(fn: () => void): string {
+	let source = '';
+	try {
+		source = Function.prototype.toString.call(fn);
+	} catch {
+		return '';
+	}
+	let out = '';
+	let pendingSpace = false;
+	for (let i = 0; i < source.length; i++) {
+		const ch = source[i]!;
+		if (ch === ' ' || ch === '\n' || ch === '\r' || ch === '\t') {
+			pendingSpace = out.length > 0;
+			continue;
+		}
+		if (pendingSpace) {
+			out += ' ';
+			pendingSpace = false;
+		}
+		out += ch;
+		if (out.length >= 180) return out + '…';
+	}
+	return out;
+}
+
 export function user_effect(fn: () => void): Block | void {
 	if (active_block === null) {
+		const snippet = effectSourceHint(fn);
+		const detail = snippet ? `\n  effect body: ${snippet}` : '';
 		const err = new Error(
-			'effect() must be called within an active reactive context (component setup, render, or another effect)',
+			'effect() must be called within an active reactive context (component setup, render, or another effect).' +
+				' A timer, promise callback, event handler, or module-scope call runs after that context is gone — create the effect during render and let the callback update a track() cell instead.' +
+				detail,
 		);
 		err.name = 'EffectContextError';
+		(err as Error & { effectSource?: string }).effectSource = snippet || undefined;
 		throw err;
 	}
 
