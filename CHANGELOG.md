@@ -2,6 +2,20 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.5 — 2026-12-03
+
+_No breaking changes._
+
+### Features
+
+- **compiler:** reject foreign-framework syntax and unsupported JSX
+
+### Fixes
+
+- **compiler:** treat lowercase on* attributes as client handlers
+- **tests:** isolate API prepare cache-key fixture
+- reject effect() outside a reactive context at build time
+
 ## 0.8.4 — 2026-12-03
 
 _No breaking changes._
