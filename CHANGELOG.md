@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.3 — 2026-12-03
+
+_No breaking changes._
+
+### Other
+
+- Improve Vesk TypeScript editor support
+
 ## 0.8.2 — 2026-12-02
 
 _No breaking changes._
