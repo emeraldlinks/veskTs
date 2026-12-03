@@ -2010,10 +2010,10 @@ describe('Compile-Cache (cached) Rendering + Hydrate Markers', () => {
 	it('renderPageStream streams #pending/#fallback sugar in expression component statement position', async () => {
 		const src = `
 			async component App() {
-				let body = <p>loading</p>
+				let body: unknown = 'loading'
 				#pending {
 					const data = await Promise.resolve('done')
-					body = <p>{data}</p>
+					body = data
 				}
 				#fallback {
 					<p>loading</p>

@@ -536,6 +536,161 @@ export function parseGeneratedJs(source: string): Program | null {
   }
 }
 
+interface ForeignTemplateHint {
+  label: string;
+  message: string;
+  suggestions: string[];
+}
+
+function hasDirectiveChar(text: string, marker: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== marker) continue;
+    const next = text[i + 1] ?? '';
+    if (next >= 'a' && next <= 'z') return true;
+    if (next >= 'A' && next <= 'Z') return true;
+  }
+  return false;
+}
+
+function hasVueBoundColon(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== ':') continue;
+    const prev = text[i - 1] ?? '';
+    const next = text[i + 1] ?? '';
+    if (prev === '?' || prev === ':') continue;
+    if (next >= 'a' && next <= 'z') return true;
+    if (next >= 'A' && next <= 'Z') return true;
+  }
+  return false;
+}
+
+/**
+ * Recognise framework template syntax that acorn can only report as
+ * `Unexpected token`. Character scanning only — no regex (compiler rule).
+ */
+function detectForeignTemplateSyntax(source: string, line: number, column: number): ForeignTemplateHint | null {
+  if (line < 1) return null;
+  const lines = source.split('\n');
+  const text = lines[line - 1] ?? '';
+  const index = Math.max(0, (column || 1) - 1);
+
+  for (const candidate of lines) {
+    const trimmed = candidate.trim();
+    if (trimmed.length === 0) continue;
+    if (trimmed.startsWith('---')) {
+      return {
+        label: 'Astro frontmatter',
+        message: 'Astro frontmatter (`---`) is not part of a Vesk component.',
+        suggestions: [
+          'Move server-side work into the `load()` export or an API route.',
+          'Keep the `.vsk` file to imports, the component declaration, and JSX.',
+        ],
+      };
+    }
+    break;
+  }
+
+  for (const keyword of ['let &', 'const &', 'var &']) {
+    const at = text.indexOf(keyword);
+    if (at < 0) continue;
+    let j = at + keyword.length;
+    while (j < text.length && (text[j] === ' ' || text[j] === '\t')) j++;
+    if (text[j] !== '[') {
+      return {
+        label: `${keyword.trim()}`,
+        message: 'TrackDecl puts the ampersand before the bracketed pattern, not before the name.',
+        suggestions: [
+          'Write `const &[count] = track(0)` or `const &[count, rawCell] = track(0)`.',
+          '`let &count = track(0)` is not valid Vesk syntax.',
+        ],
+      };
+    }
+  }
+
+  if (text.includes('{#') || text.includes('{/') || text.includes('{:')) {
+    return {
+      label: 'Svelte block',
+      message: 'Svelte block syntax (`{#if}`, `{#each}`, `{:else}`, `{/if}`) is not Vesk JSX.',
+      suggestions: [
+        'Use statement mode: `if (cond) { <p>...</p> }` / `else { ... }`.',
+        'Use `for (const item of items) { <li>{item}</li> }` for lists.',
+      ],
+    };
+  }
+
+  if (text.includes('{@')) {
+    return {
+      label: 'Svelte raw HTML',
+      message: '`{@html ...}` is Svelte syntax; Vesk escapes text by default.',
+      suggestions: [
+        'Render the value as a child: `{value}`.',
+        'For trusted Markdown/HTML, use `<Md source={...} />` so the policy is explicit.',
+      ],
+    };
+  }
+
+  if (text.trimStart().startsWith('export let')) {
+    return {
+      label: 'Svelte prop',
+      message: '`export let` declares a Svelte prop; Vesk declares props in the component signature.',
+      suggestions: [
+        'Use `component App(props: { name: string }) { ... }`.',
+        'Read the prop as `props.name` (or the destructured alias).',
+      ],
+    };
+  }
+
+  if (text.includes('[(') && text.includes(')]')) {
+    return {
+      label: 'Angular two-way binding',
+      message: '`[(ngModel)]` is Angular syntax; Vesk has no implicit two-way bindings.',
+      suggestions: [
+        'Use `ref={bindValue(cell)}` for an input value.',
+        'Or use a controlled `value={...}` plus an `onInput` handler.',
+      ],
+    };
+  }
+
+  const lastOpen = text.lastIndexOf('<', index);
+  const lastClose = text.lastIndexOf('>', index);
+  const inTag = lastOpen >= 0 && lastOpen > lastClose;
+  if (inTag) {
+    const tagText = text.slice(lastOpen);
+    if (hasDirectiveChar(tagText, '@')) {
+      return {
+        label: 'Vue event binding',
+        message: '`@event` is Vue event syntax; Vesk uses camelCase event props.',
+        suggestions: [
+          'Use `onClick={handler}`, `onInput={handler}`, and so on.',
+          'Event handler attributes are client-only and excluded from SSR HTML.',
+        ],
+      };
+    }
+    if (hasVueBoundColon(tagText)) {
+      return {
+        label: 'Vue bound attribute',
+        message: '`:prop` is Vue binding syntax; Vesk uses a normal JSX expression.',
+        suggestions: [
+          'Use `class={expr}`, `value={expr}`, or the matching Vesk prop directly.',
+          'For inputs, use `ref={bindValue(cell)}`.',
+        ],
+      };
+    }
+    if (hasDirectiveChar(tagText, '*')) {
+      return {
+        label: 'Angular structural directive',
+        message: '`*ngIf` / `*ngFor` are Angular directives; Vesk uses statement-mode control flow.',
+        suggestions: [
+          'Use `if (cond) { <p>...</p> }` for `*ngIf`.',
+          'Use `for (const item of items) { <li>{item}</li> }` for `*ngFor`.',
+        ],
+      };
+    }
+  }
+
+  return null;
+}
+
 export function parse(source: string, options: ParseOptions = {}): Program {
   const ParserClass = createBaseParser();
   // Tokenize once for both delimiter detection and specifier-export filtering
@@ -731,6 +886,19 @@ export function parse(source: string, options: ParseOptions = {}): Program {
           }
         }
       }
+    }
+
+    // Foreign template syntax (Vue/Angular/Svelte/Astro) and the TrackDecl
+    // ampersand typo. These all reach acorn as a generic "Unexpected token";
+    // name the framework and the Vesk replacement before the fallback.
+    const foreign = detectForeignTemplateSyntax(source, errLine, errColumn);
+    if (foreign) {
+      throw VeskError.foreignSyntax(foreign.label, foreign.message, foreign.suggestions, {
+        file: filename,
+        line: errLine,
+        column: errColumn,
+        frame,
+      });
     }
 
     // Targeted help for a bare template literal used as a JSX attribute value,

@@ -2,6 +2,36 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Build-time diagnostics for foreign-framework syntax and unsupported JSX (2026-12-03):**
+
+- [x] Scope-aware AST checks (`foreign-syntax.ts`, `V0505`) reject React hooks
+      (`useState`/`useEffect`/`useMemo`/`useRef`/`useContext`)/`batch`/`React.*`,
+      Vue (`ref`/`computed`/`onMounted`), Svelte (`$state`/`$derived`/`$effect`/
+      `onMount`/`$:` labels), Angular/Vue JSX directives (`v-*`, `on:*`, `bind:*`,
+      `[(ngModel)]`, `@event`, `:prop`, `*ngIf`), value imports from
+      react/vue/next/svelte/angular, and `getServerSideProps`. Type-only imports
+      and local shadowing stay valid.
+- [x] Parser catch-path hints (`parser.ts`) name Astro frontmatter, Svelte
+      blocks/`{@html}`, `let &count`, and Vue/Angular directive syntax instead
+      of a generic parse error.
+- [x] JSX-position check (`V0506`) rejects JSX assigned to locals, object/array
+      values, and plain call arguments, including returned object/array/call
+      results. Expression-mode ternary JSX is now lowered through `exprToIR`
+      instead of becoming a text binding; render callbacks (`For`, component
+      helpers) and component props/slots (`Pending fallback`) are allowed.
+- [x] `track()` misuse (`V0502`): calling the cell/value binding as a function
+      and reading `.value` on an unwrapped TrackDecl value. Raw cells keep
+      `.value`/`.set`, and cell calls inside `on*` handlers stay valid.
+- [x] `V0501` SSR browser globals are active again with component/file/line:
+      `window`/`document`/`localStorage`/`navigator`/`location` fail the build;
+      `typeof` guards, early-return guards, shadowing, `{#client}`, handlers,
+      and `on_destroy` still compile. SSR-global checks are skipped only in a
+      client-only `compileClient` pass, where the server pass owns the rule.
+- [x] Tests: new `foreign-syntax.test.ts` (39), `abuse-ssr-globals` 13/13,
+      `abuse-effect-placement` 11/11, `client-codegen` 439/439, `parser`
+      135/135, `track-codegen` 28/28. Full compiler test files: 0 failing.
+      `npm run typecheck` clean; packages rebuilt.
+
 **Client TrackDecl hoist vs destructured body bindings (2026-12-03):**
 
 - [x] Root cause: `runtimeDeclaredNames` only saw top-level `Identifier`

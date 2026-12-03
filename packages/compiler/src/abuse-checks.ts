@@ -100,6 +100,10 @@ interface Ctx {
   clientOnlyDepth?: number;
   /** Globals a `typeof` guard in scope protects, so a read is safe. */
   guardedGlobals?: Set<string>;
+  /** Globals an early-return guard proved present for the rest of the body. */
+  safeAfter?: Set<string>;
+  /** Names declared anywhere in this component; a local shadows a global. */
+  bound?: Set<string>;
 }
 
 function at(node: { start?: number }, ctx: Ctx): Record<string, unknown> {
@@ -158,6 +162,120 @@ function guardNameOf(node: any): string | null {
 }
 
 /**
+ * `typeof x !== 'undefined'` / `typeof x === 'undefined'` (either operand
+ * order), returning the name and whether the TRUE branch means x exists.
+ */
+function typeofComparison(node: any): { name: string; whenTrue: boolean } | null {
+  if (!node || node.type !== 'BinaryExpression') return null;
+  if (node.operator !== '===' && node.operator !== '!==') return null;
+  const isUndefined = (n: any): boolean =>
+    n && ((n.type === 'Literal' && n.value === 'undefined') || (n.type === 'Identifier' && n.name === 'undefined'));
+  const isTypeof = (n: any): string | null =>
+    n?.type === 'UnaryExpression' && n.operator === 'typeof' && n.argument?.type === 'Identifier'
+      ? String(n.argument.name)
+      : null;
+  const name = isTypeof(node.left) ?? isTypeof(node.right);
+  if (!name) return null;
+  if (!isUndefined(node.left) && !isUndefined(node.right)) return null;
+  return { name, whenTrue: node.operator === '!==' };
+}
+
+function isTerminalStatement(node: any): boolean {
+  return (
+    node?.type === 'ReturnStatement' ||
+    node?.type === 'ThrowStatement' ||
+    node?.type === 'ContinueStatement' ||
+    node?.type === 'BreakStatement'
+  );
+}
+
+function collectPatternNames(pattern: any, out: Set<string>): void {
+  if (!pattern || typeof pattern !== 'object') return;
+  switch (pattern.type) {
+    case 'Identifier':
+      out.add(String(pattern.name));
+      return;
+    case 'ArrayPattern':
+      for (const el of pattern.elements || []) collectPatternNames(el, out);
+      return;
+    case 'ObjectPattern':
+      for (const prop of pattern.properties || []) {
+        if (prop?.type === 'RestElement') collectPatternNames(prop.argument, out);
+        else if (prop) collectPatternNames(prop.value, out);
+      }
+      return;
+    case 'AssignmentPattern':
+      collectPatternNames(pattern.left, out);
+      return;
+    case 'RestElement':
+      collectPatternNames(pattern.argument, out);
+      return;
+    case 'TSParameterProperty':
+      collectPatternNames(pattern.parameter, out);
+      return;
+    default:
+      return;
+  }
+}
+
+/** Every binding declared in a component body, regardless of nesting. */
+function collectBoundNames(comp: ComponentIR): Set<string> {
+  const out = new Set<string>(comp.paramNames || []);
+  const visit = (node: any): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    switch (node.type) {
+      case 'VariableDeclarator':
+        collectPatternNames(node.id, out);
+        visit(node.init);
+        return;
+      case 'FunctionDeclaration':
+      case 'FunctionExpression':
+      case 'ArrowFunctionExpression':
+        if (node.id?.name) out.add(String(node.id.name));
+        for (const param of node.params || []) collectPatternNames(param, out);
+        visit(node.body);
+        return;
+      case 'CatchClause':
+        collectPatternNames(node.param, out);
+        visit(node.body);
+        return;
+      case 'ClassDeclaration':
+      case 'ClassExpression':
+        if (node.id?.name) out.add(String(node.id.name));
+        visit(node.body);
+        return;
+      case 'ImportDeclaration':
+        for (const spec of node.specifiers || []) {
+          if (spec.local?.name) out.add(String(spec.local.name));
+        }
+        return;
+      default:
+        for (const key of Object.keys(node)) {
+          if (key === 'loc' || key === 'range' || key === 'start' || key === 'end' || key === 'raw') continue;
+          visit(node[key]);
+        }
+    }
+  };
+  for (const node of comp.body) {
+    if (node instanceof TrackDecl) {
+      out.add(node.name);
+      if (node.rawName) out.add(node.rawName);
+    } else if (node instanceof RuntimeStatement) {
+      visit(node.ast);
+    } else if (node instanceof DynamicBinding) {
+      visit(node.expression?.ast);
+    } else {
+      visit(node);
+    }
+  }
+  return out;
+}
+
+/**
  * Does this statement set up a client-only lifecycle call anywhere?
  *
  * `effect(() => { const h = setInterval(…); on_destroy(() => clearInterval(h)) })`
@@ -188,6 +306,33 @@ function mentionsClientOnlyCall(ast: ESTreeNode | null | undefined): boolean {
 function checkExpression(ast: ESTreeNode | null | undefined, ctx: Ctx, insideHandler: boolean): void {
   if (!ast) return;
   walk(ast as never, null, {
+    IfStatement(node: any, context: any) {
+      const cmp = typeofComparison(node.test);
+      if (!cmp) return context.next();
+      const previous = ctx.guardedGlobals;
+      const guarded = new Set([...(previous || []), cmp.name]);
+      if (cmp.whenTrue) {
+        // `if (typeof window !== 'undefined') { ...window... }`
+        ctx.guardedGlobals = guarded;
+        context.visit(node.consequent);
+        ctx.guardedGlobals = previous;
+        if (node.alternate) context.visit(node.alternate);
+        return;
+      }
+      // `if (typeof window === 'undefined') { return }` guards the rest of
+      // the body; the alternate branch is guarded instead when present.
+      context.visit(node.consequent);
+      if (isTerminalStatement(node.consequent)) {
+        if (!ctx.safeAfter) ctx.safeAfter = new Set();
+        ctx.safeAfter.add(cmp.name);
+      }
+      if (node.alternate) {
+        ctx.guardedGlobals = guarded;
+        context.visit(node.alternate);
+        ctx.guardedGlobals = previous;
+      }
+      return;
+    },
     ConditionalExpression(node: any, context: any) {
       // `test ? a : typeof x !== 'undefined' && x.use()` — the chosen branch is
       // guarded, so a read of that global there is safe.
@@ -232,7 +377,9 @@ function checkExpression(ast: ESTreeNode | null | undefined, ctx: Ctx, insideHan
       if (parent && parent.type === 'Property' && parent.key === node && !parent.computed && !parent.shorthand) return context.next();
       const name = String(node.name);
       if (insideHandler) return context.next();
+      if (ctx.bound?.has(name)) return context.next();
       if (ctx.guardedGlobals?.has(name)) return context.next();
+      if (ctx.safeAfter?.has(name)) return context.next();
       if (name in SSR_UNSAFE) {
         throw VeskError.ssrUnsafeGlobal(name, at(node as never, ctx) as never);
       }
@@ -255,6 +402,7 @@ function checkExpression(ast: ESTreeNode | null | undefined, ctx: Ctx, insideHan
           ctx.clientOnlyDepth -= 1;
           return;
         }
+        if (ctx.bound?.has(name) || ctx.guardedGlobals?.has(name) || ctx.safeAfter?.has(name)) return context.next();
         if (name in SSR_UNSAFE) throw VeskError.ssrUnsafeGlobal(name, at(callee as never, ctx) as never);
       }
 
@@ -270,8 +418,6 @@ function checkExpression(ast: ESTreeNode | null | undefined, ctx: Ctx, insideHan
 /** The nodes whose expressions the server evaluates. */
 function checkNode(node: unknown, ctx: Ctx, insideHandler = false): void {
   if (!node || typeof node !== 'object') return;
-  // Guarded globals are scoped to one top-level statement.
-  if (insideHandler === false && node instanceof RuntimeStatement) ctx.guardedGlobals = new Set();
   // `{#client}` never runs on the server; `{#server}` DOES (that is its whole
   // purpose), so it is checked like any other body position.
   if (node instanceof ClientBlock) return;
@@ -303,9 +449,22 @@ function checkNode(node: unknown, ctx: Ctx, insideHandler = false): void {
     return;
   }
   if (node instanceof OpaqueDynamicRegion) {
-    checkExpression((node as { condition?: { ast?: ESTreeNode } }).condition?.ast ?? null, ctx, false);
+    const condition = (node as { condition?: { ast?: ESTreeNode } }).condition?.ast ?? null;
+    checkExpression(condition, ctx, false);
+    const cmp = typeofComparison(condition);
+    const previous = ctx.guardedGlobals;
+    const guardedName = cmp?.name ?? guardNameOf(condition);
+    const guardSide = cmp ? (cmp.whenTrue ? 'consequent' : 'alternate') : 'consequent';
+    if (guardedName && guardSide === 'consequent') {
+      ctx.guardedGlobals = new Set([...(previous || []), guardedName]);
+    }
     for (const child of ((node as { consequentNodes?: unknown[] }).consequentNodes || [])) checkNode(child, ctx);
+    ctx.guardedGlobals = previous;
+    if (guardedName && guardSide === 'alternate') {
+      ctx.guardedGlobals = new Set([...(previous || []), guardedName]);
+    }
     for (const child of ((node as { alternateNodes?: unknown[] }).alternateNodes || [])) checkNode(child, ctx);
+    ctx.guardedGlobals = previous;
     return;
   }
   if (node instanceof StaticNode) {
@@ -349,8 +508,13 @@ export function validateAbuse(comp: ComponentIR, file?: string, source?: string)
   // A `client` island renders on the server too — SSR runs the same body — so
   // the same rules apply. What differs is `{#server}`/`{#client}`.
   const { cells, values } = collectCells(comp);
-  const ctx: Ctx = { compName: comp.name, file, source, cells, values };
-  for (const node of comp.body) checkNode(node, ctx);
+  const ctx: Ctx = { compName: comp.name, file, source, cells, values, bound: collectBoundNames(comp) };
+  for (const node of comp.body) {
+    // Guarded globals are scoped to one top-level statement; guard-clause
+    // early returns carry forward to the rest of the body via `safeAfter`.
+    ctx.guardedGlobals = new Set(ctx.safeAfter || []);
+    checkNode(node, ctx);
+  }
 }
 /**
  * Effect creation that cannot succeed.

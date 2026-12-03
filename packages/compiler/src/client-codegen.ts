@@ -3375,7 +3375,7 @@ export function compileClient(source: string, _componentName: string | null, opt
     source = inlineMdImportsFrom(source, options.sourcePath, options.mdRoots || []);
   }
   const ast = parse(source, options.sourcePath ? { filename: options.sourcePath } : {});
-  const ir = generateIR(ast, source, options.sourcePath);
+  const ir = generateIR(ast, source, options.sourcePath, { skipSsrGlobals: true });
   return emitClientFromIR(ir, { ...options, nameAllocator: options.nameAllocator ?? nameAllocFor(options.sourcePath) });
 }
 
@@ -3398,8 +3398,8 @@ export function compileClientBoth(
   // so each emit mode needs its own tree. Cloning is far cheaper than the
   // second full acorn+TS parse this replaces.
   const hydAst = opts?.skipHyd ? null : structuredClone(ast);
-  const ir = generateIR(ast, source, sourcePath);
-  const irHyd = opts?.skipHyd ? null : generateIR(hydAst!, source, sourcePath);
+  const ir = generateIR(ast, source, sourcePath, { skipSsrGlobals: true });
+  const irHyd = opts?.skipHyd ? null : generateIR(hydAst!, source, sourcePath, { skipSsrGlobals: true });
   const defaultComp = ir.components.find((c) => c.defaultExport);
   let name: string | null = null;
   if (defaultComp) name = defaultComp.name;

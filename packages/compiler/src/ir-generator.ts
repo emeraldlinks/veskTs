@@ -35,7 +35,8 @@ import { stripTypeImport } from '@vesk/compiler/src/vsk-imports';
 import { importBindingPairs } from '@vesk/compiler/src/module-imports';
 import { extractImportNames, importModuleTarget } from '@vesk/compiler/src/tokens';
 import type { VeskAnnotation } from '@vesk/compiler/src/parser';
-import { validateEffectPlacement, validateTopLevelEffectPlacement } from '@vesk/compiler/src/abuse-checks';
+import { validateAbuse, validateEffectPlacement, validateTopLevelEffectPlacement } from '@vesk/compiler/src/abuse-checks';
+import { validateForeignSyntax, validateUnsupportedJsx } from '@vesk/compiler/src/foreign-syntax';
 
 let __vskAnnotations: VeskAnnotation[] = [];
 
@@ -1641,7 +1642,7 @@ function buildGuardChain(source: string, guardClauses: any[], mainReturn: any): 
         mainBody.push(...processJSXChildren(source, [c]));
       }
     } else {
-      mainBody.push(new DynamicBinding(toExpression(source, mainReturn.argument)));
+      mainBody.push(...exprToIR(source, mainReturn.argument));
     }
   }
 
@@ -2368,11 +2369,20 @@ function markAwaitBoundaries(nodes: IRNode[]): void {
   }
 }
 
-export function generateIR(ast: any, source: string, filename?: string): IRRoot {
+export function generateIR(
+  ast: any,
+  source: string,
+  filename?: string,
+  options: { skipSsrGlobals?: boolean } = {},
+): IRRoot {
   __vskAnnotations = (ast as { __vskAnnotations?: VeskAnnotation[] }).__vskAnnotations ?? [];
   __slotProps = null;
   __typeTexts = collectTypeTexts(ast, source);
   const file = filename || '';
+  // Scope-aware syntax checks run before IR generation so a React hook or a
+  // Vue directive names the user's line instead of failing later in SSR or in
+  // an unparseable client chunk.
+  validateForeignSyntax(ast, source, file);
   const components: ComponentIR[] = [];
   const imports: string[] = [];
   const importedNames = new Set<string>();
@@ -2710,6 +2720,16 @@ export function generateIR(ast: any, source: string, filename?: string): IRRoot 
   // location, instead of letting hydration throw a bare EffectContextError.
   for (const comp of components) validateEffectPlacement(comp, file, source);
   validateTopLevelEffectPlacement(topLevelCode, file, source);
+
+  // Browser globals and unsupported JSX positions. Both checks are scoped to
+  // code the server/client bundle actually evaluates; `{#client}`, handlers,
+  // and effect bodies are exempt. A client-only compilation (`compileClient`)
+  // still gets the unsupported-JSX check, but SSR-global safety belongs to the
+  // server render pass that owns it.
+  if (!options.skipSsrGlobals) {
+    for (const comp of components) validateAbuse(comp, file, source);
+  }
+  for (const comp of components) validateUnsupportedJsx(comp, file, source);
 
   const irRoot = new IRRoot(components, imports, importedNames, staticProps, loadFn, topLevelCode, exportAliases, reexportSources);
   irRoot.metadataSource = metadataSource;

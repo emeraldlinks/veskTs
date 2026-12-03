@@ -285,7 +285,7 @@ export class VeskError extends Error {
     context: Partial<VeskErrorOptions> & { inComponent?: string } = {},
   ): VeskError {
     return new VeskError(
-      `\`${name}\` is browser-only, and this component body runs during SSR.`,
+      `\`${name}\` is browser-only, but ${context.inComponent ? `component ${context.inComponent}` : 'this component'} runs during SSR.`,
       {
         ...context,
         code: context.code || 'V0501',
@@ -293,6 +293,9 @@ export class VeskError extends Error {
           `Wrap the part that needs the DOM in a {#client} block.`,
           `Move the code into an event handler — handlers never run on the server.`,
           `Do the setup in on_destroy(), which the compiler only emits on the client.`,
+          ...(name === 'navigator'
+            ? ['Use getNetworkState() from @vesk/runtime for the online/offline state.']
+            : []),
         ],
         nextSteps: [
           `component ${context.inComponent ?? 'this component'}: wrap the \`${name}\` access in {#client}...{/client}.`,
@@ -394,6 +397,83 @@ export class VeskError extends Error {
           'An effect must be created while the render block is active. Deferred callbacks execute later, when that block is gone, so the effect is orphaned or throws EffectContextError.',
       },
     );
+  }
+
+  /**
+   * React/Vue/Svelte syntax that the compiler accepts as plain JSX/JS but that
+   * has no Vesk meaning. Left alone, these render literal attributes or fail at
+   * hydration with generated code, because the compiler never sees a reason to
+   * reject them.
+   */
+  static foreignSyntax(
+    label: string,
+    message: string,
+    suggestions: string[],
+    context: Partial<VeskErrorOptions> = {},
+  ): VeskError {
+    return new VeskError(message, {
+      ...context,
+      code: context.code || 'V0505',
+      suggestions,
+      nextSteps: suggestions,
+      tip: `\`${label}\` is foreign template/component syntax. Vesk JSX only runs the names it is given — it does not translate framework directives.`,
+    });
+  }
+
+  /**
+   * JSX in an expression the compiler treats as a plain JS value.
+   *
+   * `const el = <p/>`, `{ node: <p/> }`, `[<p/>]`, `foo(<p/>)` and
+   * `return cond ? <p/> : <b/>` are emitted as raw source into the client
+   * chunk. SSR escapes the source text, and the browser then refuses to parse
+   * `<p>` inside JavaScript — a build that reported success produces a page
+   * that never hydrates.
+   */
+  static jsxOutsideRenderPosition(context: Partial<VeskErrorOptions> & { inComponent?: string } = {}): VeskError {
+    return new VeskError('JSX here is treated as a plain JavaScript value, not rendered markup.', {
+      ...context,
+      code: context.code || 'V0506',
+      suggestions: [
+        'Render the JSX directly: put it in the component body, after `return`, inside another JSX element, or in an `if`/`for` branch.',
+        'If you need to build elements in code, use a `component` or return the JSX from a render callback instead of assigning it to a variable.',
+        'Ternary and `.map()` JSX are supported inside JSX children — not as standalone JavaScript values.',
+      ],
+      nextSteps: [
+        `component ${context.inComponent ?? 'this component'}: replace the assignment/array/object/call-argument JSX with a rendered JSX child.`,
+        'Example: `const el = <p/>` → inline `<p/>`; `return cond ? <A/> : <B/>` → `return <div>{cond ? <A/> : <B/>}</div>`.',
+      ],
+      tip:
+        'The client bundle keeps this expression verbatim, so a successful build can still ship a SyntaxError. JSX is only valid where the compiler lowers it to DOM nodes.',
+    });
+  }
+
+  /**
+   * The value half of a TrackDecl read through `.value`.
+   *
+   * `const &[count] = track(0)` makes `count` already the unwrapped value; the
+   * compiler rewrites reads to `get(cell)`. `count.value` therefore reads
+   * `.value` off a primitive and renders nothing. The raw cell is the second
+   * binding (`const &[count, rawCell] = track(0)`), or a plain
+   * `const cell = track(0)`.
+   */
+  static trackedValueDotValue(
+    name: string,
+    context: Partial<VeskErrorOptions> & { cell?: string } = {},
+  ): VeskError {
+    return new VeskError(`\`${name}\` is already the unwrapped track() value — use \`${name}\`, not \`${name}.value\`.`, {
+      ...context,
+      code: context.code || 'V0502',
+      suggestions: [
+        `Use \`${name}\` directly in markup: \`{${name}}\`.`,
+        `If you need the cell object, use the second binding: \`const &[${name}, ${context.cell ?? 'rawCell'}] = track(...)\`.`,
+        'A plain `const cell = track(0)` is also the raw cell; `cell.value` works there.',
+      ],
+      nextSteps: [
+        `component ${context.inComponent ?? 'this component'}: change \`${name}.value\` to \`${name}\`.`,
+        `Or bind the raw cell explicitly: \`const &[${name}, ${context.cell ?? 'rawCell'}] = track(0)\` and use \`${context.cell ?? 'rawCell'}.value\`.`,
+      ],
+      tip: 'TrackDecl auto-unwraps the first name on every read, so the first name is an expression, not a cell.',
+    });
   }
 
   static serverBlockInClient(compName: string, context: VeskErrorOptions = {}): VeskError {

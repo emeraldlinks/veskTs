@@ -5,26 +5,20 @@
  * the legitimate positions asserted to keep working. The behaviour it pins
  * today:
  *
- *   window / document / localStorage / addEventListener
- *     → a bare `ReferenceError` from GENERATED code, naming no component and no
- *       line of user code, at request time.
- *   navigator / location / setTimeout / setInterval
- *     → WORSE: no error. Modern Node ships `navigator`, so `navigator.onLine`
- *       silently reads undefined and the page renders as if the visitor were
- *       offline; a timer started in a body statement never gets cleaned up.
- *
- * A compile-time diagnostic for these was BUILT and then switched off, because
- * a walk that cannot distinguish a body statement from a hoisted `effect` or a
- * `typeof`-guarded branch fires on correct code — including this repo's own
- * `error.vsk` (`typeof document !== 'undefined' && !!document.querySelector(…)`).
- * The factories (`VeskError.ssrUnsafeGlobal`, code `V0501`) and the walk
- * (`abuse-checks.ts`) are still there; turning them on needs statement-hoisting
- * and guard analysis, which is real compiler work — see the TODO item.
+ *   window / document / localStorage / navigator / location
+ *     → `V0501` at BUILD time, naming the component, file, line, and the fix.
+ *       Before this check, window/document threw a bare `ReferenceError` from
+ *       generated code and `navigator` silently read `undefined` on Node.
+ *   guarded reads (`typeof window !== 'undefined'`, early-return guards)
+ *     → still compile.
+ *   {#client}, event handlers, and on_destroy bodies
+ *     → still compile; they never run during SSR.
  *
  * Run with: npx tsx packages/compiler/src/abuse-ssr-globals.test.ts
  */
 import { parse } from '@vesk/compiler/src/parser';
 import { generateIR } from '@vesk/compiler/src/ir-generator';
+import { VeskError } from '@vesk/compiler/src/errors';
 import { renderFullPage } from '@vesk/compiler/src/server-codegen';
 import { compileClient } from '@vesk/compiler/src/client-codegen';
 
@@ -57,6 +51,16 @@ function compile(src: string): void {
   generateIR(ast, src, 'Page.vsk');
 }
 
+function expectRejected(src: string): VeskError {
+  try {
+    compile(src);
+  } catch (e) {
+    if (e instanceof VeskError) return e;
+    throw e;
+  }
+  throw new Error('expected the build to reject this component');
+}
+
 /** SSR must fail — or, for the silent ones, must fail to be observable. */
 async function render(src: string, comp = 'App'): Promise<{ ok: boolean; html: string; err: string }> {
   try {
@@ -69,30 +73,26 @@ async function render(src: string, comp = 'App'): Promise<{ ok: boolean; html: s
 
 console.log('\n=== A8 · runtime/DOM abuse ===');
 
-it('window/document/localStorage in a body statement break the SSR render', async () => {
+it('window/document/localStorage in a body statement fail the BUILD with V0501', () => {
   for (const [label, src] of [
     ['window', `component App() {\n\tconst w = window.innerWidth\n\t<p>{w}</p>\n}`],
     ['document', `component App() {\n\tdocument.title = 'x'\n\t<p>hi</p>\n}`],
     ['localStorage', `component App() {\n\tconst v = localStorage.getItem('k')\n\t<p>{v}</p>\n}`],
   ] as const) {
-    const r = await render(src);
-    assert(!r.ok, `${label} in a body statement rendered on the server: ${r.html.slice(0, 160)}`);
-    // Every one of these fails with a message that names neither the component
-    // nor the line — which is exactly why a diagnostic was wanted.
-    assert(/is not defined|of undefined/.test(r.err), `${label} failed unexpectedly: ${r.err.slice(0, 100)}`);
-    assert(!/App|Page\.vsk/.test(r.err), `${label} leaked a component name into the raw error: ${r.err.slice(0, 100)}`);
+    const err = expectRejected(src);
+    assert(err.code === 'V0501', `${label} should be V0501, got ${err.code}: ${err.message}`);
+    assert(err.message.includes(label), `${label} was not named: ${err.message}`);
+    assert(err.file === 'Page.vsk', `${label} lost the file: ${err.file}`);
+    assert(typeof err.line === 'number' && err.line > 0, `${label} lost the source line`);
+    assert(err.message.includes('App'), `${label} lost the component name: ${err.message}`);
   }
 });
 
-it('navigator is the SILENT one: modern Node ships it, so the page renders wrong', async () => {
-  // This is the case that made a build-time check worth writing: no error, no
-  // stack, just a page that thinks the visitor is offline.
-  const r = await render(`component App() {\n\tconst on = navigator.onLine\n\t<p>{String(on)}</p>\n}`);
-  assert(r.ok, 'expected the silent path: navigator exists on the server');
-  assert(
-    /undefined/.test(r.html),
-    `expected an undefined read rendered into the page: ${r.html.slice(0, 200)}`,
-  );
+it('navigator is rejected too — Node ships it, so SSR silently rendered undefined', () => {
+  const err = expectRejected(`component App() {\n\tconst on = navigator.onLine\n\t<p>{String(on)}</p>\n}`);
+  assert(err.code === 'V0501', `expected V0501, got ${err.code}: ${err.message}`);
+  assert(err.message.includes('navigator'), `navigator was not named: ${err.message}`);
+  assert(/getNetworkState/.test(err.suggestions.join(' ')), 'missing getNetworkState suggestion');
 });
 
 it('a timer started in a body statement is never cleaned up (SSR leak)', async () => {
@@ -110,14 +110,40 @@ it('a {#client} block may use the DOM — it only runs in the browser', () => {
 }`);
 });
 
-it('a {#server} block runs during SSR, so a DOM read inside it breaks the render', async () => {
-  const r = await render(`component App() {
+it('a {#server} block runs during SSR, so a DOM read inside it fails the build', () => {
+  const err = expectRejected(`component App() {
 	{#server}
 		const w = window.innerWidth
 		<p>{w}</p>
 	{/server}
 }`);
-  assert(!r.ok, 'a {#server} block reading the DOM rendered — that block DOES run on the server');
+  assert(err.code === 'V0501', `expected V0501, got ${err.code}: ${err.message}`);
+  assert(err.message.includes('window'), `window was not named: ${err.message}`);
+});
+
+it('an if-block typeof guard keeps the consequent safe', () => {
+  compile(`component App() {
+	if (typeof window !== 'undefined') {
+		const w = window.innerWidth
+		<p>{w}</p>
+	}
+	<p>hi</p>
+}`);
+});
+
+it('an early-return undefined guard keeps the rest of the body safe', () => {
+  compile(`component App() {
+	if (typeof window === 'undefined') return
+	const w = window.innerWidth
+	<p>{w}</p>
+}`);
+});
+
+it('a local binding shadows a browser global name', () => {
+  compile(`component App() {
+	const location = { pathname: '/x' }
+	<p>{location.pathname}</p>
+}`);
 });
 
 it('an event handler may use the DOM — handlers never run on the server', () => {
