@@ -2,6 +2,19 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.4 — 2026-12-03
+
+_No breaking changes._
+
+### Features
+
+- polish Vesk VS Code extension packaging
+
+### Other
+
+- Update llms.txt with package version and exports
+- Delete joe/.vesk/dev directory
+
 ## 0.8.3 — 2026-12-03
 
 _No breaking changes._
