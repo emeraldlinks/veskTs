@@ -194,6 +194,17 @@ test('a nested binding with the same name is not mistaken for the cell', () => {
 }`);
 });
 
+test('calling the cell half in an event handler (onClick or onclick) stays valid', () => {
+  expectAccepted(`component App() {
+	const &[count, setCount] = track(0)
+	<button onClick={() => setCount(count + 1)}>{count}</button>
+}`);
+  expectAccepted(`component App() {
+	const &[count, setCount] = track(0)
+	<button onclick={() => setCount(count + 1)}>{count}</button>
+}`);
+});
+
 console.log('\n=== Unsupported JSX positions ===');
 
 test('JSX in assignment/object/array/call argument is rejected', () => {

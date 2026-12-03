@@ -705,7 +705,7 @@ function collectEventHandlerNodes(ast: unknown): WeakSet<object> {
       const raw = node.name?.type === 'JSXNamespacedName'
         ? `${node.name.namespace?.name}:${node.name.name?.name}`
         : String(node.name?.name ?? '');
-      const isHandler = raw.length > 2 && raw.startsWith('on') && (raw[2] === ':' || (raw[2] >= 'A' && raw[2] <= 'Z'));
+      const isHandler = raw.length > 2 && raw.startsWith('on');
       visitNode(node.value, insideHandler || isHandler);
       return;
     }
