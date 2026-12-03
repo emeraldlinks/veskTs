@@ -43,8 +43,9 @@ const root = mkdtempSync(join(tmpdir(), 'vesk-api-prepare-'));
 const app = join(root, 'app');
 const api = join(app, 'api', 'health');
 const authApi = join(app, 'api', 'auth');
+const cacheApi = join(app, 'api', 'cache');
 const output = join(root, 'prepared');
-for (const dir of [api, authApi, join(app, 'db'), join(root, 'lib'), join(root, 'services')]) {
+for (const dir of [api, authApi, cacheApi, join(app, 'db'), join(root, 'lib'), join(root, 'services')]) {
 	mkdirSync(dir, { recursive: true });
 }
 
@@ -69,6 +70,12 @@ writeFileSync(join(app, 'db', 'connection.ts'), [
 	'export const label: string = "db-" + suffix;',
 ].join('\n'));
 writeFileSync(join(app, 'db', 'secret.ts'), 'export const suffix = "ok";\n');
+writeFileSync(join(cacheApi, 'route.ts'), [
+	'import { suffix } from "../../db/cache-secret";',
+	'export const config = { csrf: false };',
+	'export async function GET() { return new Response(suffix); }',
+].join('\n'));
+writeFileSync(join(app, 'db', 'cache-secret.ts'), 'export const suffix = "first";\n');
 writeFileSync(join(root, 'lib', 'util.ts'), 'export const helper = "alias";\n');
 writeFileSync(join(api, 'reexport.ts'), 'export const token = "reexport";\n');
 writeFileSync(join(api, 'lazy.ts'), 'export const marker = "lazy";\n');
@@ -106,11 +113,14 @@ test('prepared entry loads natively with nested extensionless and alias imports 
 });
 
 test('cache key follows nested source changes', async () => {
-	const before = (await prepareApiRouteGraph(join(api, 'route.ts'), output, output)).cacheKey;
-	writeFileSync(join(app, 'db', 'secret.ts'), 'export const suffix = "next";\n');
-	const after = (await prepareApiRouteGraph(join(api, 'route.ts'), output, output)).cacheKey;
+	// Use a dedicated graph: this test mutates a source file while the suite's
+	// promises run concurrently, so sharing the health route's dependency lets
+	// the import test observe this test's temporary `suffix`.
+	const before = (await prepareApiRouteGraph(join(cacheApi, 'route.ts'), output, output)).cacheKey;
+	writeFileSync(join(app, 'db', 'cache-secret.ts'), 'export const suffix = "second";\n');
+	const after = (await prepareApiRouteGraph(join(cacheApi, 'route.ts'), output, output)).cacheKey;
 	expect(before).not.toBe(after);
-	writeFileSync(join(app, 'db', 'secret.ts'), 'export const suffix = "ok";\n');
+	writeFileSync(join(app, 'db', 'cache-secret.ts'), 'export const suffix = "first";\n');
 });
 
 test('rewrites dotted-basename local imports (auth.service.ts) so Node can load them', async () => {
