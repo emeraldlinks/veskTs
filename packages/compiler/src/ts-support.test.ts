@@ -182,7 +182,7 @@ component App {
 
 test('vskToTsx + dts: typed statements stay intact for tsc', () => {
   const source = `interface Post { title: string }
-component App(props: { posts: Post[] }) {
+export component App(props: { posts: Post[] }) {
   const len: number = props.posts.length;
   const first: Post | undefined = props.posts[0];
   return <p>{len}{first?.title}</p>;

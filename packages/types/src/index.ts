@@ -1426,6 +1426,13 @@ export interface UseFetchOptions<T> extends Omit<RequestInit, 'body'> {
   enabled?: boolean;
   /** Deduplicate inflight requests sharing the same `key` (`__vsk_fetch_inflight`). Default `true`. */
   dedupe?: boolean;
+  /**
+   * How SSR treats this resource. `'wait'` (default) holds the document until
+   * it settles so the data is in the SSR handoff. `'defer'` starts the fetch
+   * but excludes it from the settle barrier, so the document flushes without it
+   * (the right choice for a resource inside a `{#client}` island).
+   */
+  ssr?: 'wait' | 'defer';
 }
 
 /**

@@ -468,6 +468,13 @@ interface VeskUseFetchOptions<T> {
   timeout?: number;
   enabled?: boolean;
   dedupe?: boolean;
+  /** Server-only TTL in ms for caching a failed fetch per key. Default 10000; 0 disables. */
+  failureTtl?: number;
+  /**
+   * How SSR treats this resource. 'wait' (default) holds the document until it
+   * settles; 'defer' flushes the document without waiting for it.
+   */
+  ssr?: 'wait' | 'defer';
   method?: string;
   headers?: Record<string, string>;
   body?: unknown;
@@ -811,9 +818,49 @@ function readProjectTypes(projectRoot: string): string[] | undefined {
   return parsed.options.types;
 }
 
+function vskHasDefaultExport(ast: any): boolean {
+  for (const stmt of ast?.body ?? []) {
+    if (stmt.type === 'ExportDefaultDeclaration') return true;
+    // `export { X as default } from './x.vsk'` re-exports a default.
+    if (stmt.type === 'ExportNamedDeclaration' && stmt.source) {
+      for (const spec of stmt.specifiers ?? []) {
+        const exported = spec.exported?.name ?? spec.exported?.value;
+        if (exported === 'default') return true;
+      }
+    }
+  }
+  return false;
+}
+
+function resolveVskImportFile(spec: string, fromFile: string, vskFiles: Map<string, string>): string | null {
+  const candidates: string[] = [];
+  if (spec.endsWith('.vsk')) {
+    if (spec.startsWith('.')) {
+      candidates.push(normalize(join(dirname(fromFile), spec)));
+    } else {
+      const aliased = resolveAliasModule(spec, dirname(fromFile));
+      candidates.push(normalize(aliased ?? join(dirname(fromFile), spec)));
+    }
+  } else if (spec.startsWith('.')) {
+    candidates.push(normalize(join(dirname(fromFile), spec + '.vsk')));
+    candidates.push(normalize(join(dirname(fromFile), spec, 'index.vsk')));
+  } else {
+    const aliased = resolveAliasModule(spec, dirname(fromFile));
+    if (aliased && aliased !== spec) {
+      candidates.push(normalize(aliased + '.vsk'));
+      candidates.push(normalize(join(aliased, 'index.vsk')));
+    }
+  }
+  for (const candidate of candidates) {
+    if (vskFiles.has(candidate) || ts.sys.fileExists(candidate)) return candidate;
+  }
+  return null;
+}
+
 export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {}): TypecheckResult {
   const appDir = opts.appDir ?? join(projectRoot, 'app');
   const vskFiles = new Map<string, string>();
+  const vskAsts = new Map<string, any>();
   const parseErrors: TypecheckError[] = [];
   const warnings: TypecheckError[] = [];
   const walked = walkProjectFiles(projectRoot);
@@ -834,7 +881,9 @@ export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {
     if (f.endsWith('.vsk')) {
       const src = readFileSync(f, 'utf-8');
       try {
-        parse(src);
+        const ast = parse(src);
+        vskFiles.set(f, src);
+        vskAsts.set(f, ast);
       } catch (e) {
         parseErrors.push({
           file: relative(projectRoot, f),
@@ -845,9 +894,49 @@ export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {
         });
         continue;
       }
-      vskFiles.set(f, src);
     }
     rootNames.push(f);
+  }
+
+  // tsc resolves a `.vsk` import through its generated `.d.ts`, and a default
+  // import from a declaration file is always accepted (synthetic default) even
+  // when the `.vsk` has no default export. Validate that ourselves from the AST.
+  for (const [file, source] of vskFiles) {
+    const ast = vskAsts.get(file);
+    if (!ast) continue;
+    for (const stmt of ast.body ?? []) {
+      if (stmt.type !== 'ImportDeclaration') continue;
+      if (stmt.importKind === 'type') continue;
+      const defaultSpec = (stmt.specifiers ?? []).find(
+        (s: any) => s.type === 'ImportDefaultSpecifier'
+      );
+      if (!defaultSpec || defaultSpec.importKind === 'type') continue;
+      const spec = stmt.source?.value;
+      if (typeof spec !== 'string') continue;
+      const target = resolveVskImportFile(spec, file, vskFiles);
+      if (!target) continue;
+      let targetAst = vskAsts.get(target);
+      if (!targetAst) {
+        const targetSrc =
+          vskFiles.get(target) ?? (ts.sys.fileExists(target) ? ts.sys.readFile(target) : undefined);
+        if (targetSrc === undefined) continue;
+        try {
+          targetAst = parse(targetSrc, { filename: target });
+        } catch {
+          continue;
+        }
+        vskAsts.set(target, targetAst);
+      }
+      if (vskHasDefaultExport(targetAst)) continue;
+      const pos = sourcePosition(source, stmt.start ?? 0);
+      parseErrors.push({
+        file: relative(projectRoot, file),
+        line: pos.line,
+        column: pos.character,
+        code: 'vesk-import',
+        message: `Module '${spec}' has no default export.`,
+      });
+    }
   }
 
   const ambientPath = join(appDir, '__vesk_ambient.d.ts');

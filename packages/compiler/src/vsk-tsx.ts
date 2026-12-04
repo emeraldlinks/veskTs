@@ -1553,6 +1553,20 @@ export function generateVskDts(source: string): string {
   for (const { node } of components) {
     if (node.id?.name) componentNames.add(node.id.name);
   }
+  // `export { A }` / `export { A as B }` for a component is blanked before acorn
+  // (a component is a registry entry, not a top-level binding) and carried on the
+  // AST instead. The generated `.d.ts` must re-emit those as real exports or a
+  // named import of a specifier-exported component fails.
+  const specifierExports: Array<{ local: string; exported: string }> =
+    (ast as { __vskSpecifierExports?: Array<{ local: string; exported: string }> }).__vskSpecifierExports ?? [];
+  const declarationExportedComponents = new Set<string>();
+  for (const { node, exported, defaultExport } of components) {
+    if (exported && !defaultExport && node.id?.name) declarationExportedComponents.add(node.id.name);
+  }
+  const specifierExportedComponents = new Set<string>();
+  for (const { local } of specifierExports) {
+    if (componentNames.has(local)) specifierExportedComponents.add(local);
+  }
 
   for (const stmt of ast.body || []) {
     if (isTypeDecl(stmt)) {
@@ -1595,9 +1609,13 @@ export function generateVskDts(source: string): string {
     lines.push(`export ${statementType ? 'type ' : ''}{ ${specs} }${from};`, '');
   }
 
-  for (const { node, defaultExport } of components) {
+  for (const { node, exported, defaultExport } of components) {
     const name = node.id?.name;
     if (!name) continue;
+    // A component that is neither exported nor specifier-exported is private to
+    // the file. Declaring it in the `.d.ts` would make it importable (and, for
+    // ambient declarations, TypeScript even treats it as exported).
+    if (!exported && !specifierExportedComponents.has(name)) continue;
     const propsType = getPropsType(node.params, source);
     const typeName = `${name}Props`;
     const hasType = propsType !== null && propsType !== undefined;
@@ -1612,9 +1630,25 @@ export function generateVskDts(source: string): string {
     }
     if (defaultExport) {
       lines.push(`export default function ${name}(props: ${signature}): Component;`, '');
-    } else {
+    } else if (exported) {
       lines.push(`export declare function ${name}(props: ${signature}): Component;`, '');
+    } else {
+      lines.push(`declare function ${name}(props: ${signature}): Component;`, '');
     }
+  }
+
+  for (const { local, exported } of specifierExports) {
+    if (!local || !exported) continue;
+    // Already exported by its declaration (or a source-level `export type`).
+    if (declarationExportedComponents.has(local) && exported === local) continue;
+    if (exportedTypeDeclNames.has(local) && exported === local) continue;
+    lines.push(`export { ${local}${exported !== local ? ` as ${exported}` : ''} };`, '');
+  }
+
+  // A `.vsk` file with only non-exported components would otherwise generate a
+  // global script declaration file, re-introducing cross-file name collisions.
+  if (!lines.some((line) => line.startsWith('export '))) {
+    lines.push('export {};', '');
   }
 
   return lines.join('\n');

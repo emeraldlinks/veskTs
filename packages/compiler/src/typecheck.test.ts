@@ -773,6 +773,86 @@ test('typecheck: excludes unlisted @types packages by default', () => {
   } finally { f.cleanup(); }
 });
 
+test('typecheck: importing a component that is not exported from a .vsk errors', () => {
+  const f = fixture({
+    'app/card.vsk': `component Card() {\n  <p>card</p>\n}\n`,
+    'app/page.vsk': `import { Card } from './card.vsk'\nexport component Page() {\n  <Card />\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    if (!errors.some((e) => e.file.includes('page.vsk') && e.code === 'TS2305')) {
+      throw new Error(`expected TS2305 for a private component import, got:\n${formatTypecheckErrors(errors) || '(no errors)'}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: a default import from a .vsk with no default export errors', () => {
+  const f = fixture({
+    'app/lib.vsk': `export component Card() {\n  <p>card</p>\n}\n`,
+    'app/page.vsk': `import Card from './lib.vsk'\nexport component Page() {\n  <Card />\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const hit = errors.find((e) => e.file.includes('page.vsk') && e.code === 'vesk-import');
+    if (!hit || !hit.message.includes('no default export')) {
+      throw new Error(`expected a no-default-export error, got:\n${formatTypecheckErrors(errors) || '(no errors)'}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: exported, specifier-exported, and default components stay importable', () => {
+  const f = fixture({
+    'app/lib.vsk': [
+      'component A() {',
+      '  <p>a</p>',
+      '}',
+      'component B() {',
+      '  <p>b</p>',
+      '}',
+      'export { A, B as Card }',
+      'export default component Main() {',
+      '  <p>main</p>',
+      '}',
+    ].join('\n'),
+    'app/page.vsk': [
+      "import Main, { A, Card } from './lib.vsk'",
+      'export component Page() {',
+      '  <Main />',
+      '  <A />',
+      '  <Card />',
+      '}',
+    ].join('\n'),
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected clean typecheck for real exports, got:\n${msgs}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: useFetch accepts ssr wait/defer in both body modes', () => {
+  const f = fixture({
+    'app/statement.vsk': `component Statement() {
+  const res = useFetch('/api/posts', { ssr: 'defer', failureTtl: 500 })
+  <p>{res.loading ? 'loading' : 'ready'}</p>
+}
+`,
+    'app/expression.vsk': `component Expression() {
+  return <p>{useFetch('/api/posts', { ssr: 'wait' }).loading ? 'loading' : 'ready'}</p>
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected ssr/failureTtl options to typecheck in both modes, got:\n${msgs}`);
+    }
+  } finally { f.cleanup(); }
+});
+
 const results = () => {
   console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
   if (failed > 0) process.exit(1);

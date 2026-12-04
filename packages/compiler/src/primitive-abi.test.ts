@@ -243,7 +243,7 @@ test('generateVskDts accepts a source that uses primitive and leaf', () => {
 	const src = `import { primitive, leaf } from '@vesk/runtime';
   const Badge = primitive((props: { label?: string }) => "<span>" + (props.label ?? "") + "</span>");
   const Card = leaf((props: { label: string }, reg, scope) => "<div>" + props.label + "</div>");
-  component App { return <div><Badge label="x" /><Card label="y" /></div>; }`;
+  export component App { return <div><Badge label="x" /><Card label="y" /></div>; }`;
 	const dts = generateVskDts(src);
 	expect(dts).toContain('AppProps');
 	expect(dts).toContain('export declare function App');

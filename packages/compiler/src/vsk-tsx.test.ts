@@ -185,7 +185,7 @@ test('vsk import kept', () => {
 // ---------------- d.ts ----------------
 
 test('dts: typed single props param', () => {
-  const dts = generateVskDts(fixture('with-props'));
+  const dts = generateVskDts(`export component Card(props: { title: string }) { <div class="card">{props.title}</div> }`);
   has(dts, 'export type CardProps = { title: string };', 'props alias');
   has(dts, 'export declare function Card(props: CardProps & { children?: Component }): Component;', 'card signature');
 });
