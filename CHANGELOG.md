@@ -2,6 +2,15 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.6 — 2026-12-04
+
+_No breaking changes._
+
+### Fixes
+
+- **adapter,plugin-tailwind:** resolve local CSS imports and Windows aliases
+- **compiler:** enforce .vsk exports and type useFetch SSR options
+
 ## 0.8.5 — 2026-12-03
 
 _No breaking changes._
