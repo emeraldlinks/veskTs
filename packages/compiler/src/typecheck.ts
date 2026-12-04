@@ -742,8 +742,8 @@ function createTypecheckHost(projectRoot: string, appDir: string, vskFiles: Map<
           const abs = normalize(aliased ?? join(dirname(containingFile), text));
           return {
             resolvedModule: {
-              resolvedFileName: abs + '.d.ts',
-              extension: ts.Extension.Dts,
+              resolvedFileName: abs,
+              extension: ts.Extension.Tsx,
               isExternalLibraryImport: false,
             },
             failedLookupLocations: [],
@@ -810,12 +810,13 @@ function sourcePosition(source: string, offset: number): { line: number; charact
   return { line, character: bounded - lineStart + 1 };
 }
 
-function readProjectTypes(projectRoot: string): string[] | undefined {
+function readProjectCompilerOptions(projectRoot: string): ts.CompilerOptions {
   const configPath = join(projectRoot, 'tsconfig.json');
+  if (!ts.sys.fileExists(configPath)) return {};
   const read = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (read.error || !read.config) return undefined;
+  if (read.error || !read.config) return {};
   const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, projectRoot, undefined, configPath);
-  return parsed.options.types;
+  return parsed.options ?? {};
 }
 
 function vskHasDefaultExport(ast: any): boolean {
@@ -828,6 +829,11 @@ function vskHasDefaultExport(ast: any): boolean {
         if (exported === 'default') return true;
       }
     }
+  }
+  // `export { X as default }` for a component is stripped by the parser and
+  // carried on the AST as a specifier export.
+  for (const spec of (ast as { __vskSpecifierExports?: Array<{ local: string; exported: string }> }).__vskSpecifierExports ?? []) {
+    if (spec.exported === 'default') return true;
   }
   return false;
 }
@@ -944,7 +950,9 @@ export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {
   rootNames.push(ambientPath);
   rootNames.push(overridePath);
 
+  const projectOptions = readProjectCompilerOptions(projectRoot);
   const options: ts.CompilerOptions = {
+    ...projectOptions,
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -960,8 +968,14 @@ export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {
     allowNonTsExtensions: true,
     resolveJsonModule: true,
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
-    types: opts.types ?? readProjectTypes(projectRoot) ?? [],
+    types: opts.types ?? projectOptions.types ?? [],
     allowJs: false,
+    incremental: false,
+    composite: false,
+    declaration: false,
+    declarationMap: false,
+    emitDeclarationOnly: false,
+    sourceMap: false,
   };
 
   const host = createTypecheckHost(projectRoot, appDir, vskFiles);

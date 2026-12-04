@@ -780,9 +780,73 @@ test('typecheck: importing a component that is not exported from a .vsk errors',
   });
   try {
     const { errors } = typecheckProject(f.root);
-    if (!errors.some((e) => e.file.includes('page.vsk') && e.code === 'TS2305')) {
-      throw new Error(`expected TS2305 for a private component import, got:\n${formatTypecheckErrors(errors) || '(no errors)'}`);
+    const hit = errors.find((e) => e.file.includes('page.vsk') && (e.code === 'TS2305' || e.code === 'TS2459'));
+    if (!hit) {
+      throw new Error(`expected an unexported-component import error, got:\n${formatTypecheckErrors(errors) || '(no errors)'}`);
     }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: importing an unexported const/function from a .vsk errors', () => {
+  const f = fixture({
+    'app/lib.vsk': `const foo = 1\nfunction bar() { return foo }\n`,
+    'app/page.vsk': `import { foo, bar } from './lib.vsk'\nexport component Page() {\n  <p>{foo}{bar()}</p>\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (!errors.some((e) => e.file.includes('page.vsk') && (e.code === 'TS2305' || e.code === 'TS2459'))) {
+      throw new Error(`expected unexported named import errors, got:\n${msgs || '(no errors)'}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: exported const/function from a .vsk stay importable', () => {
+  const f = fixture({
+    'app/lib.vsk': `export const foo = 1\nexport function bar() { return foo }\n`,
+    'app/page.vsk': `import { foo, bar } from './lib.vsk'\nexport component Page() {\n  <p>{foo}{bar()}</p>\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') throw new Error(`expected clean typecheck for exported values, got:\n${msgs}`);
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: local export { X as default } makes a default importable', () => {
+  const f = fixture({
+    'app/lib.vsk': `component Card() {\n  <p>card</p>\n}\nexport { Card as default }\n`,
+    'app/page.vsk': `import Card from './lib.vsk'\nexport component Page() {\n  <Card />\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') throw new Error(`expected local default export to typecheck, got:\n${msgs}`);
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: defined but unused variables error when tsconfig enables noUnusedLocals (Next.js-style)', () => {
+  const f = fixture({
+    'tsconfig.json': JSON.stringify({ compilerOptions: { noUnusedLocals: true } }),
+    'app/page.vsk': `export component Page() {\n  const unused = 123\n  <p>ok</p>\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    if (!errors.some((e) => e.file.includes('page.vsk') && e.code === 'TS6133')) {
+      throw new Error(`expected TS6133 for unused variable, got:\n${formatTypecheckErrors(errors) || '(no errors)'}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: unused variables stay clean when tsconfig does not enable noUnusedLocals', () => {
+  const f = fixture({
+    'tsconfig.json': JSON.stringify({ compilerOptions: {} }),
+    'app/page.vsk': `export component Page() {\n  const unused = 123\n  <p>ok</p>\n}\n`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') throw new Error(`expected no unused-var error without noUnusedLocals, got:\n${msgs}`);
   } finally { f.cleanup(); }
 });
 

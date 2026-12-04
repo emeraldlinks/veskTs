@@ -470,8 +470,8 @@ function readSpecifierPairs(code: string, from: number, to: number): Array<[stri
     const asTok = tokens[i + 1];
     if (asTok && asTok.label === 'name' && asTok.value === 'as') {
       const exported = tokens[i + 2];
-      if (!exported || exported.label !== 'name') return null;
-      pairs.push([local.value, exported.value]);
+      if (!exported || (exported.label !== 'name' && exported.label !== 'default')) return null;
+      pairs.push([local.value, exported.label === 'default' ? 'default' : exported.value]);
       i += 3;
     } else {
       pairs.push([local.value, local.value]);
