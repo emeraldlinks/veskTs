@@ -2,6 +2,38 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Native CSS @import + Windows alias guard (2026-12-04):**
+
+- [x] `@vesk/plugin-tailwind` now anchors Tailwind compilation at the entry
+      file's directory (`base: dirname(entryPath)`) instead of `process.cwd()`,
+      so `@import "./local.css"` resolves relative to the importing stylesheet.
+      Nested imports and package imports keep working through the same base.
+- [x] `@vesk/adapter` skips absolute/relative specifiers with
+      `isLocalOrAbsoluteImport()`: `path.isAbsolute` plus `path.win32.isAbsolute`
+      covers POSIX, Windows drive (`C:\`, `C:/`), and UNC (`\\server\share`)
+      paths, so they no longer become esbuild alias keys.
+- [x] Tests: `plugin-tailwind/src/index.test.ts` 11/11 (local `@import`
+      resolution), `adapter/src/client-bundle.test.ts` 23/23 (Windows drive,
+      forward-slash drive, UNC, relative, and bare specifiers). Packages
+      rebuilt; `npm run typecheck` clean.
+
+**Typecheck .vsk exports + useFetch SSR options (2026-12-04):**
+
+- [x] `generateVskDts` now respects component export status: a `component X`
+      that is neither declared `export` nor named in `export { X }` is no longer
+      emitted as an exported declaration, so `import { X } from './x.vsk'` fails
+      with TS2305. Specifier exports (`export { A, B as C }`) are re-emitted as
+      real `.d.ts` exports instead of being dropped.
+- [x] Default imports from a `.vsk` with no default export now fail with
+      `vesk-import` (tsc synthesizes a default for declaration files, so this is
+      validated from the `.vsk` AST; `export { X as default } from` counts).
+- [x] `useFetch` SSR controls are typed again: `ssr: 'wait' | 'defer'` (and
+      `failureTtl` in the ambient shim) added to the typecheck ambient and
+      `@vesk/types` `UseFetchOptions`; runtime already supported them.
+- [x] Tests: `typecheck.test.ts` 40/40, including private-component named
+      imports, missing default exports, real exports, and `ssr`/`failureTtl` in
+      both statement and expression body modes. Packages rebuilt.
+
 **Build-time diagnostics for foreign-framework syntax and unsupported JSX (2026-12-03):**
 
 - [x] Scope-aware AST checks (`foreign-syntax.ts`, `V0505`) reject React hooks

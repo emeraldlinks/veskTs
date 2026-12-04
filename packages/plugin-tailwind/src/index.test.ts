@@ -2,10 +2,10 @@
  * Tailwind plugin tests — focused on extractTailwindDirectives, whose
  * brace counting must survive braces inside strings and comments.
  */
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { extractTailwindDirectives, scanCandidates } from './index';
+import tailwindcss, { extractTailwindDirectives, scanCandidates } from './index';
 
 let passed = 0;
 let failed = 0;
@@ -135,6 +135,25 @@ describe('scanCandidates', () => {
       if (!found.includes('w-[248px]')) throw new Error('Expected w-[248px] in candidates');
       if (!found.includes('-translate-x-full')) throw new Error('Expected -translate-x-full in candidates');
       if (!found.includes('translate-x-0')) throw new Error('Expected translate-x-0 in candidates');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('local @import resolution', () => {
+  it('resolves a local @import relative to the entry file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-tailwind-import-'));
+    const appDir = join(dir, 'app');
+    mkdirSync(appDir, { recursive: true });
+    const entry = join(appDir, 'global.css');
+    writeFileSync(join(appDir, 'part.css'), '.part { color: blue }\n');
+    writeFileSync(entry, `@import "./part.css";\n@theme { --color-x: #fff; }\n.entry { color: red }\n`);
+    try {
+      const plugin = tailwindcss({ entry, appDir: 'app' });
+      const out = await plugin.onCSS(readFileSync(entry, 'utf8'), entry);
+      expect(out).toContain('.part');
+      expect(out).toContain('.entry');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

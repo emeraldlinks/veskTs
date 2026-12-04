@@ -6,7 +6,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs'
-import { resolve, join } from 'path'
+import { resolve, join, dirname } from 'path'
 
 interface GlobScanOptions {
   cwd?: string
@@ -257,7 +257,7 @@ export default function tailwindcss(options: TailwindOptions = {}): TailwindPlug
       try {
         const { compile, node } = await getCompile()
         const compileOpts: CompileOptions = {
-          base: baseDir,
+          base: dirname(entryPath),
           from: entryPath,
           onDependency: (path: string) => {
             if (path) this.dependencies.add(path)

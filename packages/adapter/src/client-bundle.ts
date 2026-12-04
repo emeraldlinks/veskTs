@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, writeFileSync, unlinkSync, statSync, rmSync, mkdtempSync, mkdirSync } from 'node:fs';
-import { resolve, join, dirname, relative, sep } from 'node:path';
+import { resolve, join, dirname, relative, sep, isAbsolute, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { build } from './esbuild-fallback.js';
@@ -67,6 +67,10 @@ function hasServerMiddleware(nodes: RouteNode[]): boolean {
     if (node.children?.length && hasServerMiddleware(node.children)) return true;
   }
   return false;
+}
+
+export function isLocalOrAbsoluteImport(source: string): boolean {
+  return isAbsolute(source) || win32.isAbsolute(source) || source.startsWith('./') || source.startsWith('../');
 }
 
 function buildRouterOpts(options?: ClientBundleOptions, serverMiddleware?: boolean): string {
@@ -1387,7 +1391,7 @@ export async function generateClientBundle(
           // specifier to its resolved absolute path.
           const alias: Record<string, string> = {};
           for (const source of entry.importsTable.sources()) {
-            if (source.startsWith('/') || source.startsWith('./') || source.startsWith('../')) continue;
+            if (isLocalOrAbsoluteImport(source)) continue;
             let resolved = resolveSsrModule(source, appDir);
             if (!resolved) resolved = resolveImportPath(source, appDir);
             if (resolved && !resolved.startsWith('\0builtin:')) {

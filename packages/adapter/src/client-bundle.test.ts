@@ -12,7 +12,7 @@
  *   - app with an inline `.map()` keyed loop => reconcile IS imported AND the
  *     global IS emitted (still works when actually needed).
  */
-import { generateClientBundle } from '@vesk/adapter/src/client-bundle';
+import { generateClientBundle, isLocalOrAbsoluteImport } from '@vesk/adapter/src/client-bundle';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve, dirname } from 'path';
@@ -173,6 +173,16 @@ component ErrorPage(props: ErrorProps) {
     boundaryMain.includes('n._notFoundName = n.notFound'),
     'non-code-split bundle preserves _notFoundName for hydrator lookup',
   );
+
+  console.log('\n=== Alias source classification ===');
+  await assert(isLocalOrAbsoluteImport('/app/x.js'), 'POSIX absolute path is skipped');
+  await assert(isLocalOrAbsoluteImport('C:\\app\\x.js'), 'Windows drive path is skipped');
+  await assert(isLocalOrAbsoluteImport('C:/app/x.js'), 'Windows drive path with forward slashes is skipped');
+  await assert(isLocalOrAbsoluteImport('\\\\server\\share\\x.js'), 'Windows UNC path is skipped');
+  await assert(isLocalOrAbsoluteImport('./x.js'), 'relative ./ path is skipped');
+  await assert(isLocalOrAbsoluteImport('../x.js'), 'relative ../ path is skipped');
+  await assert(!isLocalOrAbsoluteImport('react'), 'bare package specifier is aliased');
+  await assert(!isLocalOrAbsoluteImport('@vesk/runtime'), 'scoped bare specifier is aliased');
 
   rmSync(dir, { recursive: true });
 
