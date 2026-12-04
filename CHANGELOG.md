@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.8 — 2026-12-04
+
+_No breaking changes._
+
+### Fixes
+
+- **cli:** use Vesk typechecker in build gate
+
 ## 0.8.7 — 2026-12-04
 
 _No breaking changes._
