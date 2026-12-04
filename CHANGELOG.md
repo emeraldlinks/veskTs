@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.7 — 2026-12-04
+
+_No breaking changes._
+
+### Fixes
+
+- **typecheck:** respect tsconfig unused rules and resolve .vsk named exports
+
 ## 0.8.6 — 2026-12-04
 
 _No breaking changes._
