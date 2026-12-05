@@ -260,7 +260,23 @@ export function defineConfig(config: VeskConfig): VeskConfig {
   return config;
 }
 
+const LOG_LEVEL_KEYS = ['log', 'warn', 'error', 'info', 'debug', 'requests'] as const;
+
+function validateLogsConfig(logs: VeskConfig['logs']): void {
+  if (logs === undefined || typeof logs === 'boolean') return;
+  if (!logs || typeof logs !== 'object' || Array.isArray(logs)) {
+    throw VeskError.configError('logs must be a boolean or an object.');
+  }
+  for (const key of LOG_LEVEL_KEYS) {
+    const value = logs[key];
+    if (value !== undefined && typeof value !== 'boolean') {
+      throw VeskError.configError(`logs.${key} must be a boolean.`);
+    }
+  }
+}
+
 export function validateConfig(config: VeskConfig): VeskConfig {
+  validateLogsConfig(config.logs);
   if (config.intelligence !== undefined) {
     const intelligence = config.intelligence;
     if (typeof intelligence !== 'object') throw VeskError.configError('intelligence must be an object.');

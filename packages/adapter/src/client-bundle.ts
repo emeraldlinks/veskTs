@@ -864,7 +864,10 @@ export async function generateClientBundle(
   const runtimeImportNames = new Set<string>();
   const cache = options?.cache;
   const only = options?.only && options.only.length > 0 ? new Set(options.only) : null;
-  const onlyRoutes = options?.onlyRoutes && options.onlyRoutes.length > 0 ? new Set(options.onlyRoutes) : null;
+  // `undefined` means every route; an empty array means none (only the shared
+  // chunk is built). The dev HMR path relies on that distinction when an edit
+  // affects no route chunk.
+  const onlyRoutes = options?.onlyRoutes !== undefined ? new Set(options.onlyRoutes) : null;
   const returnEdited = !!options?.returnEditedSources && !!only;
   const editedSources = returnEdited ? new Map<string, string>() : undefined;
   const editedNames = returnEdited ? new Map<string, string | null>() : undefined;

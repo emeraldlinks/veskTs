@@ -27,7 +27,8 @@ import {
   resolveRequestUrl,
   toNodeHeaders,
 } from '@vesk/adapter/src/server-core';
-import type { SecurityConfig, CompressionConfig, ProdServerOptions } from '@vesk/adapter/src/types';
+import { createProdLogger, resolveProdLogSettings } from '@vesk/adapter/src/prod-logs';
+import type { SecurityConfig, CompressionConfig, ProdServerOptions, VeskLogsConfig } from '@vesk/adapter/src/types';
 
 // Re-exported so a host embedding the prod server gets the transport types it
 // may need to type its own options without reaching into @vesk/types directly.
@@ -83,13 +84,15 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   // pages that render directly here (not-found / error) where no SSR function
   // and no in-process plugin objects exist.
   const bakedHeadExtra: string = buildConfig.headExtra || '';
-  console.error(`vesk start: serving from ${outDir}`);
 
   const projectDir = resolve(outDir, '..');
   let securityConfig: SecurityConfig = {};
   let mdConfig: Record<string, unknown> | undefined;
   let compressionConfig: CompressionConfig = {};
   let healthCheckEnabled = true;
+  let logsConfig: boolean | VeskLogsConfig | undefined;
+  let prodLogSettings = resolveProdLogSettings(undefined);
+  let log = createProdLogger(prodLogSettings);
   try {
     const config = await loadVeskConfig(projectDir);
     if (config) {
@@ -98,11 +101,12 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       // `compression: false` disables encoding entirely; an object tunes it.
       compressionConfig = config.compression === false ? { enabled: false } : (config.compression || {});
       healthCheckEnabled = config.healthCheck !== false;
+      logsConfig = config.logs;
     }
   } catch (e) {
     // Fail closed: keep the secure defaults above and warn loudly — a broken
     // config must never silently disable the app's chosen security policy.
-    console.error('vesk start: failed to load vesk.config — falling back to secure defaults:', e instanceof Error ? e.message : e);
+    log.error('failed to load vesk.config — falling back to secure defaults:', e instanceof Error ? e.message : e);
   }
   // Explicit server options win over vesk.config (the CLI passes nothing here,
   // so this is the programmatic path — how tests and embedders configure it).
@@ -110,6 +114,10 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
     compressionConfig = options.compression === false ? { enabled: false } : options.compression;
   }
   if (options?.healthCheck !== undefined) healthCheckEnabled = options.healthCheck !== false;
+  if (options?.logs !== undefined) logsConfig = options.logs;
+  prodLogSettings = resolveProdLogSettings(logsConfig);
+  log = createProdLogger(prodLogSettings);
+  log.info(`serving from ${outDir}`);
   if (mdConfig) {
     try {
       const { configureMd } = await import('@vesk/runtime/src/md') as { configureMd: (p?: unknown) => void };
@@ -189,7 +197,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       functionCache.set(funcPath, mod);
       return mod;
     } catch (e) {
-      console.error(`vesk start: failed to load ${funcPath}:`, e instanceof Error ? e.message : e);
+      log.error(`failed to load ${funcPath}:`, e instanceof Error ? e.message : e);
       functionFailures.set(funcPath, e);
       return null;
     }
@@ -258,6 +266,12 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const url = resolveRequestUrl(req, port, !!securityConfig?.trustProxy);
     (globalThis as Record<string, unknown>).__vesk_ssr_base_url = url.origin;
+    const requestStartedAt = Date.now();
+    if (prodLogSettings.requests) {
+      res.once('finish', () => {
+        log.request(req.method || 'GET', url.pathname, res.statusCode, Date.now() - requestStartedAt);
+      });
+    }
 
     // Liveness probe. Deliberately the FIRST thing in the handler, ahead of the
     // rate limiter, middleware and the pipeline below:
@@ -508,7 +522,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       try {
         await eventsMod.executeRequest?.(mwCtx);
       } catch (e) {
-        console.error('vesk request: onRequest error:', e instanceof Error ? e.message : e);
+        log.error('request: onRequest error:', e instanceof Error ? e.message : e);
       }
     }
     if (middlewareMod) {
@@ -694,7 +708,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
                 res.end(notFoundHtml || renderDefaultNotFoundPage({ url: url.pathname, headExtra: bakedHeadExtra }));
                 return;
               }
-              console.error('vesk ssr error:', err.message);
+              log.error('ssr error:', err.message);
               // Two seams, both best-effort: a plugin's `onError` (dev-style
               // plugin objects don't exist here) and `_events.ts`'s, which IS
               // baked into the production build.
@@ -740,7 +754,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   try {
     await eventsMod?.executeStart?.({ server, port, host });
   } catch (e) {
-    console.error('vesk start: onStart error:', e instanceof Error ? e.message : e);
+    log.error('onStart error:', e instanceof Error ? e.message : e);
   }
 
   server.on('close', () => {
@@ -748,7 +762,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       try {
         await eventsMod?.executeStop?.({ server, port, host });
       } catch (e) {
-        console.error('vesk stop: onStop error:', e instanceof Error ? e.message : e);
+        log.error('stop: onStop error:', e instanceof Error ? e.message : e);
       }
     })();
   });
@@ -757,7 +771,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   function shutdown(signal: string): void {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.error(`vesk stop: received ${signal}, closing…`);
+    log.info(`stop: received ${signal}, closing…`);
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   }
@@ -776,9 +790,9 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   });
 
   server.listen(port, host, () => {
-    console.error(`vesk production server at http://localhost:${port} (listening on ${host})`);
+    log.info(`production server at http://localhost:${port} (listening on ${host})`);
     if (buildConfig.intelligence?.docsPath) {
-      console.error(`api docs live at http://localhost:${port}${buildConfig.intelligence.docsPath}`);
+      log.info(`api docs live at http://localhost:${port}${buildConfig.intelligence.docsPath}`);
     }
   });
 

@@ -53,6 +53,10 @@ check('generated config enables docs in dev and prod', () => {
   assert.ok(config.includes("prod: true"));
 });
 
+check('generated config enables production logs', () => {
+  assert.ok(config.includes('logs: true'));
+});
+
 check('generated config uses jwt bearer session auth', () => {
   assert.ok(config.includes("scheme: 'bearerAuth'"));
   assert.ok(config.includes("key: 'accessToken'"));

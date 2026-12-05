@@ -1,5 +1,4 @@
-import { readFileSync, watch, statSync, existsSync, mkdirSync, readdirSync, writeFileSync, renameSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { readFileSync, watch, statSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, join, dirname, relative } from 'node:path';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -39,6 +38,9 @@ import {
 import type { DevPanelResponse, DiagnosticFinding } from '@vesk/adapter/src/dev-api';
 import type { DevHmrState } from '@vesk/adapter/src/dev-server';
 import { produceDiagnostics } from './dev-diagnostics';
+import { collectFreshChunks, computeDevCacheKeys, DEV_CACHE_VERSION, hydrateBundleCache, readDevBundleCache as readDevCacheFile, writeDevBundleCache as writeDevCacheFile, type DevBundleCacheData } from './dev-cache';
+import { intelligenceEnabled, intelligenceUrlRequested, resolveDevIntelligencePaths } from './dev-intelligence';
+import { routePathsForEditedFiles } from './dev-hmr-routes';
 import { generateTailwindDocs, renderTailwindViewerHtml } from './dev-tailwind-docs';
 // @vesk/agentic — optional AI plugin; gated by active state if installed
 import { createAgentRouter } from '@vesk/agentic/src/dev-api';
@@ -906,10 +908,25 @@ export async function startDevServer(port: number, projectDir: string, config: R
     return paths;
   }
 
-  async function refreshIntelligenceArtifacts(): Promise<void> {
-    const veskConfig = config as unknown as VeskConfig | undefined;
-    if (veskConfig?.intelligence?.enabled === false) {
-      devDocsArtifacts = null;
+  /**
+   * Intelligence/docs analysis builds a full TypeScript program over the whole
+   * project. That is minutes on a large app and none of it is needed to serve
+   * the first page, so it must never gate `listen()`. Keep the artifacts lazy:
+   * the first request for a docs/OpenAPI URL runs the analysis (once, shared by
+   * concurrent requests); edits invalidate the result without starting a
+   * background rebuild.
+   */
+  let intelligenceEpoch = 0;
+  let intelligenceRefresh: Promise<void> | null = null;
+
+  function intelligenceConfig(): VeskConfig | undefined {
+    return config as unknown as VeskConfig | undefined;
+  }
+
+  async function refreshIntelligenceArtifacts(epoch: number): Promise<void> {
+    const veskConfig = intelligenceConfig();
+    if (!intelligenceEnabled(veskConfig)) {
+      if (epoch === intelligenceEpoch) devDocsArtifacts = null;
       return;
     }
     try {
@@ -935,7 +952,7 @@ export async function startDevServer(port: number, projectDir: string, config: R
             ? veskConfig.docs.auth?.defaultScheme
             : undefined,
       });
-      devDocsArtifacts = docs.buildIntelligenceArtifacts({
+      const artifacts = docs.buildIntelligenceArtifacts({
         intelligence,
         config: veskConfig,
         outDir: resolve(projectDir, '.vesk'),
@@ -944,15 +961,33 @@ export async function startDevServer(port: number, projectDir: string, config: R
         appPaths: collectAppPaths(routeTree),
         publicDir,
       });
+      if (epoch === intelligenceEpoch) devDocsArtifacts = artifacts;
     } catch (error) {
-      devDocsArtifacts = null;
+      if (epoch === intelligenceEpoch) devDocsArtifacts = null;
       LOG.warn(`intelligence analysis skipped: ${String(error)}`);
     }
   }
-  await refreshIntelligenceArtifacts();
+
+  function invalidateIntelligenceArtifacts(): void {
+    intelligenceEpoch++;
+    devDocsArtifacts = null;
+    intelligenceRefresh = null;
+  }
+
+  async function ensureIntelligenceArtifacts(): Promise<void> {
+    if (devDocsArtifacts || !intelligenceEnabled(intelligenceConfig())) return;
+    if (!intelligenceRefresh) {
+      const epoch = intelligenceEpoch;
+      const run = refreshIntelligenceArtifacts(epoch);
+      intelligenceRefresh = run;
+      void run.finally(() => {
+        if (intelligenceRefresh === run) intelligenceRefresh = null;
+      });
+    }
+    await intelligenceRefresh;
+  }
 
   let clientBundle = '';
-  let clientBundleRestored = false;
   let clientChunks = new Map<string, string>();
   let runtimeBundle = '';
   let devBundleBytes = 0;
@@ -1016,63 +1051,34 @@ export async function startDevServer(port: number, projectDir: string, config: R
   /**
    * Persistent client-bundle cache.
    *
-   * `vesk dev` spends ~99% of startup in generateClientBundle, and none of it
-   * depends on anything but the sources on disk. Restarting without editing
-   * anything therefore redoes identical work, which is what made a restart cost
-   * minutes on a large app. The cache stores the EMITTED bundle under a key
-   * derived from every source's path+mtime+size plus the build flags, so a
-   * restart with unchanged sources restores instead of rebuilding.
+   * `vesk dev` spends most of startup in generateClientBundle, and the ENTRY
+   * bundle only depends on the package/lock/config/compiler/route shape — not
+   * on the contents of a component. Keying the whole emitted bundle on every
+   * source mtime made one edit invalidate the next restart, which then paid the
+   * full-app route walk again. The entry key is now infrastructure-only and a
+   * separate source key says whether cached chunk bodies are still fresh.
    *
-   * Deliberately one file with one key rather than per-file entries: the entry
-   * bundle and the chunk set have to agree with each other (chunk URLs are baked
-   * into the entry's route tree), so they must be restored as one unit. Any
-   * source change moves the key and the whole entry is rebuilt.
+   * Unchanged chunks restore as built; after an edit the entry still restores,
+   * route chunks are rebuilt on first visit, and the per-file compile cache is
+   * persisted so that rebuild is incremental rather than a cold parse.
    */
-  const devCacheDir = () => join(projectDir, 'node_modules', '.vesk', 'dev-cache');
+  const devCacheFile = () => join(projectDir, 'node_modules', '.vesk', 'dev-cache', 'client-bundle.json');
 
-  function devCacheKey(): string {
-    const parts: string[] = [`flags:${!!config.routeDataCache}`];
-    const walk = (dir: string): void => {
-      let entries: string[] = [];
-      try { entries = readdirSync(dir); } catch { return; }
-      for (const name of entries.sort()) {
-        if (name === 'node_modules' || name.startsWith('.')) continue;
-        const p = join(dir, name);
-        let st;
-        try { st = statSync(p); } catch { continue; }
-        if (st.isDirectory()) { walk(p); continue; }
-        if (!/\.(vsk|ts|tsx|js|jsx|vue|svelte)$/.test(name)) continue;
-        parts.push(`${p}:${st.mtimeMs}:${st.size}`);
-      }
-    };
-    walk(appDirPath);
-    for (const dir of ['components', 'mock', 'lib', 'hooks', 'types', 'plugins', 'src/components', 'src/mock', 'src/lib', 'src/hooks', 'src/types']) {
-      const p = join(projectDir, dir);
-      if (p !== appDirPath) walk(p);
-    }
-    // A different compiler produces different output for identical sources.
-    try { parts.push(`compiler:${readFileSync(join(process.cwd(), 'node_modules', '@vesk', 'compiler', 'package.json'), 'utf8')}`); } catch { /* best effort */ }
-    try {
-      const compilerDist = join(process.cwd(), 'node_modules', '@vesk', 'compiler', 'dist');
-      for (const name of ['client-codegen.js', 'server-jsgen.js', 'server-utils.js']) {
-        const p = join(compilerDist, name);
-        const st = statSync(p);
-        parts.push(`compiler-dist:${name}:${st.mtimeMs}:${st.size}`);
-      }
-    } catch { /* best effort */ }
-    return createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 32);
+  function currentDevCacheKeys(): { key: string; sourceKey: string } {
+    return computeDevCacheKeys({
+      projectDir,
+      appDir: appDirPath,
+      routeTree,
+      routeDataCache: config.routeDataCache as number | boolean | undefined,
+    });
   }
 
-  function readDevBundleCache(): { main: string; chunks: ChunkEntry[] } | null {
-    try {
-      const file = join(devCacheDir(), 'client-bundle.json');
-      const parsed = JSON.parse(readFileSync(file, 'utf8')) as { key?: string; main?: string; chunks?: ChunkEntry[] };
-      if (parsed.key !== devCacheKey() || typeof parsed.main !== 'string' || !Array.isArray(parsed.chunks)) return null;
-      if (!clientBundleMatchesRouteTree(parsed.main, routeTree)) return null;
-      return { main: parsed.main, chunks: parsed.chunks };
-    } catch {
-      return null;
-    }
+  function readDevBundleCache(): { data: DevBundleCacheData; fresh: boolean } | null {
+    const keys = currentDevCacheKeys();
+    const cached = readDevCacheFile(devCacheFile(), keys.key, (main) => clientBundleMatchesRouteTree(main, routeTree));
+    if (!cached) return null;
+    hydrateBundleCache(bundleCache, cached);
+    return { data: cached, fresh: cached.sourceKey === keys.sourceKey };
   }
 
   /**
@@ -1080,40 +1086,32 @@ export async function startDevServer(port: number, projectDir: string, config: R
    * Without this a restart would restore the entry bundle but rebuild every
    * route chunk, which is exactly the cold-start cost the cache exists to
    * remove. Debounced (not awaited) so a burst of first visits writes once.
+   *
+   * Only chunks known fresh in this session are written. A restored cache can
+   * contain stale route bodies after a source edit; those routes are not in
+   * `routeChunksBuilt`, so they are omitted rather than re-labelled current.
    */
   let persistChunksTimer: ReturnType<typeof setTimeout> | null = null;
   function persistDevChunksSoon(): void {
-    // A restored entry bundle is already paired with its original cache key.
-    // Re-writing it under a newer key after an on-demand chunk build would
-    // launder stale route metadata into a key that looks current.
-    if (clientBundleRestored) return;
     if (persistChunksTimer) return;
     persistChunksTimer = setTimeout(() => {
       persistChunksTimer = null;
-      writeDevBundleCache(
-        clientBundle,
-        [...clientChunks].map(([url, code]) => ({
-          name: url.slice(url.lastIndexOf('/') + 1),
-          code,
-        })),
-      );
+      const chunks = collectFreshChunks(clientChunks, SHARED_CHUNK_NAME, routeFullPathForChunk, routeChunksBuilt);
+      writeDevBundleCache(clientBundle, chunks);
     }, 2000);
     persistChunksTimer.unref?.();
   }
 
   function writeDevBundleCache(main: string, chunks: ChunkEntry[]): void {
-    try {
-      const dir = devCacheDir();
-      mkdirSync(dir, { recursive: true });
-      const file = join(dir, 'client-bundle.json');
-      // Write-then-rename so a crash mid-write cannot leave a half-written
-      // cache that the next start would restore as if it were valid.
-      const tmp = join(dir, `client-bundle.${process.pid}.tmp`);
-      writeFileSync(tmp, JSON.stringify({ key: devCacheKey(), main, chunks }), 'utf8');
-      renameSync(tmp, file);
-    } catch {
-      /* cache is an optimization; a failure must never break the dev server */
-    }
+    const keys = currentDevCacheKeys();
+    writeDevCacheFile(devCacheFile(), {
+      version: DEV_CACHE_VERSION,
+      key: keys.key,
+      sourceKey: keys.sourceKey,
+      main,
+      chunks,
+      files: [...bundleCache.files],
+    });
   }
 
   /**
@@ -1189,20 +1187,25 @@ function routeFullPathForChunk(chunkName: string): string | null {
 
   async function buildClientBundle() {
     try {
-      // A restart with unchanged sources must not redo ~250s of identical work.
-      const cached = readDevBundleCache();
-      if (cached) {
-        clientBundle = cached.main;
-        clientBundleRestored = true;
-        devBundleBytes = Buffer.byteLength(cached.main, 'utf8');
-        storeChunks(cached.chunks);
-        // Restored chunk bodies count as built, so a first visit to any route
-        // does not trigger an on-demand rebuild of something we already have.
-        for (const c of cached.chunks) {
-          const fullPath = c.name === SHARED_CHUNK_NAME ? null : routeFullPathForChunk(c.name);
-          if (fullPath) routeChunksBuilt.add(fullPath);
+      // The entry only depends on infrastructure, so a source edit must not
+      // force a restart to redo the full-app walk. Chunks are a separate
+      // freshness question: restore them only when the source fingerprint
+      // still matches, otherwise each route rebuilds on first visit from the
+      // persisted per-file compile cache.
+      const restored = readDevBundleCache();
+      if (restored) {
+        const { data, fresh } = restored;
+        clientBundle = data.main;
+        devBundleBytes = Buffer.byteLength(data.main, 'utf8');
+        storeChunks(data.chunks);
+        routeChunksBuilt.clear();
+        if (fresh) {
+          for (const c of data.chunks) {
+            const fullPath = c.name === SHARED_CHUNK_NAME ? null : routeFullPathForChunk(c.name);
+            if (fullPath) routeChunksBuilt.add(fullPath);
+          }
         }
-        LOG.info?.(`client bundle restored from cache (${cached.chunks.length} chunks)`);
+        LOG.info?.(`client bundle restored from cache (${data.chunks.length} chunks${fresh ? '' : '; source changed, route chunks will rebuild on demand'})`);
         return;
       }
       const { main, chunks } = await generateClientBundle(routeTree, appDirPath, new Map(), {
@@ -1218,7 +1221,6 @@ function routeFullPathForChunk(chunkName: string): string | null {
         ...(config.routeDataCache !== undefined ? { routeDataCache: config.routeDataCache as number } : {}),
       });
       clientBundle = main;
-      clientBundleRestored = false;
       devBundleBytes = Buffer.byteLength(main, 'utf8');
       storeChunks(chunks);
       // `storeChunks` REPLACES the chunk map. The routes marked built belong
@@ -1233,9 +1235,10 @@ function routeFullPathForChunk(chunkName: string): string | null {
         if (fullPath) routeChunksBuilt.add(fullPath);
       }
       clientGeneration++;
-      // Only a startup build (which produced every chunk) is cacheable; an
-      // on-demand build produces a partial set that would restore as if it
-      // were the whole thing.
+      // The startup build owns the entry bundle and the shared chunk; route
+      // bodies are added by the on-demand persistence path. Writing here
+      // records the new entry/route shape immediately, with the per-file
+      // compile cache so the first route visit after restart is incremental.
       writeDevBundleCache(main, chunks);
     } catch (e) {
       LOG.err(`client build error:`, (e as Error).message);
@@ -1250,23 +1253,25 @@ function routeFullPathForChunk(chunkName: string): string | null {
    * source for the edited file so callers can build HMR fnSources without a
    * second compileClient pass.
    */
-  async function buildClientChunks(fullPath: string): Promise<{ err: Error | null; editedSource: string | null; actualName: string | null }> {
+  async function buildClientChunks(
+    fullPaths: string[],
+    onlyRoutes: string[] | null,
+  ): Promise<{ err: Error | null; editedSource: string | null; actualName: string | null }> {
     try {
       const { chunks, editedSources, editedNames } = await generateClientBundle(routeTree, appDirPath, new Map(), {
         importRuntime: true,
         hmr: true,
         codeSplit: true,
         cache: bundleCache,
-        only: [fullPath],
+        only: fullPaths,
         returnEditedSources: true,
+        ...(onlyRoutes !== null ? { onlyRoutes } : {}),
         ...(config.routeDataCache !== undefined ? { routeDataCache: config.routeDataCache as number } : {}),
       });
-      // An edit can invalidate chunks for routes OTHER than the edited one (a
-      // shared component is inlined into every chunk that imports it), and
-      // `chunks` here only carries routes rebuilt from invalidated files. With
-      // route chunks built on demand, a chunk kept in the map is one that was
-      // NOT rebuilt — serving it would hand the browser a stale bundle and
-      // fail hydration silently. Drop every per-route chunk and let each route
+      // `chunks` carries only the routes the edited files can reach (see
+      // routePathsForEditedFiles). A chunk kept in the map is one that was NOT
+      // rebuilt — serving it would hand the browser a stale bundle and fail
+      // hydration silently. Drop every per-route chunk and let each route
       // rebuild on its next request; the file cache is warm, so that is cheap.
       // The shared chunk has no route dependencies and survives.
       const keepShared = (name: string) => name === SHARED_CHUNK_NAME;
@@ -1274,7 +1279,8 @@ function routeFullPathForChunk(chunkName: string): string | null {
       routeChunksBuilt.clear();
       clientGeneration++;
       storeChunks(chunks);
-      return { err: null, editedSource: editedSources?.get(fullPath) ?? null, actualName: editedNames?.get(fullPath) ?? null };
+      const firstPath = fullPaths[0] ?? '';
+      return { err: null, editedSource: editedSources?.get(firstPath) ?? null, actualName: editedNames?.get(firstPath) ?? null };
     } catch (e) {
       LOG.err(`client chunks build error:`, (e as Error).message);
       return { err: e as Error, editedSource: null, actualName: null };
@@ -1327,7 +1333,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
       envEpoch++;
       routeTree = scanRoutes(appDirPath);
       updateSourceMapping();
-      await refreshIntelligenceArtifacts();
+      invalidateIntelligenceArtifacts();
       await buildClientBundle();
       await bundleRuntime();
       invalidateTailwindDocs();
@@ -1459,24 +1465,42 @@ function routeFullPathForChunk(chunkName: string): string | null {
   // hot path; esbuild chunk re-creation is paid in the background between
   // edits so the update broadcast never waits on the bundler.
   let chunkRefresh: Promise<void> = Promise.resolve();
+  // A burst of saves is one user action. Coalesce every edit that lands before
+  // the background build starts into a single scoped rebuild instead of
+  // queueing one full chunk pass per file.
+  const pendingChunkRefreshes = new Map<string, { filename: string; fileExists: boolean }>();
+  let chunkRefreshScheduled = false;
   const queueClientChunksRefresh = (fullPath: string, filename: string, fileExists: boolean): void => {
     // Invalidate the SSR compile cache for the edited file so the next page
     // request recompiles (defense in depth on top of the mtime+size check —
     // covers coarse-mtime filesystems and atomic-save swaps).
     invalidateSsrCompile(ssrCompileCache, fullPath);
+    pendingChunkRefreshes.set(fullPath, { filename, fileExists });
+    if (chunkRefreshScheduled) return;
+    chunkRefreshScheduled = true;
     chunkRefresh = chunkRefresh.then(async () => {
+      // Let the current save burst finish before taking the batch. This is a
+      // macrotask, not a timer, so it does not delay an isolated edit.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      const batch = [...pendingChunkRefreshes.entries()];
+      pendingChunkRefreshes.clear();
+      chunkRefreshScheduled = false;
+      if (batch.length === 0) return;
+      const paths = batch.map(([path]) => path);
+      const onlyRoutes = routePathsForEditedFiles(routeTree, appDirPath, paths, bundleCache);
       try {
-        const hot = await buildClientChunks(fullPath);
+        const hot = await buildClientChunks(paths, onlyRoutes);
         if (hot.err) {
+          const [firstPath, first] = batch[0]!;
           const payload = buildDevErrorPayload({
             err: hot.err,
             errorMessage: hot.err.message,
-            filename,
-            fullPath,
+            filename: first.filename,
+            fullPath: firstPath,
             appDir: appDirPath,
-            fileExists,
+            fileExists: first.fileExists,
           });
-          const displayFile = payload.file || filename || '';
+          const displayFile = payload.file || first.filename || '';
           LOG.err(`[vsk:error] ${displayFile}${payload.line ? `:${payload.line}:${payload.column || 1}` : ''} — ${payload.message}`);
           devLastError = payload;
           recordDiagnostic({
@@ -1605,7 +1629,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
                 updateSourceMapping();
               }
               if (fullPath.startsWith(join(appDirPath, 'api') + '/') || fullPath.endsWith('vesk.config.ts')) {
-                void refreshIntelligenceArtifacts();
+                invalidateIntelligenceArtifacts();
               }
               const changedComponents = sourceToComponents.get(fullPath) || [];
               const treeChanged = needsRescan && prevTree !== stripAnnots(routeTree);
@@ -2019,6 +2043,10 @@ function routeFullPathForChunk(chunkName: string): string | null {
         res.end(`Tailwind docs error: ${(e as Error).message}`);
         return;
       }
+    }
+
+    if (!devDocsArtifacts && intelligenceUrlRequested(intelligenceConfig(), url.pathname)) {
+      await ensureIntelligenceArtifacts();
     }
 
     if (devDocsArtifacts) {
@@ -2893,8 +2921,9 @@ function routeFullPathForChunk(chunkName: string): string | null {
 
   server.listen(port, bindHost, () => {
     LOG.ok(`dev server at http://localhost:${port} (listening on ${bindHost})`);
-    if (devDocsArtifacts?.docsPath) {
-      LOG.ok(`api docs live at http://localhost:${port}${devDocsArtifacts.docsPath}`);
+    const docsPath = resolveDevIntelligencePaths(intelligenceConfig()).docsPath;
+    if (docsPath) {
+      LOG.ok(`api docs live at http://localhost:${port}${docsPath}`);
     }
     const routes = collectRoutePaths(routeTree);
     const pageCount = countPages(routeTree);

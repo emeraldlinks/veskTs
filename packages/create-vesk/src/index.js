@@ -92,6 +92,7 @@ writeFileSync(join(targetDir, 'vesk.config.ts'), [
 	`\t\t\t},`,
 	`\t\t},`,
 	`\t},`,
+	`\tlogs: true,`,
 	`\tplugins: [`,
 	`\t\ttailwindcss({ entry: 'app/global.css', appDir: 'app' }),`,
 	`\t],`,

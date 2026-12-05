@@ -499,6 +499,16 @@ export interface PendingProps<T = unknown> {
   children?: (() => T | Promise<T>) | unknown;
 }
 
+export interface VeskLogsConfig {
+  log?: boolean;
+  warn?: boolean;
+  error?: boolean;
+  info?: boolean;
+  debug?: boolean;
+  /** Emit one access-log line per production request. */
+  requests?: boolean;
+}
+
 export interface VeskConfig {
   appDir?: string;
   outDir?: string;
@@ -519,11 +529,13 @@ export interface VeskConfig {
    * Default true. Set `false` to leave the endpoint off the public surface.
    */
   healthCheck?: boolean;
-  /** Control which console.* output is streamed to the devtool log tab.
-   *  - `false` disables all console streaming.
-   *  - `true` streams all levels (default in dev).
-   *  - Per-type object to selectively enable levels: `{ log, warn, error, info, debug }`. */
-  logs?: boolean | { log?: boolean; warn?: boolean; error?: boolean; info?: boolean; debug?: boolean };
+  /** Control Vesk logs in development and production.
+   *  - Dev: which console.* output is streamed to the devtool log tab.
+   *  - Prod: startup/error logs plus optional per-request access logs.
+   *  - Default `true`: all levels plus production request logs.
+   *  - `false` disables all Vesk logging.
+   *  - Per-type object to selectively enable levels: `{ log, warn, error, info, debug, requests }`. */
+  logs?: boolean | VeskLogsConfig;
   intelligence?: VeskIntelligenceConfig;
   docs?: false | VeskDocsConfig;
 }
@@ -592,6 +604,11 @@ export interface ProdServerOptions {
    * and encoding.
    */
   healthCheck?: boolean;
+  /**
+   * Override `vesk.config`'s `logs` setting for this server instance.
+   * Defaults to `true`; `false` disables startup/error and request logs.
+   */
+  logs?: boolean | VeskLogsConfig;
 }
 
 export interface SsrFunctionOptions {
@@ -685,6 +702,10 @@ export interface ClientBundleOptions {
    * chunk). `only` is a FILE-level filter — it keeps recompiles cheap but still
    * walks every route and emits every chunk, so it cannot make a cold build
    * lazy. This is the ROUTE-level filter the on-demand build needs.
+   *
+   * `undefined` builds every route. An empty array builds no route chunks
+   * (the shared chunk is still built), which the HMR path uses when an edit
+   * affects no route chunk.
    */
   onlyRoutes?: string[];
   routeDataCache?: number;

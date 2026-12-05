@@ -282,5 +282,28 @@ describe('docs auth config', () => {
 	});
 });
 
+describe('logs config', () => {
+	it('accepts booleans and boolean level maps', () => {
+		let threw = false;
+		try {
+			validateConfig({ logs: true });
+			validateConfig({ logs: false });
+			validateConfig({ logs: { info: false, requests: true } });
+		} catch { threw = true; }
+		expect(threw).toBe(false);
+	});
+
+	it('rejects non-boolean values', () => {
+		let threw = false;
+		try { validateConfig({ logs: { requests: 'yes' } } as Parameters<typeof validateConfig>[0]); }
+		catch { threw = true; }
+		expect(threw).toBe(true);
+		threw = false;
+		try { validateConfig({ logs: { verbose: true } } as Parameters<typeof validateConfig>[0]); }
+		catch { threw = true; }
+		expect(threw).toBe(false);
+	});
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 process.exit(failed > 0 ? 1 : 0);

@@ -15,6 +15,7 @@ export type {
   VeskSecurityPreset,
   VeskSecurity,
   VeskConfig,
+  VeskLogsConfig,
   VeskDocsAuthConfig,
   VeskDocsSecuritySchemeConfig,
   MdConfig,

@@ -1,9 +1,46 @@
 import { extname } from 'node:path';
 import { createRequire } from 'node:module';
 
+type TransformResult = { code: string; map?: string; warnings?: unknown[] };
 type EsbuildLike = {
-  transform(input: string, options?: any): Promise<{ code: string; map?: string; warnings?: unknown[] }>;
+  transform(input: string, options?: any): Promise<TransformResult>;
+  transformSync?(input: string, options?: any): TransformResult;
 };
+
+type EsbuildModule = {
+  transform?: unknown;
+  transformSync?: unknown;
+  default?: { transform?: unknown; transformSync?: unknown };
+};
+
+/**
+ * Dynamic `import('esbuild')` can hand back a namespace with `transform` on the
+ * object or wrapped under `default`, depending on loader/interop state. Cache a
+ * validated, normalized API instead of whichever shape arrived first — a
+ * stale wrapped module otherwise makes every later transform fail with
+ * `m.transform is not a function`.
+ */
+export function esbuildTransformApiOf(module: unknown): EsbuildLike | null {
+  const mod = module as EsbuildModule | null | undefined;
+  if (!mod) return null;
+  type EsbuildFn = (...args: any[]) => Promise<TransformResult>;
+  type SyncFn = (...args: any[]) => TransformResult;
+  const pick = (key: 'transform' | 'transformSync'): { fn: EsbuildFn | SyncFn; owner: unknown } | null => {
+    const direct = mod[key];
+    if (typeof direct === 'function') return { fn: direct as EsbuildFn | SyncFn, owner: mod };
+    const fallback = mod.default?.[key];
+    return typeof fallback === 'function' ? { fn: fallback as EsbuildFn | SyncFn, owner: mod.default } : null;
+  };
+  const transform = pick('transform');
+  if (!transform) return null;
+  const sync = pick('transformSync');
+  return {
+    transform: (input: string, options?: any) => (transform.fn as EsbuildFn).call(transform.owner, input, options),
+    transformSync: sync
+      ? (input: string, options?: any) => (sync.fn as SyncFn).call(sync.owner, input, options)
+      : undefined,
+  };
+}
 
 let _native: EsbuildLike | null = null;
 let _nativeDead = process.env.VESK_NO_NATIVE_ESBUILD === 'true';
@@ -17,7 +54,12 @@ function isNativeUnavailable(msg: string): boolean {
 async function loadNative() {
   if (_native || _nativeDead) return;
   try {
-    _native = await import('esbuild') as unknown as EsbuildLike;
+    const api = esbuildTransformApiOf(await import('esbuild'));
+    if (api) {
+      _native = api;
+    } else {
+      _nativeDead = true;
+    }
   } catch {
     // native esbuild not installed — wasm handles it
   }
@@ -27,7 +69,12 @@ async function getWasm(): Promise<EsbuildLike> {
   if (_wasm) return _wasm;
   if (!_wasmReady) {
     _wasmReady = import('esbuild-wasm').then((m) => {
-      _wasm = m as unknown as EsbuildLike;
+      const api = esbuildTransformApiOf(m);
+      if (!api) {
+        _wasmReady = null;
+        throw new Error('esbuild-wasm did not expose transform()');
+      }
+      _wasm = api;
       return _wasm;
     }).catch((e) => {
       _wasmReady = null;
@@ -106,16 +153,17 @@ export function transformTsModuleSync(code: string, options: TransformTsOptions 
   if (!_native) {
     try {
       const req = createRequire(import.meta.url);
-      _native = req('esbuild') as unknown as EsbuildLike;
+      const api = esbuildTransformApiOf(req('esbuild'));
+      if (!api) throw new Error('esbuild.transform missing');
+      _native = api;
     } catch (e) {
       throw new Error(`Synchronous TypeScript transform unavailable. Preload this module through async SSR loading: ${options.filename || '<unknown>'} (${e instanceof Error ? e.message : String(e)})`);
     }
   }
-  const nativeAny = _native as any;
-  if (typeof nativeAny.transformSync !== 'function') {
+  if (typeof _native.transformSync !== 'function') {
     throw new Error(`Synchronous TypeScript transform unavailable: esbuild.transformSync missing for ${options.filename || '<unknown>'}`);
   }
-  const result = nativeAny.transformSync(code, {
+  const result = _native.transformSync(code, {
     loader,
     format: options.format ?? 'esm',
     target: options.target ?? 'node20',

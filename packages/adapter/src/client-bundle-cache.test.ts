@@ -208,6 +208,31 @@ component Home {
     const staleAbout = staleOk.chunks.find(c => c.name === aboutChunkCold!.name)!;
     assert(staleAbout.code.includes('About') && !staleAbout.code.includes('silently changed'), 'non-edited file served from cache without stat');
 
+    // Route-level scope is what keeps a burst of edits from re-running esbuild
+    // for every route. Undefined means every route; an empty array means none;
+    // a list means exactly those routes (plus the shared chunk).
+    const noRoutes = await generateClientBundle(routeTree(), appDir, new Map(), {
+      importRuntime: true,
+      hmr: true,
+      codeSplit: true,
+      cache,
+      only: [homePath],
+      onlyRoutes: [],
+    });
+    assert(!noRoutes.chunks.some(c => c.name === homeChunkCold!.name), 'onlyRoutes: [] skips every route chunk');
+    assert(noRoutes.chunks.every(c => c.node === null), 'onlyRoutes: [] emits no route-bound chunk');
+
+    const aboutOnly = await generateClientBundle(routeTree(), appDir, new Map(), {
+      importRuntime: true,
+      hmr: true,
+      codeSplit: true,
+      cache,
+      only: [homePath],
+      onlyRoutes: ['/about'],
+    });
+    assert(!aboutOnly.chunks.some(c => c.name === homeChunkCold!.name), 'onlyRoutes skips routes outside the list');
+    assert(aboutOnly.chunks.some(c => c.name === aboutChunkCold!.name), 'onlyRoutes builds the listed route chunk');
+
     // Warm rebuild must not lose chunk imports. Cached file codes keep their
     // imports so a warm build re-folds them into its own fresh accumulator;
     // if the cache stored import-stripped codes, the warm chunk would ship

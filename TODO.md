@@ -2,6 +2,78 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Production logging config (2026-12-05):**
+
+- [x] `startProdServer` now reads `vesk.config`'s `logs` setting instead of
+      ignoring it. `logs: false` silences Vesk startup/error/request output;
+      `logs: true` (the default) enables all levels plus per-request access
+      logs; an object selectively enables or disables
+      `{ log, warn, error, info, debug, requests }`.
+      `ProdServerOptions.logs` overrides the config for embedders/tests.
+- [x] Production access logs are one line to stdout:
+      `vesk: GET /path 200 4ms`; lifecycle/warnings/errors stay on stderr.
+      Request timing starts at dispatch and finishes after the response flushes.
+- [x] Config shape is validated (`logs.requests` and level flags must be
+      booleans) and exported through `@vesk/types` as `VeskLogsConfig`.
+- [x] `create-vesk` scaffolds `logs: true` into new projects.
+- [x] Tests: `prod-logs.test.ts` 13/13 (setting resolution, sink routing,
+      live-server default/enabled/disabled/selective cases),
+      `create-vesk/index.test.ts` 9/9, `config.test.ts` 32/32.
+      `response-pipeline.test.ts` 54/54, `dev-server.test.ts` 77/77,
+      `npm run typecheck` clean; packages rebuilt.
+
+**Large-app dev startup: lazy intelligence + infrastructure cache (2026-12-05):**
+
+- [x] Intelligence/docs analysis is no longer awaited before `listen()`.
+      `analyzeProject()` builds a full TypeScript program over the project and
+      was the first startup blocker on a large app. Artifacts now load on the
+      first docs/OpenAPI request, with concurrent requests sharing one run;
+      API/config edits invalidate but do not background-rebuild. Config paths
+      (`docs.path`, custom OpenAPI paths, `docs.dev`, `docs:false`,
+      `intelligence.enabled`) are honored without importing `@vesk/docs`.
+- [x] Dev bundle cache no longer keys the entry bundle on every source mtime.
+      The entry key is package/lock/config/compiler/route-structure only, so a
+      component edit no longer forces the next restart through the full-app
+      route walk. A separate source key decides whether cached chunk bodies are
+      still fresh; stale route chunks rebuild on first visit.
+- [x] Persistent cache now stores `bundleCache.files`; after a restart route
+      chunks compile incrementally instead of cold. On-demand chunk persistence
+      writes only chunks built in this session (plus shared), so stale restored
+      bodies are not relabelled current.
+- [x] Tests: `dev-cache.test.ts` 18/18, `dev-intelligence.test.ts` 21/21.
+      CLI `tsc --noEmit` clean.
+
+**Rapid-edit dev server / HMR chunk storm (2026-12-05):**
+
+- [x] Root cause: HMR passed `only: [editedFile]` to `generateClientBundle`
+      but no route filter, so every save re-ran one esbuild pass per route.
+      A burst queued one full-app chunk pass per file and produced
+      `chunk bundle failed ... esbuild timeout` on unrelated pages; the dev
+      process then needed a restart.
+- [x] `esbuildApiOf()` (adapter build/transform) and
+      `esbuildTransformApiOf()` (compiler transform/transformSync) normalize
+      named, default-wrapped, and mixed esbuild module shapes, validate the
+      functions before caching, and let an unusable native module fall through
+      to wasm. The adapter's 120s native timer is cleared/unref'd so a failed
+      pass cannot hold the process open.
+- [x] Dev HMR now coalesces a save burst into one background chunk rebuild and
+      scopes it with `routePathsForEditedFiles()` (route roots plus the
+      incremental `.vsk` import graph). Unprovable non-route edits fall back
+      to all routes instead of shipping stale chunks.
+- [x] `onlyRoutes: []` now means “no route chunks” (shared chunk only);
+      `undefined` still means every route. On-demand route builds keep their
+      previous behavior.
+- [x] Tests: `dev-hmr-routes.test.ts` 9/9, `esbuild-fallback.test.ts` 16/16,
+      `ts-transform.test.ts` 5/5, `client-bundle-cache.test.ts` 41/41
+      (including empty/selected route filters), `client-bundle-scope.test.ts`
+      22/22, `dev-watch-classify.test.ts` 96/96, `client-bundle.test.ts` 23/23,
+      `code-split.test.ts` 16/16. `npm run typecheck` clean; packages rebuilt.
+- [x] `hmr-perf.test.ts` no longer uses a fixed p95/worst gate: the tail budget
+      scales with the in-process mean (180ms floor) and warmup raised to 20
+      iterations so JIT/GC transients do not report phantom regressions.
+- [x] Live smoke: seven-page dev server survived a seven-file HMR burst with
+      zero chunk timeouts/`m.build` errors.
+
 **Typecheck canonical HTML attributes, JSX runtime, void children (2026-12-04):**
 
 - [x] `typecheck.ts` strips project `jsxImportSource`/`jsxFactory`/

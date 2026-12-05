@@ -17,6 +17,7 @@ export type {
   MiddlewareExtractResult,
   AncestorLayout,
   BuildOptions,
+  VeskLogsConfig,
   DevServerOptions,
   ProdServerOptions,
   SsrFunctionOptions,

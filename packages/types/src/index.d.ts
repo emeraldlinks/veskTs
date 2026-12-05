@@ -222,6 +222,15 @@ export interface GeneratedDocsAsset {
     contentType: string;
     content: string;
 }
+export interface VeskLogsConfig {
+    log?: boolean;
+    warn?: boolean;
+    error?: boolean;
+    info?: boolean;
+    debug?: boolean;
+    /** Emit one access-log line per production request. */
+    requests?: boolean;
+}
 export interface VeskConfig {
     appDir?: string;
     outDir?: string;
@@ -241,8 +250,8 @@ export interface VeskConfig {
     routeDataCache?: number;
     /** Markdown (`<Md>`) rendering options. */
     md?: MdConfig;
-    /** Control which console.* output is streamed to the devtool log tab. */
-    logs?: boolean | { log?: boolean; warn?: boolean; error?: boolean; info?: boolean; debug?: boolean };
+    /** Control Vesk logs in development and production. Default true. */
+    logs?: boolean | VeskLogsConfig;
     intelligence?: VeskIntelligenceConfig;
     docs?: false | VeskDocsConfig;
 }
@@ -286,6 +295,8 @@ export interface ProdServerOptions {
     host?: string;
     /** Request body size cap in bytes. Default 1 MiB. */
     maxBodyBytes?: number;
+    /** Override `vesk.config`'s logs setting for this server instance. Defaults to true. */
+    logs?: boolean | VeskLogsConfig;
 }
 export interface SsrFunctionOptions {
     ancestorLayouts?: AncestorLayout[];
