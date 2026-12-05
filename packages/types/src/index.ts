@@ -902,7 +902,7 @@ export type ExternalDataScript = (payload: DataScriptPayload) => string | null;
  * produces), or nothing — this is the type of `children` and of any JSX-expression
  * container's value.
  */
-export type Component = string | number | boolean | null | undefined | Component[];
+export type Component = string | number | boolean | null | undefined | void | Component[];
 
 /**
  * Props shape for layouts: they receive their child tree as `children`.

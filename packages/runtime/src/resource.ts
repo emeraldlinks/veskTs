@@ -782,11 +782,19 @@ export function createResource<T>(
 }
 
 export function useFetch<T = unknown>(
-	urlOrFn: string | (() => Promise<T>),
+	urlOrFn: string | (() => string) | (() => Promise<T>),
 	options: UseFetchOptions<T> = {},
 ): Resource<T> {
 	const fetcher = typeof urlOrFn === 'function'
-		? urlOrFn
+		? async (signal?: AbortSignal): Promise<T> => {
+			// A function may be either a URL provider (`() => selectedId`) or a
+			// custom fetcher (`async () => data`). Resolve providers through the
+			// normal fetch path so SSR URL rewriting and options still apply.
+			const result = (urlOrFn as (signal?: AbortSignal) => string | Promise<T>)(signal);
+			return typeof result === 'string'
+				? createFetcher<T>(result, options)(signal)
+				: result;
+		}
 		: createFetcher<T>(urlOrFn, options);
 	const key = options.key || (typeof urlOrFn === 'string' ? urlOrFn : undefined);
 	const resource = createResource<T>(fetcher, key, options.into, options);

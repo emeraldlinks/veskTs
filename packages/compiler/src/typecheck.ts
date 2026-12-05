@@ -100,13 +100,20 @@ declare namespace JSX {
     checked?: boolean | string;
     disabled?: boolean | string;
     readOnly?: boolean | string;
+    readonly?: boolean | string;
     required?: boolean | string;
     min?: string | number;
     max?: string | number;
     step?: string | number;
     pattern?: string;
     autoComplete?: string;
+    autocomplete?: string;
     autoFocus?: boolean | string;
+    autofocus?: boolean | string;
+    maxLength?: number | string;
+    maxlength?: number | string;
+    minLength?: number | string;
+    minlength?: number | string;
     multiple?: boolean | string;
     accept?: string;
     size?: number;
@@ -144,9 +151,12 @@ declare namespace JSX {
       method?: 'get' | 'post';
       target?: string;
       encType?: string;
+      enctype?: string;
       noValidate?: boolean | string;
+      novalidate?: boolean | string;
       name?: string;
       autoComplete?: string;
+      autocomplete?: string;
     };
     input?: VeskInputAttributes;
     textarea?: VeskGlobalAttributes & {
@@ -156,8 +166,15 @@ declare namespace JSX {
       value?: string | number;
       disabled?: boolean | string;
       readOnly?: boolean | string;
+      readonly?: boolean | string;
       required?: boolean | string;
       name?: string;
+      autoComplete?: string;
+      autocomplete?: string;
+      maxLength?: number | string;
+      maxlength?: number | string;
+      minLength?: number | string;
+      minlength?: number | string;
     };
     select?: VeskGlobalAttributes & {
       name?: string;
@@ -167,6 +184,7 @@ declare namespace JSX {
       multiple?: boolean | string;
       size?: number;
       autoComplete?: string;
+      autocomplete?: string;
     };
     option?: VeskGlobalAttributes & {
       value?: string | number;
@@ -175,7 +193,7 @@ declare namespace JSX {
       label?: string;
     };
     optgroup?: VeskGlobalAttributes & { label?: string; disabled?: boolean | string };
-    label?: VeskGlobalAttributes & { htmlFor?: string };
+    label?: VeskGlobalAttributes & { htmlFor?: string; for?: string };
     fieldset?: VeskGlobalAttributes & { disabled?: boolean | string; name?: string; form?: string };
     legend?: VeskGlobalAttributes;
     datalist?: VeskGlobalAttributes;
@@ -185,25 +203,36 @@ declare namespace JSX {
       width?: string | number;
       height?: string | number;
       srcSet?: string;
+      srcset?: string;
       sizes?: string;
       loading?: 'eager' | 'lazy';
       decoding?: 'sync' | 'async' | 'auto';
     };
     picture?: VeskGlobalAttributes;
-    source?: VeskGlobalAttributes & { src?: string; srcSet?: string; sizes?: string; media?: string; type?: string };
+    source?: VeskGlobalAttributes & {
+      src?: string;
+      srcSet?: string;
+      srcset?: string;
+      sizes?: string;
+      media?: string;
+      type?: string;
+    };
     video?: VeskMediaAttributes & {
       controls?: boolean | string;
       autoPlay?: boolean | string;
+      autoplay?: boolean | string;
       loop?: boolean | string;
       muted?: boolean | string;
       preload?: 'none' | 'metadata' | 'auto' | '';
       poster?: string;
       playsInline?: boolean | string;
+      playsinline?: boolean | string;
     };
     audio?: VeskGlobalAttributes & {
       src?: string;
       controls?: boolean | string;
       autoPlay?: boolean | string;
+      autoplay?: boolean | string;
       loop?: boolean | string;
       muted?: boolean | string;
       preload?: 'none' | 'metadata' | 'auto' | '';
@@ -219,13 +248,16 @@ declare namespace JSX {
     iframe?: VeskGlobalAttributes & {
       src?: string;
       srcDoc?: string;
+      srcdoc?: string;
       width?: string | number;
       height?: string | number;
       allow?: string;
       loading?: 'eager' | 'lazy';
       sandbox?: string;
       allowFullScreen?: boolean | string;
+      allowfullscreen?: boolean | string;
       referrerPolicy?: string;
+      referrerpolicy?: string;
     };
     embed?: VeskGlobalAttributes & { src?: string; type?: string; width?: string | number; height?: string | number };
     object?: VeskGlobalAttributes & { data?: string; type?: string; name?: string; width?: string | number; height?: string | number };
@@ -235,8 +267,21 @@ declare namespace JSX {
     tbody?: VeskGlobalAttributes;
     tfoot?: VeskGlobalAttributes;
     tr?: VeskGlobalAttributes;
-    th?: VeskGlobalAttributes & { colSpan?: number; rowSpan?: number; scope?: string; headers?: string };
-    td?: VeskGlobalAttributes & { colSpan?: number; rowSpan?: number; headers?: string };
+    th?: VeskGlobalAttributes & {
+      colSpan?: number | string;
+      colspan?: number | string;
+      rowSpan?: number | string;
+      rowspan?: number | string;
+      scope?: string;
+      headers?: string;
+    };
+    td?: VeskGlobalAttributes & {
+      colSpan?: number | string;
+      colspan?: number | string;
+      rowSpan?: number | string;
+      rowspan?: number | string;
+      headers?: string;
+    };
     col?: VeskGlobalAttributes & { span?: number };
     colgroup?: VeskGlobalAttributes & { span?: number };
     ul?: VeskGlobalAttributes;
@@ -482,7 +527,7 @@ interface VeskUseFetchOptions<T> {
   signal?: { readonly aborted: boolean };
 }
 declare function useFetch<T = unknown>(
-  urlOrFn: string | (() => Promise<T>),
+  urlOrFn: string | (() => string) | (() => Promise<T>),
   options?: VeskUseFetchOptions<T>,
 ): VeskResource<T>;
 declare namespace useFetch {
@@ -816,7 +861,16 @@ function readProjectCompilerOptions(projectRoot: string): ts.CompilerOptions {
   const read = ts.readConfigFile(configPath, ts.sys.readFile);
   if (read.error || !read.config) return {};
   const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, projectRoot, undefined, configPath);
-  return parsed.options ?? {};
+  const options = { ...parsed.options };
+  // The typechecker feeds every .vsk file through the Vesk JSX transform and
+  // supplies its own virtual JSX namespace. Project JSX runtime settings point
+  // TypeScript at e.g. `@vesk/compiler/jsx-runtime`, which does not exist and
+  // produces TS2875 before any user code is checked.
+  delete options.jsxImportSource;
+  delete options.jsxFactory;
+  delete options.jsxFragmentFactory;
+  delete options.jsxNamespace;
+  return options;
 }
 
 function vskHasDefaultExport(ast: any): boolean {

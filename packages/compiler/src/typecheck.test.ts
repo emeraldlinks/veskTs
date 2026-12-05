@@ -1,5 +1,5 @@
 import { typecheckProject, formatTypecheckErrors } from '@vesk/compiler/src/typecheck';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -913,6 +913,72 @@ test('typecheck: useFetch accepts ssr wait/defer in both body modes', () => {
     const msgs = formatTypecheckErrors(errors);
     if (msgs !== '') {
       throw new Error(`expected ssr/failureTtl options to typecheck in both modes, got:\n${msgs}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: project jsxImportSource does not require @vesk/compiler/jsx-runtime', () => {
+  const f = fixture({
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: { jsx: 'preserve', jsxImportSource: '@vesk/compiler' },
+    }),
+    'app/page.vsk': `export component Page() {
+	<form autocomplete="off">
+		<label for="name">Name</label>
+		<input id="name" minlength={2} maxlength={20} readonly />
+		<table><tbody><tr><td colspan={2}>cell</td></tr></tbody></table>
+	</form>
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected lowercase HTML attributes to typecheck, got:\n${msgs}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: Component accepts void from statement-mode children', () => {
+  const typesSource = readFileSync(new URL('../../types/src/index.ts', import.meta.url), 'utf8');
+  const f = fixture({
+    'app/vesk-types.d.ts': typesSource,
+    'app/types.ts': `import type { Component } from './vesk-types';
+const conditional: Component = (() => {})();
+const array: Component = [conditional, false, null];
+export { array };
+`,
+    'app/page.vsk': `import { array } from './types'
+
+export component Page() {
+	<p>{array}</p>
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected void to be a Component, got:\n${msgs}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: useFetch accepts a URL provider function', () => {
+  const f = fixture({
+    'app/page.vsk': `component Page() {
+	const selected = track(1)
+	const res = useFetch<any[]>(() => '/api/projects/' + selected.get() + '/tasks')
+	<p>{res.loading ? 'loading' : 'ready'}</p>
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') {
+      throw new Error(`expected useFetch URL providers to typecheck, got:\n${msgs}`);
     }
   } finally { f.cleanup(); }
 });

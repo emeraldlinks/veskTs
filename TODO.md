@@ -2,6 +2,26 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Typecheck canonical HTML attributes, JSX runtime, void children (2026-12-04):**
+
+- [x] `typecheck.ts` strips project `jsxImportSource`/`jsxFactory`/
+      `jsxFragmentFactory`/`jsxNamespace` before creating the program. Projects
+      scaffolded with `"jsxImportSource": "@vesk/compiler"` no longer fail with
+      TS2875 (`@vesk/compiler/jsx-runtime` does not exist).
+- [x] Ambient intrinsic attributes now accept Vesk's canonical lowercase HTML
+      names (`for`, `autocomplete`, `colspan`, `rowspan`, `minlength`,
+      `maxlength`, `readonly`, `autofocus`, `srcset`, `srcdoc`,
+      `allowfullscreen`, `referrerpolicy`, `autoplay`, `playsinline`,
+      `enctype`, `novalidate`) alongside React-style aliases.
+- [x] `@vesk/types` `Component` includes `void`, matching statement-mode
+      generated IIFE children and eliminating false TS2322 errors.
+- [x] `useFetch` accepts a URL provider function (`() => string`) and
+      re-evaluates it on every fetch/refresh; custom Promise fetchers still
+      receive the abort signal.
+- [x] Tests: `typecheck.test.ts` 48/48 (jsxImportSource, lowercase attrs, void
+      Component, URL-provider useFetch), `resource.test.ts` 51/51. Packages
+      rebuilt.
+
 **Native CSS @import + Windows alias guard (2026-12-04):**
 
 - [x] `@vesk/plugin-tailwind` now anchors Tailwind compilation at the entry

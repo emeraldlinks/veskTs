@@ -1012,6 +1012,22 @@ it('streams through the SSR fetch hook with base-url resolution', async () => {
   cleanupGlobals();
 });
 
+it('accepts a URL provider and re-evaluates it on refresh', async () => {
+  cleanupGlobals();
+  let path = '/api/provider/a';
+  const mock = mockFetch((call) => jsonResponse({ url: call.url }));
+  const res = useFetch<{ url: string }>(() => path);
+  await waitFor(() => !res.loading);
+  expect(mock.calls[0].url).toBe('/api/provider/a');
+  path = '/api/provider/b';
+  res.refresh();
+  await waitFor(() => mock.calls.length === 2 && !res.loading);
+  expect(mock.calls[1].url).toBe('/api/provider/b');
+  expect(res.data).toEqual({ url: '/api/provider/b' });
+  mock.restore();
+  cleanupGlobals();
+});
+
 // Summary
 await asyncChain;
 console.log(`\n${'='.repeat(50)}`);
