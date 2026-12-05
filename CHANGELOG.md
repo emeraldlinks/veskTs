@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.10 — 2026-12-05
+
+_No breaking changes._
+
+### Fixes
+
+- **cli:** harden dev HMR/startup and add production logging
+
 ## 0.8.9 — 2026-12-05
 
 _No breaking changes._
