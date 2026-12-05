@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.9 — 2026-12-05
+
+_No breaking changes._
+
+### Fixes
+
+- **typecheck:** accept canonical HTML attributes and void children
+
 ## 0.8.8 — 2026-12-04
 
 _No breaking changes._
