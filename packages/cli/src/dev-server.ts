@@ -288,12 +288,14 @@ const LOG = {
  * The raised chunk timeout covers route chunks still compiling on first
  * request: the dev server HOLDS the chunk response until the build finishes
  * (see the /_vesk/static handler), so the browser never sees a bodiless 404
- * and the only cost is a longer in-flight request.
+ * and the only cost is a longer in-flight request. Without this script the
+ * router falls back to its 10s production timeout and a cold chunk compile
+ * (especially on a large app) rejects with "Timed out loading chunk".
  */
 export const DEV_SCRIPTS =
-  '\t<script type="module" src="/_vesk/client.js"></script>\n\t<script type="module" src="/_vesk/hmr.js"></script>';
+  '\t<script src="/_vesk/dev-config.js"></script>\n\t<script type="module" src="/_vesk/client.js"></script>\n\t<script type="module" src="/_vesk/hmr.js"></script>';
 
-/** Inject the dev script pair at the first `</body>`. No-op when absent. */
+/** Inject the dev scripts at the first `</body>`. No-op when absent. */
 export function injectDevScripts(html: string): string {
   if (!html.includes('</body>')) return html;
   return html.replace('</body>', DEV_SCRIPTS + '\n</body>');

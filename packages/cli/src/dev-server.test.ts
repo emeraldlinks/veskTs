@@ -185,9 +185,13 @@ async function main() {
   {
     const clean = '<html><head></head><body><div>hi</div></body></html>';
     const out = injectDevScripts(clean);
-    const count = (out.match(/\/_vesk\/(client|hmr)\.js/g) || []).length;
-    assert(count === 2 && out.includes(DEV_SCRIPTS), 'injects client.js + hmr.js exactly once before </body>');
-    assert(out.split(DEV_SCRIPTS).length === 2, 'dev-script pair appears exactly once');
+    const count = (out.match(/\/_vesk\/(dev-config|client|hmr)\.js/g) || []).length;
+    assert(count === 3 && out.includes(DEV_SCRIPTS), 'injects dev-config.js + client.js + hmr.js exactly once before </body>');
+    assert(out.split(DEV_SCRIPTS).length === 2, 'dev-script set appears exactly once');
+    assert(
+      out.indexOf('/_vesk/dev-config.js') < out.indexOf('/_vesk/client.js'),
+      'chunk-timeout config is injected before the client module that reads it',
+    );
 
     const noBody = '<html><body>no closing tag here';
     assert(injectDevScripts(noBody) === noBody, 'no-op when </body> is absent (streamed partial/plain responses)');
@@ -202,7 +206,7 @@ async function main() {
     ];
     for (let i = 0; i < shapes.length; i++) {
       const leaks = (shapes[i].split('/_vesk/').length - 1);
-      assert(leaks === 2, `single dev-script pair in shape ${i} (leaks=${leaks})`);
+      assert(leaks === 3, `single dev-script set in shape ${i} (leaks=${leaks})`);
     }
   }
 
@@ -272,14 +276,14 @@ async function main() {
     assert(!!p.tips && Array.isArray(p.tips) && p.tips.length >= 1, 'foreign shape: tips populated from the message');
   }
 
-  // ---- SSR-error fallback page carries BOTH the dev script pair and the
+  // ---- SSR-error fallback page carries BOTH the dev scripts and the
   // SSR-error marker (refresh of a broken page without error.vsk must still
   // get the overlay + an HMR socket, so the fix reaches the tab) ----
   {
     const fallback = injectDevScripts('<!DOCTYPE html><html><body><h1>500</h1><pre>Unexpected token</pre></body></html>');
     const page = injectSsrErrorMarker(fallback, new Error('Unexpected token'));
     assert(page.includes('vesk-ssr-error:'), 'fallback error page bakes the SSR error marker for hmr-client');
-    assert((page.split('/_vesk/').length - 1) === 2, 'fallback error page carries client.js + hmr.js so HMR reconnects after refresh');
+    assert((page.split('/_vesk/').length - 1) === 3, 'fallback error page carries dev-config.js + client.js + hmr.js so HMR reconnects after refresh');
     assert(page.indexOf('vesk-ssr-error:') > page.indexOf('<body'), 'marker sits inside the body so the comment walker finds it');
     assert(
       injectSsrErrorMarker('<html><body><h1>500</h1></body></html>', new Error('boom')).includes('vesk-ssr-error:boom'),

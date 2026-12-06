@@ -27,6 +27,11 @@
       generated output. Works as `--force` argv or `npm_config_force`.
 - [x] HMR status dot pulses for SPA navigations via `vsk:loading` events,
       independently of server build status.
+- [x] Dev pages inject `/_vesk/dev-config.js` before the client module again,
+      so the router's chunk timeout is 120s instead of the 10s production
+      default. Cold route chunks held by the dev server while compiling no
+      longer reject with "Timed out loading chunk" on first load.
+      `dev-server.test.ts` 67/67 (also asserts config-before-client order).
 - [x] Tests: `dev-intelligence-worker.test.ts` 9/9, `cache-clear.test.ts`
       28/28, `layout.test.ts` 13/13, `client-codegen.test.ts` 447/447,
       `hmr-client.test.ts` 353/353, `loading-indicator.test.ts` 18/18,
