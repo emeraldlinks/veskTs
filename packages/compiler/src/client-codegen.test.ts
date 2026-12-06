@@ -605,6 +605,42 @@ describe('Client Codegen — markerless structural descriptors', () => {
 		expect(code).toContain('{ tag: "div", descriptor: {"class":"px-4 py-2.5 rounded border"}, count: 1 }');
 	});
 
+	bothModes('a skipped optional region passes its SSR budget to the next claim', `
+		import { track } from '@vesk/runtime'
+		component App {
+			let &[show] = track(false);
+			return <div>
+				<p class="a">A</p>
+				<p class="b">B</p>
+				if (show) { <div class="err">E</div> }
+				<form class="f" onSubmit={() => {}}><input name="x" /></form>
+			</div>;
+		}
+	`, (code, mode) => {
+		if (mode === 'hydrate') {
+			expect(code).toMatch(/nextElement\("form", \$n\d+\)/);
+			expect(code).not.toContain('nextElement("form", 0)');
+		}
+	});
+
+	bothModes('statement-mode skipped optional region passes its SSR budget to the next claim', `
+		import { track } from '@vesk/runtime'
+		component App {
+			let &[show] = track(false);
+			<div>
+				<p class="a">A</p>
+				<p class="b">B</p>
+				if (show) { <div class="err">E</div> }
+				<form class="f" onSubmit={() => {}}><input name="x" /></form>
+			</div>
+		}
+	`, (code, mode) => {
+		if (mode === 'hydrate') {
+			expect(code).toMatch(/nextElement\("form", \$n\d+\)/);
+			expect(code).not.toContain('nextElement("form", 0)');
+		}
+	});
+
 	it('[marker mode] never emits descriptors', () => {
 		const code = compileClient(`
 			component App client { <div class="grid gap-4"><p>Hi</p></div> }
@@ -701,7 +737,7 @@ describe('Client Codegen — layout slot scoping & claimed-sibling appends', () 
 	// built lazily so the component that owns the containing element can pass
 	// its scoped sub-walker. Eagerly building the fragment on the caller's
 	// walker hydrates the page against the shell's own SSR root and detaches
-	// the shell. See `containsSlot` in client-codegen.
+	// the shell. See `lazySlotChildren` in client-codegen.
 	bothModes('slot nested under a component uses the component-scoped walker', `
 		component Gated(props) { return <div>{props.children}</div>; }
 		component Shell(props) { return <main>{props.children}</main>; }
@@ -713,6 +749,40 @@ describe('Client Codegen — layout slot scoping & claimed-sibling appends', () 
 			expect(code).not.toContain('createLayoutSlot(__hydrate,');
 		} else {
 			expect(code).not.toContain('createLayoutSlot');
+			expect(code).not.toContain('__childWalker');
+		}
+	});
+
+	// Children of a compiled component are scoped by the component itself even
+	// when those children do not contain a nested `{props.children}` slot. The
+	// callee may render them inside a specific element (e.g. `.actions`), and
+	// claims in those children (Link anchors, conditionals, lists) must use
+	// that element's walker. Eagerly building them on the caller's walker lets
+	// a Link consume and remove an unrelated SSR node.
+	bothModes('component children without a nested slot use the component-scoped walker', `
+		import { Link } from '@vesk/runtime/router'
+		component Actions(props) { return <div class="actions">{props.children}</div>; }
+		component App { return <Actions><Link href="/start" class="btn">Start</Link></Actions>; }
+	`, (code, mode) => {
+		if (mode === 'hydrate') {
+			expect(code).toContain('(__childWalker) =>');
+			expect(code).toMatch(/Link\([^)]*__registry, __childWalker\)/);
+			expect(code).not.toMatch(/Link\([^)]*__registry, __hydrate\)/);
+		} else {
+			expect(code).not.toContain('__childWalker');
+		}
+	});
+
+	bothModes('statement-mode component children without a nested slot use the component-scoped walker', `
+		import { Link } from '@vesk/runtime/router'
+		component Actions(props) { <div class="actions">{props.children}</div> }
+		component App { <Actions><Link href="/start" class="btn">Start</Link></Actions> }
+	`, (code, mode) => {
+		if (mode === 'hydrate') {
+			expect(code).toContain('(__childWalker) =>');
+			expect(code).toMatch(/Link\([^)]*__registry, __childWalker\)/);
+			expect(code).not.toMatch(/Link\([^)]*__registry, __hydrate\)/);
+		} else {
 			expect(code).not.toContain('__childWalker');
 		}
 	});
@@ -2856,9 +2926,10 @@ describe('Client Codegen — Markerless Hydration', () => {
 				</div>
 			}
 		`, null, { hydrate: true, forceClient: true, markerless: true });
-		// <button> is the claim after the ternary region inside <div>; its
-		// skipK resets to 0 once the region's claims advance the cursor.
-		expect(code).toContain('nextElement("button", 0)');
+		// <button> is the claim after the ternary region inside <div>; it
+		// inherits the region's budget variable, which the branch claim zeroes.
+		expect(code).toMatch(/nextElement\("button", \$n\d+\)/);
+		expect(code).not.toContain('nextElement("button", 1)');
 	});
 
 	// P3.6 regression: a region's OWN first claim must carry the offset of the
@@ -2882,8 +2953,10 @@ describe('Client Codegen — Markerless Hydration', () => {
 		expect(code).toContain('// first-claim budget: region SSR sits 1 slot(s) past the walker cursor');
 		expect(code).toContain('nextElement("em", $n');
 		expect(code).not.toContain('nextElement("em", 0)');
-		// The claim after the region resolves positionally on the advanced cursor.
-		expect(code).toContain('nextElement("b", 0)');
+		// The claim after the region inherits the same budget variable; the
+		// branch that renders zeroes it, so it resolves positionally.
+		expect(code).toMatch(/nextElement\("b", \$n\d+\)/);
+		expect(code).not.toContain('nextElement("b", 0)');
 	});
 
 	// Statement-mode counterpart: `if … else` regions (emitOpaque) need the same
@@ -2939,7 +3012,8 @@ describe('Client Codegen — Markerless Hydration', () => {
 		expect(code).toContain('nextElement("em", $n');
 		expect(code).not.toContain('nextElement("em", 0)');
 		expect(code).not.toContain('nextElement("em", 1)');
-		expect(code).toContain('nextElement("b", 0)');
+		expect(code).toMatch(/nextElement\("b", \$n\d+\)/);
+		expect(code).not.toContain('nextElement("b", 0)');
 	});
 
 	// Map regions: the FIRST item's first claim carries the budget; subsequent

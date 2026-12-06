@@ -605,6 +605,12 @@ hydrate = false;
   // class descriptor so a same-tag but structurally different SSR slot is
   // substituted instead of adopted (e.g. an empty-state <div> vs a list <div>).
   descriptorClaim = false;
+  // The budget variable emitted by the most recent dynamic region. If the
+  // region renders no branch, its first-claim budget survives (the runtime
+  // zeroes it only when a branch actually claims). The enclosing child list
+  // carries it to the next sibling so static residue before the region is not
+  // lost on the following claim.
+  lastRegionBudget: string | null = null;
   // While set, the next StaticNode claimed in hydrate mode uses `__root` (the
   // item element already claimed by key) instead of walking for a new element.
   rootClaim = false;
@@ -946,6 +952,7 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
   // Counting claimed residue into skipK double-jumps the cursor past the list
   // and exhausts the walker early — fresh nodes where SSR already bound one.
   let pendingSkip = 0;
+  let pendingBudget: string | null = null;
   for (const child of children) {
     let childVar: string | null;
     // Hydrate mode: pure static subtree children of a claimed element are already
@@ -1037,12 +1044,24 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
     } else if (singleReactiveText && child instanceof DynamicBinding && child.kind === 'text') {
       childVar = emitDynamicBinding(ctx, child, tracked, effectsVar, `${el}.__vsk_ssrText`);
     } else {
-      childVar = emitNode(ctx, child, tracked, effectsVar, el, '__components', pendingSkip);
-      // This node claims at least one walker slot (typically a subWalker over
-      // this element). The walker cursor advances past the claim AND past every
-      // unclaimed pure-static sibling it just skipped over, so relative skip
-      // accounting restarts from zero for the next sibling.
-      if (claimsWalkerNode(ctx, child)) pendingSkip = 0;
+      ctx.lastRegionBudget = null;
+      childVar = emitNode(ctx, child, tracked, effectsVar, el, '__components', pendingSkip, pendingBudget ?? undefined);
+      // A dynamic region keeps its first-claim budget in a runtime variable. If
+      // no branch renders, nothing consumed that budget, so the NEXT sibling
+      // must inherit it (otherwise it claims the static residue in front of the
+      // region and returns a fresh twin). If a branch did claim, the runtime
+      // already reset the variable to 0, so inheriting it is still correct.
+      if (child instanceof OpaqueDynamicRegion && ctx.lastRegionBudget) {
+        pendingSkip = 0;
+        pendingBudget = ctx.lastRegionBudget;
+      } else if (claimsWalkerNode(ctx, child)) {
+        // This node claims at least one walker slot (typically a subWalker over
+        // this element). The walker cursor advances past the claim AND past every
+        // unclaimed pure-static sibling it just skipped over, so relative skip
+        // accounting restarts from zero for the next sibling.
+        pendingSkip = 0;
+        pendingBudget = null;
+      }
     }
     if (childVar) {
       if (ctx.hydrate) {
@@ -1326,45 +1345,6 @@ function emitFragment(ctx: Ctx, nodes: IRNode[], tracked: Map<string, TrackedInf
   return frag;
 }
 
-/**
- * True when any node in the subtree is a layout `{props.children}` slot.
- *
- * A slot must be hydrated on the walker scoped to the element that will
- * actually contain it. Building the children fragment eagerly on the caller's
- * walker is only correct when the callee appends that fragment to its own
- * mount point. A component that forwards children through a scoped container
- * (e.g. a shell that renders `{props.children}` inside `<main>`) invokes the
- * child hydrator with a sub-walker; passing an eagerly-built fragment skips
- * that scope and lets the page claim the shell's own SSR root.
- */
-function containsSlot(nodes: IRNode[]): boolean {
-  for (const node of nodes) {
-    if (node instanceof SlotNode) return true;
-    if (node instanceof StaticNode) {
-      if (containsSlot(node.children)) return true;
-    } else if (node instanceof ComponentCall) {
-      if (containsSlot(node.children)) return true;
-    } else if (node instanceof OpaqueDynamicRegion) {
-      if (containsSlot(node.consequentNodes) || containsSlot(node.alternateNodes)) return true;
-    } else if (node instanceof MapRegion) {
-      if (containsSlot(node.bodyTemplate) || containsSlot(node.alternateNodes)) return true;
-    } else if (node instanceof WhileLoop) {
-      if (containsSlot(node.bodyTemplate)) return true;
-    } else if (node instanceof ForLoop) {
-      if (containsSlot(node.bodyTemplate)) return true;
-    } else if (node instanceof SwitchBlock) {
-      for (const c of node.cases) if (containsSlot(c.body)) return true;
-    } else if (node instanceof TryCatch) {
-      if (containsSlot(node.bodyTemplate) || containsSlot(node.catchBody)) return true;
-    } else if (node instanceof ServerBlock || node instanceof ClientBlock || node instanceof HeadBlock) {
-      if (containsSlot(node.children)) return true;
-    } else if (node instanceof PropSlot) {
-      if (containsSlot(node.body)) return true;
-    }
-  }
-  return false;
-}
-
 function emitComponentCall(ctx: Ctx, node: ComponentCall, tracked: Map<string, TrackedInfo>, effectsVar: string | null, parentVar?: string, compPrefix = '__components', skipK = 0, regionBudget?: string): string | null {
   const propsEntries: string[] = node.props.map((p) => {
     if (typeof p.value === 'string') return `${JSON.stringify(p.name)}: ${JSON.stringify(p.value)}`;
@@ -1578,13 +1558,16 @@ function emitComponentCall(ctx: Ctx, node: ComponentCall, tracked: Map<string, T
       // deliberately preserves the SSR interior, so construct the argument
       // fresh and let the runtime component adopt the existing root.
       if (wipeMount || ctx.selfClaimNames.has(node.componentName)) ctx.hydrate = false;
-      // A slot nested under a compiled component must be built by that
-      // component's scoped walker, not the caller's. Pass children as a lazy
-      // hydrator so the callee can invoke it with the walker for the element
-      // that actually contains the slot (e.g. `<main>` in a shell). Eagerly
-      // building the fragment here hydrates the page against the shell's own
-      // SSR root, which detaches the shell on hydration.
-      const lazySlotChildren = ctx.hydrate && !plainTarget && !ctx.selfClaimNames.has(node.componentName) && containsSlot(regChildren);
+      // Children of a compiled component must be built by that component's
+      // scoped walker, not the caller's. Pass them as a lazy hydrator so the
+      // callee can invoke it with the walker for the element that actually
+      // contains them (e.g. `<main>` in a shell or `.mk-hero-actions` in a
+      // hero). Eagerly building the fragment here hydrates the page against
+      // the caller's SSR root; any claim inside the children (a Link anchor,
+      // a conditional, a list) then consumes the caller's slot, detaches real
+      // SSR content, and can blank the page. This applies even when the
+      // children contain no nested `{props.children}` slot.
+      const lazySlotChildren = ctx.hydrate && !plainTarget && !ctx.selfClaimNames.has(node.componentName);
       if (lazySlotChildren) {
         const fnVar = ctx.n();
         const savedLines = ctx.lines;
@@ -1878,6 +1861,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   const hyd = ctx.hydrate;
   const parent = parentVar || '$root';
   const budget = hyd ? regionBudgetVar(ctx, skipK, regionBudget) : null;
+  ctx.lastRegionBudget = budget;
   const rid = regionMarkerId(node);
   const isOpaque = (n: unknown): n is OpaqueDynamicRegion =>
     !!n &&
@@ -1999,6 +1983,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
       ${effBody}
     }`);
     }
+    ctx.lastRegionBudget = budget;
     return null;
   }
   const condExpr = transformTracked(node.condition as any, tracked);
@@ -2092,7 +2077,10 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   // A static condition renders once; an effect referencing it would only ever
   // reference statement/loop-local bindings that are out of scope at the flush
   // site (e.g. `const pages = …; if (pages.length > 0)` inside a for-of body).
-  if (!isReactiveExpression(node.condition as any, tracked)) return null;
+  if (!isReactiveExpression(node.condition as any, tracked)) {
+    ctx.lastRegionBudget = budget;
+    return null;
+  }
 
   if (effTarget) {
     ctx.push(`${effTarget}.push((() => {
@@ -2106,6 +2094,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   }`);
   }
 
+  ctx.lastRegionBudget = budget;
   return null;
 }
 
