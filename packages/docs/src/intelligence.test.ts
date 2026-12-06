@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { VeskConfig } from '@vesk/types';
@@ -309,6 +309,13 @@ const intelligence = analyzeProject({ projectRoot: root, appDir: join(root, 'app
 const cached = analyzeProject({ projectRoot: root, appDir: join(root, 'app'), cacheDir: '.test-intelligence-cache' });
 assert.equal(cached.routes.length, 9);
 assert.ok(existsSync(join(root, '.test-intelligence-cache', 'analysis.json')));
+const cacheFile = JSON.parse(readFileSync(join(root, '.test-intelligence-cache', 'analysis.json'), 'utf8')) as {
+  sourceHash?: string;
+  intelligence?: { routes: unknown[]; sourceHash: string };
+};
+assert.equal(cacheFile.intelligence?.routes.length, 9);
+assert.equal(cacheFile.intelligence?.sourceHash, cacheFile.sourceHash);
+assert.equal(cacheFile.intelligence?.sourceHash, cached.sourceHash);
 assert.equal(intelligence.routes.length, 9);
 assert.ok(intelligence.routes.every((item) => item.sourceFile.split('\\').join('/').includes('/api/')));
 assert.ok(!intelligence.routes.some((item) => item.path.includes('dashboard')));

@@ -7,15 +7,28 @@
 
 | Command | Flags | What it does |
 |---|---|---|
-| `vesk build` | `--platform <name>` `--target <node|edge>` `--seo` `--strict` `--skip-split` | Builds `app/` into `.vesk/` via `@vesk/adapter/build()`. Auto-detects platform from CI env if `--platform` omitted. |
+| `vesk build` | `--force` `--platform <name>` `--target <node|edge>` `--seo` `--strict` `--skip-split` | Builds `app/` into `.vesk/` via `@vesk/adapter/build()`. Auto-detects platform from CI env if `--platform` omitted. |
 | `vesk start` | `-p <port>` `--port <port>` | Starts the production server (`startProdServer`) against `.vesk/`. |
-| `vesk dev` | `-p <port>` `--port <port>` | Starts the HMR dev server (`startDevServer`). |
+| `vesk dev` | `-p <port>` `--port <port>` `--force` | Starts the HMR dev server (`startDevServer`). |
 | `vesk typecheck` | `--no-strict` | Typechecks `.vsk`/`.ts` via tsc-in-.vsk (`typecheckProject`, strict by default). Exits non-zero on errors. |
 | `vesk inspect [query]` | `--json` | Runs the Intelligence Compiler over API routes and prints route/operation/schema summaries. `--json` emits a compact machine-readable summary. |
 | `vesk seo` | `--strict` | Runs `runSeoAudit(appDir)` and exits non-zero if strict + errors found. |
 | `vesk --help` | | Prints usage and exits. |
 
 Scaffolding is separate: `npx create-vesk@latest <project-name>`.
+
+### `--force`
+
+`--force` clears reusable caches before the command runs: the dev bundle cache
+(`node_modules/.vesk/dev-cache`), `.vesk/api-modules`, `.vesk/intelligence`
+(or the configured `intelligence.cacheDir`), and `.vesk/dev`. `vesk build
+--force` additionally removes generated build output (`static/`, `server/`,
+`prerendered/`, `config.json`). User state — `.vesk/plugins.json`,
+`.vesk/agentic/` — is never touched.
+
+Both spellings work: `vesk dev --force` and `npm run dev --force` (npm consumes
+the flag and exposes it as `npm_config_force=true`, which the CLI reads).
+The `npm run <script> -- --force` form also works.
 
 ## Config loading
 

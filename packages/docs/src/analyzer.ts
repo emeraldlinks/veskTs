@@ -13,7 +13,7 @@ import {
 import { cachePath, hashFiles, hashText, loadCache, saveCache } from '@vesk/docs/src/cache';
 import type { DependencyRecord, ModuleRecord, ProjectIntelligence, RouteRecord, SchemaRecord, SecuritySchemeRecord } from '@vesk/docs/src/ir';
 import { SchemaRegistry, generatorVersion, sourceLocationFromNode } from '@vesk/docs/src/schema';
-import { createIntelligenceProgram } from '@vesk/docs/src/ts-program';
+import { createIntelligenceProgram, collectProjectFiles } from '@vesk/docs/src/ts-program';
 
 export interface AnalyzeProjectOptions {
   projectRoot: string;
@@ -92,6 +92,18 @@ function mergeSchemas(target: Map<string, SchemaRecord>, schemas: SchemaRecord[]
 export function analyzeProject(options: AnalyzeProjectOptions): ProjectIntelligence {
   const projectRoot = resolve(options.projectRoot);
   const appDir = options.appDir ? resolve(projectRoot, options.appDir) : join(projectRoot, 'app');
+  const searchRoot = ts.sys.directoryExists(appDir) ? appDir : projectRoot;
+  const projectFiles = collectProjectFiles(searchRoot, projectRoot, options.exclude ?? []).sort();
+  const sourceHash = hashFiles(projectFiles);
+  const cacheFile = cachePath(projectRoot, options.cacheDir);
+  const cache = options.disableCache ? null : loadCache(cacheFile, generatorVersion());
+  if (
+    cache?.intelligence &&
+    cache.sourceHash === sourceHash &&
+    cache.defaultSecurityScheme === options.defaultSecurityScheme
+  ) {
+    return cache.intelligence;
+  }
   const result = createIntelligenceProgram({ projectRoot, appDir, exclude: options.exclude });
   const checker = result.program.getTypeChecker();
   const registry = new SchemaRegistry(checker, generatorVersion());
@@ -99,8 +111,6 @@ export function analyzeProject(options: AnalyzeProjectOptions): ProjectIntellige
   const routeNodes = flattenApiRoutes(apiTree).sort((a, b) => a.fullPath.localeCompare(b.fullPath));
   const middlewareSecurity = analyzeMiddlewareSecurity(result.program, appDir);
   const diagnostics: IntelligenceDiagnostic[] = [];
-  const cacheFile = cachePath(projectRoot, options.cacheDir);
-  const cache = options.disableCache ? null : loadCache(cacheFile, generatorVersion());
   const routesById = new Map<string, RouteRecord>();
   const routeCache: Record<string, import('@vesk/docs/src/cache').CachedRoute> = {};
   const allSchemas = new Map<string, SchemaRecord>();
@@ -172,14 +182,9 @@ export function analyzeProject(options: AnalyzeProjectOptions): ProjectIntellige
     }
   }
 
-  if (!options.disableCache) {
-    saveCache(cacheFile, { version: 1, generatorVersion: generatorVersion(), routes: routeCache });
-  }
-
-  const sourceHash = hashFiles(result.projectFiles);
   const projectId = hashText(`${readProjectName(projectRoot)}:${sourceHash}`);
   const { modules, dependencies } = collectModules(result.projectFiles, result.program);
-  return {
+  const intelligence: ProjectIntelligence = {
     schemaVersion: 1,
     projectId,
     sourceHash,
@@ -191,6 +196,17 @@ export function analyzeProject(options: AnalyzeProjectOptions): ProjectIntellige
     dependencies,
     diagnostics,
   };
+  if (!options.disableCache) {
+    saveCache(cacheFile, {
+      version: 1,
+      generatorVersion: generatorVersion(),
+      routes: routeCache,
+      intelligence,
+      sourceHash,
+      defaultSecurityScheme: options.defaultSecurityScheme,
+    });
+  }
+  return intelligence;
 }
 
 export function analyzeRoutesOnly(options: AnalyzeProjectOptions): RouteRecord[] {

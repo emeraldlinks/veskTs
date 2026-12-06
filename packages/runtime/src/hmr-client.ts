@@ -1892,6 +1892,21 @@ const CSS =
 	'#__vesk_dev .__kp_key_preview{font-size:10px;color:var(--vk-muted);border:1px solid var(--vk-line-soft);padding:1px 4px;background:var(--vk-soft);}' ;
 
 
+/** Navigation-level loading signal emitted by the runtime loading indicator. */
+const NAV_LOADING_EVENT = 'vsk:loading';
+
+/**
+ * Resolves the status-dot class from the two independent signals: the dev
+ * server's build status (WebSocket) and whether an SPA navigation is in flight.
+ * A disconnected socket or a compile error always wins; otherwise either an
+ * active navigation or a server rebuild keeps the dot pulsing.
+ */
+export function dotStatusFor(serverStatus: string, navLoading: boolean): string {
+	if (serverStatus === 'error' || serverStatus === 'disconnected') return serverStatus;
+	if (navLoading || serverStatus === 'compiling') return 'compiling';
+	return serverStatus;
+}
+
 export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 	if (typeof document === 'undefined') return { dispose(): void {} };
 
@@ -1908,6 +1923,10 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 
 	let ws: WebSocket | null = null;
 	let status: string = 'idle';
+	// True while the runtime reports an SPA navigation in flight (route chunk
+	// compile + route data). Kept separate from `status` so a server rebuild
+	// and a navigation can overlap without one clobbering the other.
+	let navLoading = false;
 	let lastError: HmrErrorPayload | null = null;
 	// Where the currently shown error came from. A runtime-reported error
 	// (SSR marker / uncaught exception, shown before the socket connects)
@@ -2010,7 +2029,15 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 	function updateDot(): void {
 		if (!doc.getElementById('__vesk_dev')) createDot();
 		const d = doc.querySelector('#__vesk_dev .__v_dot');
-		if (d) d.className = '__v_dot ' + status;
+		if (d) d.className = '__v_dot ' + dotStatusFor(status, navLoading);
+	}
+
+	function onNavLoading(e: Event): void {
+		const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+		const active = detail?.active === true;
+		if (active === navLoading) return;
+		navLoading = active;
+		updateDot();
 	}
 
 	function effectiveTheme(): 'light' | 'dark' {
@@ -4249,6 +4276,11 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 
 	connect();
 	reportRuntimeErrors();
+	try {
+		win.addEventListener(NAV_LOADING_EVENT, onNavLoading as EventListener);
+	} catch {
+		/* ignore */
+	}
 	loadPersistedState();
 
 	// Surface runtime failures in the error overlay. The HMR channel only
@@ -4370,6 +4402,11 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 	return {
 		dispose(): void {
 			disposed = true;
+			try {
+				win.removeEventListener(NAV_LOADING_EVENT, onNavLoading as EventListener);
+			} catch {
+				/* ignore */
+			}
 			if (reconnectTimer) clearTimeout(reconnectTimer);
 			if (ws) {
 				try {

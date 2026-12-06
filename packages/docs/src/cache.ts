@@ -15,6 +15,9 @@ export interface IntelligenceCacheFile {
   version: 1;
   generatorVersion: string;
   routes: Record<string, CachedRoute>;
+  intelligence?: ProjectIntelligence;
+  sourceHash?: string;
+  defaultSecurityScheme?: string;
 }
 
 export function hashText(value: string): string {

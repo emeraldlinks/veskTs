@@ -708,6 +708,7 @@ describe('Client Codegen — layout slot scoping & claimed-sibling appends', () 
 			expect(code).toContain('createLayoutSlot($n4, $n3)');
 			expect(code).toContain('props.children(__slot.walker)');
 			expect(code).toContain('__pendingChild = __slot.track(__child)');
+			expect(code).toContain('__slot.place(__child)');
 			expect(code).not.toContain('props.children(__hydrate)');
 			expect(code).not.toContain('props.children(__hydrate.subWalker');
 		} else {
@@ -725,6 +726,7 @@ describe('Client Codegen — layout slot scoping & claimed-sibling appends', () 
 			expect(code).toContain('createLayoutSlot($n4, $n3)');
 			expect(code).toContain('props.children(__slot.walker)');
 			expect(code).toContain('__pendingChild = __slot.track(__child)');
+			expect(code).toContain('__slot.place(__child)');
 			expect(code).not.toContain('props.children(__hydrate)');
 			expect(code).not.toContain('props.children(__hydrate.subWalker');
 		} else {

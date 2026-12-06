@@ -32,7 +32,7 @@ function matchesExcluded(relativePath: string, exclude: string[]): boolean {
   return false;
 }
 
-function collectProjectFiles(directory: string, projectRoot: string, exclude: string[]): string[] {
+export function collectProjectFiles(directory: string, projectRoot: string, exclude: string[]): string[] {
   const files: string[] = [];
   const entries = readdirSync(directory, { withFileTypes: true });
   for (const entry of entries) {
@@ -78,8 +78,10 @@ function defaultCompilerOptions(): ts.CompilerOptions {
   };
 }
 
-function createHost(projectRoot: string, vskFiles: Map<string, string>): ts.CompilerHost {
+function createHost(projectRoot: string, vskFiles: Map<string, string>, compilerOptions: ts.CompilerOptions): ts.CompilerHost {
   const cached = new Map<string, ts.SourceFile>();
+  const fileExistsCache = new Map<string, boolean>();
+  const directoryExistsCache = new Map<string, boolean>();
   const readVirtual = (file: string): string | undefined => {
     if (file.endsWith('.vsk.d.ts')) {
       const vskPath = file.slice(0, -'.d.ts'.length);
@@ -92,6 +94,8 @@ function createHost(projectRoot: string, vskFiles: Map<string, string>): ts.Comp
     return ts.sys.fileExists(file) ? ts.sys.readFile(file) : undefined;
   };
 
+  const canonical = (file: string): string => file;
+  const resolutionCache = ts.createModuleResolutionCache(projectRoot, canonical, compilerOptions);
   const host: ts.CompilerHost = {
     getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile) {
       if (!shouldCreateNewSourceFile && cached.has(file)) return cached.get(file)!;
@@ -112,16 +116,26 @@ function createHost(projectRoot: string, vskFiles: Map<string, string>): ts.Comp
       }
       if (file.endsWith('.css.d.ts')) return true;
       if (vskFiles.has(file)) return true;
-      return ts.sys.fileExists(file);
+      const hit = fileExistsCache.get(file);
+      if (hit !== undefined) return hit;
+      const exists = ts.sys.fileExists(file);
+      fileExistsCache.set(file, exists);
+      return exists;
     },
     readFile: readVirtual,
     writeFile: () => {},
     getCurrentDirectory: () => projectRoot,
     getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
-    getCanonicalFileName: (file) => file,
+    getCanonicalFileName: canonical,
     useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
     getNewLine: () => '\n',
-    directoryExists: (directory) => ts.sys.directoryExists(directory),
+    directoryExists: (directory) => {
+      const hit = directoryExistsCache.get(directory);
+      if (hit !== undefined) return hit;
+      const exists = ts.sys.directoryExists(directory);
+      directoryExistsCache.set(directory, exists);
+      return exists;
+    },
     getDirectories: (directory) => {
       try {
         return readdirSync(directory, { withFileTypes: true })
@@ -134,7 +148,7 @@ function createHost(projectRoot: string, vskFiles: Map<string, string>): ts.Comp
     resolveModuleNameLiterals(moduleLiterals, containingFile, redirectedReference, options) {
       return moduleLiterals.map((literal) => {
         const text = literal.text.endsWith('.vsk') ? `${literal.text.slice(0, -'.vsk'.length)}.vsk.d.ts` : literal.text;
-        const resolved = ts.resolveModuleName(text, containingFile, options, host, undefined, redirectedReference);
+        const resolved = ts.resolveModuleName(text, containingFile, options, host, resolutionCache, redirectedReference);
         return { resolvedModule: resolved.resolvedModule };
       });
     },
@@ -157,7 +171,7 @@ export function createIntelligenceProgram(options: IntelligenceProgramOptions): 
     ...projectFiles,
     ...[...vskFiles.keys()].map((file) => `${file}.d.ts`),
   ].sort();
-  const host = createHost(projectRoot, vskFiles);
+  const host = createHost(projectRoot, vskFiles, compilerOptions);
   const program = ts.createProgram(rootFiles, { ...compilerOptions, noEmit: true }, host);
   return { program, compilerOptions, rootFiles, projectFiles, vskFiles };
 }

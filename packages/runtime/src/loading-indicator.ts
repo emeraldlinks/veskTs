@@ -71,6 +71,25 @@ const progressCell = tracked(0);
 const loadingCell = tracked(false);
 const errorCell = tracked(false);
 
+/**
+ * Fired on `window` whenever a navigation-level load starts or finishes.
+ * The dev HMR client (a separately-bundled module) listens for this to pulse
+ * its status dot for the whole SPA navigation window — route-chunk compilation
+ * and route data included — not just while the progress bar is visible.
+ */
+export const LOADING_EVENT = 'vsk:loading';
+
+function emitLoading(active: boolean, error = false): void {
+	if (typeof window === 'undefined' || typeof CustomEvent === 'undefined') return;
+	const target = window as Window & { dispatchEvent?: (event: Event) => boolean };
+	if (typeof target.dispatchEvent !== 'function') return;
+	try {
+		target.dispatchEvent(new CustomEvent(LOADING_EVENT, { detail: { active, error } }));
+	} catch {
+		/* non-DOM or locked-down environment */
+	}
+}
+
 function isServer(): boolean {
 	// Gated on the SSR-render flag (resource-module convention): during an
 	// actual server render no timers should ever be scheduled, while plain
@@ -144,6 +163,7 @@ export function loadingStart(opts?: { force?: boolean }): void {
 	clearAnim();
 	set(errorCell, false);
 	set(progressCell, 0);
+	emitLoading(true);
 	present(opts);
 	startProgress();
 }
@@ -182,6 +202,7 @@ export function loadingFinish(opts?: { force?: boolean; error?: boolean }): void
 	set(progressCell, 100);
 	clearTimers();
 	if (opts?.error) set(errorCell, true);
+	emitLoading(false, opts?.error === true);
 	if (opts?.force) {
 		set(progressCell, 0);
 		set(loadingCell, false);

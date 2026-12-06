@@ -48,6 +48,7 @@ import {
 	PLUGIN_SEARCH_SUGGESTIONS,
 	visibleDevTabs,
 	visibleSettingsSubtabs,
+	dotStatusFor,
 } from './hmr-client';
 import type { PluginRecord, PluginExportsData, PluginSearchResult, DevDiagnostic, VeskConfigState } from './hmr-client';
 
@@ -586,6 +587,18 @@ console.log('\n\u2550\u2550\u2550 Vesk HMR client module tests (DOM-free) \u2550
 	assert(unknownTab.activeTab === 'overview', 'persisted unknown tab falls back to overview');
 }
 
+// --- status dot: navigations pulse without clobbering server status ----------
+{
+	assert(dotStatusFor('connected', false) === 'connected', 'idle navigation keeps the connected dot');
+	assert(dotStatusFor('connected', true) === 'compiling', 'in-flight navigation pulses the dot');
+	assert(dotStatusFor('compiling', false) === 'compiling', 'server rebuild pulses the dot');
+	assert(dotStatusFor('compiling', true) === 'compiling', 'overlapping rebuild + navigation still pulses');
+	assert(dotStatusFor('idle', true) === 'compiling', 'navigation before the socket settles still pulses');
+	assert(dotStatusFor('error', true) === 'error', 'compile errors win over navigation');
+	assert(dotStatusFor('disconnected', true) === 'disconnected', 'a dropped socket wins over navigation');
+	assert(dotStatusFor('error', false) === 'error', 'compile errors unchanged without navigation');
+}
+
 // --- adapter-asserted literal substrings present in source -------------------
 {
 	const src = readFileSync(resolve(__dirname, 'hmr-client.ts'), 'utf-8');
@@ -595,6 +608,9 @@ console.log('\n\u2550\u2550\u2550 Vesk HMR client module tests (DOM-free) \u2550
 	assert(src.includes("'reload'") || src.includes('"reload"'), 'source handles "reload" messages');
 	assert(src.includes('nonce'), 'source captures/forwards the update nonce');
 	assert(src.includes('__vesk_router'), 'source calls __vesk_router');
+	assert(src.includes("'vsk:loading'"), 'source listens for the runtime navigation loading event');
+	assert(src.includes('navLoading') && src.includes('onNavLoading'), 'source tracks navigation loading separately from build status');
+	assert(src.includes('dotStatusFor(status, navLoading)'), 'source combines navigation + build signals for the dot');
 	assert(!src.includes('WS: '), 'source no longer renders a websocket status line');
 	assert(!src.includes('__kp_statusdot'), 'source no longer renders the websocket status dot');
 	assert(src.includes('__kp_tab'), 'source renders tabbed dev panel');

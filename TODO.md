@@ -2,6 +2,40 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Dev responsiveness, hydration slot order, `--force` (2026-12-06):**
+
+- [x] Cold `/docs`/OpenAPI intelligence analysis no longer blocks the dev
+      server event loop. `analyzeProject()` + `buildIntelligenceArtifacts()`
+      run in `intelligence-worker.ts` (a second esbuild entry in
+      `bundle-cli.ts` → `dist/intelligence-worker.js`). `startDevServer`
+      terminates the worker on invalidation/shutdown and enforces
+      `VESK_INTELLIGENCE_TIMEOUT_MS` (default 5 min); a normal page answers
+      while `/docs` analyzes.
+- [x] Intelligence analysis results are persisted whole in the docs cache
+      (`analysis.json`), keyed by `sourceHash` + `defaultSecurityScheme`, so a
+      warm `/docs` skips program creation entirely. `ts-program.ts` adds
+      exported `collectProjectFiles`, a module-resolution cache, and
+      file/directory existence caches.
+- [x] Layout slot children now restore SSR order on markerless hydration:
+      `LayoutSlot.place()` inserts the synchronously-hydrated child fragment
+      before the slot-end boundary (or next unclaimed SSR claim), and
+      `client-codegen` emits `__slot.place(__child)` with an `appendChild`
+      fallback. Fixes page content rendering after the footer on full reload.
+- [x] `--force` clears reusable caches (`node_modules/.vesk/dev-cache`,
+      `.vesk/api-modules`, `.vesk/intelligence` or configured
+      `intelligence.cacheDir`, `.vesk/dev`); `vesk build --force` also removes
+      generated output. Works as `--force` argv or `npm_config_force`.
+- [x] HMR status dot pulses for SPA navigations via `vsk:loading` events,
+      independently of server build status.
+- [x] Tests: `dev-intelligence-worker.test.ts` 9/9, `cache-clear.test.ts`
+      28/28, `layout.test.ts` 13/13, `client-codegen.test.ts` 447/447,
+      `hmr-client.test.ts` 353/353, `loading-indicator.test.ts` 18/18,
+      `intelligence.test.ts` cache assertions; runtime/compiler/docs/cli
+      `tsc --noEmit` clean; packages rebuilt.
+- [x] Oryn verified end-to-end: `/platform` full reload order nav → hero →
+      sections → CTA → footer, `/docs` cold 14s then warm 1.5s, server
+      responsive during analysis.
+
 **Production logging config (2026-12-05):**
 
 - [x] `startProdServer` now reads `vesk.config`'s `logs` setting instead of

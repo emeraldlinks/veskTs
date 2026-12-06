@@ -12,6 +12,7 @@ import { build, startProdServer } from '@vesk/adapter/src/index';
 import { loadEnvFiles } from '@vesk/adapter/src/env-files';
 import { runSeoAudit } from '@vesk/adapter/src/seo-audit';
 import { startDevServer } from './dev-server';
+import { clearVeskCaches, wantsForce } from './cache-clear';
 import * as __veskRuntime from '@vesk/runtime/src/index-server';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,17 +26,19 @@ function usage(code = 0) {
   console.error('Vesk CLI — Compiler-First Framework for the Post-VDOM Web');
   console.error('');
   console.error('Usage:');
-  console.error('  vesk build [--platform <name>] [--seo] [--no-strict] [--skip-split]  Build app/ for production');
+  console.error('  vesk build [--force] [--platform <name>] [--seo] [--no-strict] [--skip-split]  Build app/ for production');
   console.error('  vesk build                       Auto-detect platform from CI env (vercel/netlify/cf/deno/aws/coxmos)');
   console.error('  vesk seo [--strict]           Run SEO analysis on app/');
   console.error('  vesk typecheck [--no-strict]  Typecheck .vsk/.ts files via tsc-in-.vsk (strict by default)');
   console.error('  vesk inspect [query] [--json] Inspect API routes, schemas and diagnostics');
   console.error('  vesk start [-p 3000]          Start production server');
-  console.error('  vesk dev [-p 3000]            Start dev server with HMR');
+  console.error('  vesk dev [-p 3000] [--force]  Start dev server with HMR');
   console.error('  vesk init                     Create app/global.css (Tailwind entrypoint) if missing');
   console.error('  vesk migrate [--dry-run]       Apply the codemods this project\'s version needs');
   console.error('  vesk migrate --list            List available codemods');
   console.error('  vesk --help                   Show this help');
+  console.error('');
+  console.error('  --force                       Clear dev/build caches before running (also works as npm run <script> --force)');
   console.error('');
   console.error('Scaffolding:  npx create-vesk@latest <project-name>');
   process.exit(code);
@@ -140,6 +143,7 @@ if (cmd === 'build') {
   }
 
   const restArgs = process.argv.slice(3);
+  const force = wantsForce(restArgs);
   const seo = restArgs.includes('--seo');
   const strict = !restArgs.includes('--no-strict');
 
@@ -162,6 +166,11 @@ if (cmd === 'build') {
 
   try {
     await typecheckBeforeBuild(projectDir, strict);
+    if (force) {
+      const intelligenceCacheDir = (rawConfig.intelligence as { cacheDir?: string } | undefined)?.cacheDir;
+      const cleared = clearVeskCaches({ projectDir, outDir, intelligenceCacheDir, includeBuildOutput: true });
+      console.error(`vesk build: --force cleared ${cleared.length > 0 ? cleared.join(', ') : 'no caches'}`);
+    }
     await build(appDirPath, opts);
     const { drainMdHtmlWarnings } = await import('@vesk/runtime/src/md') as { drainMdHtmlWarnings: () => Array<{ tag: string }> };
     const drained = drainMdHtmlWarnings();
@@ -368,6 +377,7 @@ if (cmd === 'dev') {
   const { appDir: appDirPath, publicDir } = resolveProjectDirs(projectDir, (await loadConfig(projectDir) || {}) as Record<string, unknown>);
   const port = parsePortArg(args);
   const host = parseHostArg(args);
+  const force = wantsForce(args);
 
   if (!existsSync(appDirPath)) {
     console.error(`vesk: no app/ directory found in ${projectDir}`);
@@ -381,5 +391,5 @@ if (cmd === 'dev') {
     const { configureMd } = await import('@vesk/runtime/src/md') as { configureMd: (p?: unknown) => void };
     configureMd(config.md as Record<string, unknown> | undefined);
   } catch {}
-  await startDevServer(port, projectDir, config, host);
+  await startDevServer(port, projectDir, config, host, force);
 }

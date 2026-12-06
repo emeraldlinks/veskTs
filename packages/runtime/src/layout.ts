@@ -51,6 +51,15 @@ export interface LayoutSlot {
 	/** True when the walker is scoped to slot boundaries (not the shared cursor). */
 	scoped: boolean;
 	/**
+	 * Place a synchronously-hydrated child fragment at the slot's SSR position
+	 * (before the trailing chrome the layout claims after `{children}`), rather
+	 * than appending it at the parent's end. Claimed children were moved into the
+	 * fragment by their own render, so appending at the end would reorder live
+	 * DOM (footer before page content). Returns false when the walk cannot anchor
+	 * the insert; callers fall back to `appendChild`.
+	 */
+	place(child: unknown): boolean;
+	/**
 	 * Wire an async child hydrator result: resolved slot content is inserted
 	 * at its SSR position (before the slot-end boundary). Returns a promise
 	 * for the layout's `__pendingChild` chain.
@@ -354,6 +363,7 @@ export function createLayoutSlot(
 	const fallback: LayoutSlot = {
 		walker,
 		scoped: false,
+		place: (child: unknown) => placeBeforeNextClaim(walker, child),
 		track: (promise: unknown) => trackSlotContent(promise, null),
 	};
 	if (!walker || !parentEl) return fallback;
@@ -375,7 +385,12 @@ export function createLayoutSlot(
 			kind: 'untyped-marker',
 			detail: 'layout slot walker cannot transfer markers; hydrating the page on the shared walker — ordering is best-effort.',
 		});
-		return { walker, scoped: false, track: (promise: unknown) => trackSlotContent(promise, range!.end) };
+		return {
+			walker,
+			scoped: false,
+			place: (child: unknown) => placeBeforeNextClaim(walker, child),
+			track: (promise: unknown) => trackSlotContent(promise, range!.end),
+		};
 	}
 	try {
 		walker.takeMarkers(range.all);
@@ -392,8 +407,38 @@ export function createLayoutSlot(
 	return {
 		walker: slotWalker,
 		scoped: true,
+		place: (child: unknown) => placeBeforeBoundary(child, end),
 		track: (promise: unknown) => trackSlotContent(promise, end),
 	};
+}
+
+/** Insert slot content before the next unclaimed SSR slot (or append at the root tail). */
+function placeBeforeNextClaim(walker: HydrateWalker, child: unknown): boolean {
+	if (!child || typeof child !== 'object') return false;
+	if (typeof walker.insertBeforeNextClaim !== 'function') return false;
+	try {
+		return walker.insertBeforeNextClaim(child as Node);
+	} catch {
+		return false;
+	}
+}
+
+/** Insert slot content before the slot-end boundary that marks its SSR position. */
+function placeBeforeBoundary(child: unknown, anchor: Comment | null): boolean {
+	if (!child || typeof child !== 'object' || !anchor) return false;
+	let parent: unknown = null;
+	try {
+		parent = (anchor as unknown as { parentNode: unknown }).parentNode;
+	} catch {
+		return false;
+	}
+	if (!parent) return false;
+	try {
+		(parent as { insertBefore(node: unknown, ref: unknown): void }).insertBefore(child, anchor);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 // ---------------------------------------------------------------------------

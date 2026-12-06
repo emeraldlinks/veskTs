@@ -770,7 +770,7 @@ function emitNode(ctx: Ctx, node: IRNode, tracked: Map<string, TrackedInfo>, eff
       ctx.push(`    const __slot = createLayoutSlot(${ctx.walker}, ${parentVar});`);
       ctx.push(`    const __child = props.children(__slot.walker);`);
       ctx.push(`    if (__child && typeof __child.then === 'function') __pendingChild = __slot.track(__child);`);
-      ctx.push(`    else if (__child && __child.nodeType === 11) ${parentVar}.appendChild(__child);`);
+      ctx.push(`    else if (__child && __child.nodeType === 11) { if (typeof __slot.place !== 'function' || !__slot.place(__child)) ${parentVar}.appendChild(__child); }`);
       ctx.push(`  } else {`);
       ctx.push(`    ${parentVar}.appendChild(props.children);`);
       ctx.push(`  }`);

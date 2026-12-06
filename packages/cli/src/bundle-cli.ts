@@ -19,6 +19,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * it without an import cycle.
  */
 export async function bundleCli(): Promise<void> {
+  const tsPreferPlugin = {
+    name: 'ts-prefer',
+    setup(build: import('esbuild').PluginBuild) {
+      build.onResolve({ filter: /\.js$/ }, args => {
+        const absPath = resolve(dirname(args.importer), args.path);
+        if (!absPath.includes('/packages/compiler/') && !absPath.includes('/packages/adapter/')) return;
+        const tsPath = absPath.replace(/\.js$/, '.ts');
+        if (existsSync(tsPath)) {
+          return { path: tsPath };
+        }
+      });
+    },
+  };
+  const external = ['typescript', 'ws', 'esbuild', 'sharp', 'zimmerframe', 'esrap', 'puppeteer', 'puppeteer-core'];
   await esbuild.build({
     entryPoints: [resolve(__dirname, 'index.ts')],
     bundle: true,
@@ -27,21 +41,25 @@ export async function bundleCli(): Promise<void> {
     outfile: resolve(__dirname, '../dist/cli.js'),
     format: 'esm',
     sourcemap: false,
-    external: ['typescript', 'ws', 'esbuild', 'sharp', 'zimmerframe', 'esrap', 'puppeteer', 'puppeteer-core'],
+    external,
     logOverride: { 'direct-eval': 'silent' },
-    plugins: [{
-      name: 'ts-prefer',
-      setup(build) {
-        build.onResolve({ filter: /\.js$/ }, args => {
-          const absPath = resolve(dirname(args.importer), args.path);
-          if (!absPath.includes('/packages/compiler/') && !absPath.includes('/packages/adapter/')) return;
-          const tsPath = absPath.replace(/\.js$/, '.ts');
-          if (existsSync(tsPath)) {
-            return { path: tsPath };
-          }
-        });
-      },
-    }],
+    plugins: [tsPreferPlugin],
+  });
+
+  // Heavy intelligence/docs analysis runs in this worker so a cold `/docs`
+  // analysis can never block the dev server's event loop. It is a separate
+  // bundle because `new Worker(new URL(...))` resolves relative to dist/cli.js.
+  await esbuild.build({
+    entryPoints: [resolve(__dirname, 'intelligence-worker.ts')],
+    bundle: true,
+    platform: 'node',
+    target: 'node20',
+    outfile: resolve(__dirname, '../dist/intelligence-worker.js'),
+    format: 'esm',
+    sourcemap: false,
+    external,
+    logOverride: { 'direct-eval': 'silent' },
+    plugins: [tsPreferPlugin],
   });
 
   const swaggerSource = resolve(__dirname, '..', '..', 'docs', 'dist', 'swagger-ui');

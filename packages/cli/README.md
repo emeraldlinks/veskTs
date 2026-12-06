@@ -12,7 +12,9 @@ npm install vesk
 
 ```sh
 vesk dev          # Start dev server with HMR
+vesk dev --force  # ...after clearing dev caches
 vesk build        # Production build
+vesk build --force # ...after clearing build/dev caches
 vesk start        # Start production server
 vesk typecheck    # Type-check .vsk files
 vesk seo          # Run SEO audit

@@ -2,6 +2,7 @@ import { readFileSync, watch, statSync, existsSync, readdirSync } from 'node:fs'
 import { resolve, join, dirname, relative } from 'node:path';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Worker } from 'node:worker_threads';
 import { WebSocketServer } from 'ws';
 import type { Server } from 'node:http';
 import { stripCodeTypes } from '@vesk/compiler/src/strip-ts';
@@ -39,6 +40,7 @@ import type { DevPanelResponse, DiagnosticFinding } from '@vesk/adapter/src/dev-
 import type { DevHmrState } from '@vesk/adapter/src/dev-server';
 import { produceDiagnostics } from './dev-diagnostics';
 import { collectFreshChunks, computeDevCacheKeys, DEV_CACHE_VERSION, hydrateBundleCache, readDevBundleCache as readDevCacheFile, writeDevBundleCache as writeDevCacheFile, type DevBundleCacheData } from './dev-cache';
+import { clearVeskCaches } from './cache-clear';
 import { intelligenceEnabled, intelligenceUrlRequested, resolveDevIntelligencePaths } from './dev-intelligence';
 import { routePathsForEditedFiles } from './dev-hmr-routes';
 import { generateTailwindDocs, renderTailwindViewerHtml } from './dev-tailwind-docs';
@@ -709,10 +711,16 @@ export function invalidateSsrCompile(cache: SsrCompileCache, filePath: string): 
   cache.delete(filePath);
 }
 
-export async function startDevServer(port: number, projectDir: string, config: Record<string, unknown>, host?: string): Promise<void> {
+export async function startDevServer(port: number, projectDir: string, config: Record<string, unknown>, host?: string, force?: boolean): Promise<void> {
 
   const bindHost = host || '127.0.0.1';
   if (!process.env.NODE_ENV) process.env.NODE_ENV = 'development';
+  if (force) {
+    const outDir = resolve(projectDir, typeof config.outDir === 'string' ? config.outDir : '.vesk');
+    const intelligenceCacheDir = (config.intelligence as { cacheDir?: string } | undefined)?.cacheDir;
+    const cleared = clearVeskCaches({ projectDir, outDir, intelligenceCacheDir });
+    LOG.info(`--force cleared ${cleared.length > 0 ? cleared.join(', ') : 'no caches'}`);
+  }
   const secCfg = (config.security || {}) as Record<string, unknown>;
   const maxBodyBytes = (typeof secCfg.maxBodyBytes === 'number' ? secCfg.maxBodyBytes : undefined) || DEFAULT_MAX_BODY_BYTES;
   // Honor configured appDir/publicDir (same defaults as the CLI resolver), so
@@ -918,9 +926,72 @@ export async function startDevServer(port: number, projectDir: string, config: R
    */
   let intelligenceEpoch = 0;
   let intelligenceRefresh: Promise<void> | null = null;
+  let intelligenceWorker: Worker | null = null;
+  const intelligenceTimeoutMs = (() => {
+    const raw = Number(process.env.VESK_INTELLIGENCE_TIMEOUT_MS);
+    return Number.isFinite(raw) && raw > 0 ? raw : 5 * 60_000;
+  })();
 
   function intelligenceConfig(): VeskConfig | undefined {
     return config as unknown as VeskConfig | undefined;
+  }
+
+  function workerConfig(veskConfig: VeskConfig | undefined): VeskConfig | undefined {
+    if (!veskConfig) return undefined;
+    return {
+      ...(veskConfig.docs !== undefined ? { docs: veskConfig.docs } : {}),
+      ...(veskConfig.intelligence !== undefined ? { intelligence: veskConfig.intelligence } : {}),
+    } as VeskConfig;
+  }
+
+  function runIntelligenceWorker(veskConfig: VeskConfig | undefined): Promise<DevDocsArtifacts> {
+    const worker = new Worker(new URL('./intelligence-worker.js', import.meta.url), {
+      workerData: {
+        projectRoot: projectDir,
+        appDir: appDirPath,
+        cacheDir: veskConfig?.intelligence?.cacheDir,
+        exclude: veskConfig?.intelligence?.exclude,
+        defaultSecurityScheme:
+          veskConfig?.docs && typeof veskConfig.docs === 'object'
+            ? veskConfig.docs.auth?.defaultScheme
+            : undefined,
+        config: workerConfig(veskConfig),
+        outDir: resolve(projectDir, '.vesk'),
+        publicDir,
+        appPaths: collectAppPaths(routeTree),
+      },
+    });
+    intelligenceWorker = worker;
+    return new Promise<DevDocsArtifacts>((resolveArtifacts, rejectArtifacts) => {
+      let settled = false;
+      const finish = (): void => {
+        settled = true;
+        clearTimeout(timer);
+        if (intelligenceWorker === worker) intelligenceWorker = null;
+        void worker.terminate();
+      };
+      const timer = setTimeout(() => {
+        if (settled) return;
+        finish();
+        rejectArtifacts(new Error(`intelligence analysis exceeded ${Math.round(intelligenceTimeoutMs / 1000)}s`));
+      }, intelligenceTimeoutMs);
+      worker.once('message', (message: { ok?: boolean; artifacts?: DevDocsArtifacts; error?: string }) => {
+        if (settled) return;
+        finish();
+        if (message?.ok && message.artifacts) resolveArtifacts(message.artifacts);
+        else rejectArtifacts(new Error(message?.error || 'intelligence worker failed'));
+      });
+      worker.once('error', (error) => {
+        if (settled) return;
+        finish();
+        rejectArtifacts(error);
+      });
+      worker.once('exit', (code) => {
+        if (settled) return;
+        finish();
+        rejectArtifacts(new Error(`intelligence worker exited with code ${code}`));
+      });
+    });
   }
 
   async function refreshIntelligenceArtifacts(epoch: number): Promise<void> {
@@ -930,37 +1001,7 @@ export async function startDevServer(port: number, projectDir: string, config: R
       return;
     }
     try {
-      const docs = await import('@vesk/docs') as {
-        analyzeProject: (options: { projectRoot: string; appDir: string; cacheDir?: string; exclude?: string[]; defaultSecurityScheme?: string }) => unknown;
-        buildIntelligenceArtifacts: (options: {
-          intelligence: unknown;
-          config: VeskConfig | undefined;
-          outDir: string;
-          projectRoot: string;
-          environment: 'dev';
-          appPaths: string[];
-          publicDir: string;
-        }) => DevDocsArtifacts;
-      };
-      const intelligence = docs.analyzeProject({
-        projectRoot: projectDir,
-        appDir: appDirPath,
-        cacheDir: veskConfig?.intelligence?.cacheDir,
-        exclude: veskConfig?.intelligence?.exclude,
-        defaultSecurityScheme:
-          veskConfig?.docs && typeof veskConfig.docs === 'object'
-            ? veskConfig.docs.auth?.defaultScheme
-            : undefined,
-      });
-      const artifacts = docs.buildIntelligenceArtifacts({
-        intelligence,
-        config: veskConfig,
-        outDir: resolve(projectDir, '.vesk'),
-        projectRoot: projectDir,
-        environment: 'dev',
-        appPaths: collectAppPaths(routeTree),
-        publicDir,
-      });
+      const artifacts = await runIntelligenceWorker(veskConfig);
       if (epoch === intelligenceEpoch) devDocsArtifacts = artifacts;
     } catch (error) {
       if (epoch === intelligenceEpoch) devDocsArtifacts = null;
@@ -972,6 +1013,11 @@ export async function startDevServer(port: number, projectDir: string, config: R
     intelligenceEpoch++;
     devDocsArtifacts = null;
     intelligenceRefresh = null;
+    if (intelligenceWorker) {
+      const worker = intelligenceWorker;
+      intelligenceWorker = null;
+      void worker.terminate();
+    }
   }
 
   async function ensureIntelligenceArtifacts(): Promise<void> {
@@ -3013,6 +3059,11 @@ function routeFullPathForChunk(chunkName: string): string | null {
     if (stopping) return;
     stopping = true;
     LOG.info(`dev server: ${signal} — stopping`);
+    if (intelligenceWorker) {
+      const worker = intelligenceWorker;
+      intelligenceWorker = null;
+      void worker.terminate();
+    }
     void (async () => {
       try {
         await runAppStop(true);

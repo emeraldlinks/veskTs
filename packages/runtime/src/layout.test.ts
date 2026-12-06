@@ -87,19 +87,29 @@ function makeNode(type, tag) {
   });
   def('textContent', () => (node.data !== undefined ? node.data : node.childNodes.map((c) => c.textContent).join('')));
   def('nodeValue', () => (node.nodeType === 8 || node.nodeType === 3 ? node.data : null));
+  const insertNodes = (c) => (c && c.nodeType === 11 ? c.childNodes.slice() : [c]);
   node.appendChild = (c) => {
-    if (c.parentNode !== null) c.remove();
-    node.childNodes.push(c);
-    c.parentNode = node;
+    const list = insertNodes(c);
+    if (c && c.nodeType === 11) c.childNodes.length = 0;
+    for (const n of list) {
+      if (n.parentNode !== null) n.remove();
+      node.childNodes.push(n);
+      n.parentNode = node;
+    }
     return c;
   };
   node.insertBefore = (c, ref) => {
     if (ref == null) return node.appendChild(c);
-    if (c.parentNode !== null) c.remove();
     const i = node.childNodes.indexOf(ref);
     if (i === -1) return node.appendChild(c);
-    node.childNodes.splice(i, 0, c);
-    c.parentNode = node;
+    const list = insertNodes(c);
+    if (c && c.nodeType === 11) c.childNodes.length = 0;
+    for (const n of list) {
+      if (n.parentNode !== null) n.remove();
+      const at = node.childNodes.indexOf(ref);
+      node.childNodes.splice(at === -1 ? node.childNodes.length : at, 0, n);
+      n.parentNode = node;
+    }
     return c;
   };
   node.removeChild = (c) => {
@@ -130,6 +140,7 @@ function mockDocument() {
   const doc = {
     head: { appendChild() {} },
     createElement(tag) { return makeNode(1, tag); },
+    createDocumentFragment() { return makeNode(11); },
     createComment(text) { const c = makeNode(8); c.data = text; return c; },
     createTextNode(text) { const t = makeNode(3); t.data = text; return t; },
     createTreeWalker(root, _whatToShow, filter) {
@@ -274,6 +285,32 @@ describe('layout slot scoping', () => {
     const slot = createLayoutSlot(walker, main);
     expect(slot.scoped).toBe(false);
     expect(slot.walker).toBe(walker);
+  });
+
+  it('markerless place restores claimed slot content before trailing chrome', () => {
+    const doc = globalThis.document;
+    const hero = el(doc, 'section');
+    const body = el(doc, 'section');
+    const nav = el(doc, 'nav');
+    const footer = el(doc, 'footer');
+    const root = el(doc, 'div', [nav, hero, body, footer]);
+    root._connected = true;
+    const walker = createHydrateWalker(root);
+    expect(walker.nextElement('nav')).toBe(nav);
+    const slot = createLayoutSlot(walker, root);
+    expect(slot.scoped).toBe(false);
+    const frag = doc.createDocumentFragment();
+    frag.appendChild(slot.walker.nextElement('section'));
+    frag.appendChild(slot.walker.nextElement('section'));
+    // The claims moved the SSR sections out of the live parent; a plain
+    // appendChild of the fragment would place them after the footer.
+    expect(root.children.length).toBe(2);
+    expect(slot.place(frag)).toBe(true);
+    expect(root.children.length).toBe(4);
+    expect(root.children[1]).toBe(hero);
+    expect(root.children[2]).toBe(body);
+    expect(root.children[3]).toBe(footer);
+    expect(walker.nextElement('footer')).toBe(footer);
   });
 
   it('consumes each boundary pair once (double slots degrade, never mis-scope)', () => {

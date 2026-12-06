@@ -2,7 +2,7 @@ import {
 	loadingStart, loadingSet, loadingFinish, loadingClear,
 	useLoadingIndicator, configureLoadingIndicator,
 	getLoadingProgress, isLoadingActive, getLoadingError,
-	LoadingIndicator,
+	LoadingIndicator, LOADING_EVENT,
 } from '@vesk/runtime/src/loading-indicator';
 import type { LoadingIndicatorHandle } from '@vesk/runtime/src/loading-indicator';
 
@@ -50,6 +50,33 @@ async function main(): Promise<void> {
 		expect(getLoadingProgress()).toBe(0);
 		expect(isLoadingActive()).toBeFalsy();
 		expect(getLoadingError()).toBeFalsy();
+	});
+
+	await test('emits vsk:loading on window for navigation start/finish', () => {
+		reset();
+		const g = globalThis as Record<string, unknown>;
+		const events: Array<{ active?: boolean; error?: boolean }> = [];
+		const prev = g.window;
+		g.window = {
+			dispatchEvent(ev: Event): boolean {
+				const e = ev as CustomEvent<{ active?: boolean; error?: boolean }>;
+				if (e.type === LOADING_EVENT) events.push(e.detail);
+				return true;
+			},
+		};
+		try {
+			loadingStart({ force: true });
+			loadingFinish({ error: true, force: true });
+		} finally {
+			if (prev === undefined) delete g.window;
+			else g.window = prev;
+		}
+		expect(LOADING_EVENT).toBe('vsk:loading');
+		expect(events.length).toBe(2);
+		expect(events[0]?.active).toBe(true);
+		expect(events[0]?.error).toBe(false);
+		expect(events[1]?.active).toBe(false);
+		expect(events[1]?.error).toBe(true);
 	});
 
 	await test('start is throttled — bar hidden before throttle elapses', async () => {
