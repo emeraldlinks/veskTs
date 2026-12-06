@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.12 — 2026-12-06
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime,cli,compiler,docs:** keep dev responsive and restore hydration order
+
 ## 0.8.11 — 2026-12-06
 
 _No breaking changes._
