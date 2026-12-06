@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.11 — 2026-12-06
+
+_No breaking changes._
+
+### Fixes
+
+- **compiler:** hydrate component children and skipped regions on scoped walkers
+
 ## 0.8.10 — 2026-12-05
 
 _No breaking changes._
