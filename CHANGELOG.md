@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.8.13 — 2026-12-06
+
+_No breaking changes._
+
+### Fixes
+
+- **cli:** restore dev chunk timeout config injection
+
 ## 0.8.12 — 2026-12-06
 
 _No breaking changes._
