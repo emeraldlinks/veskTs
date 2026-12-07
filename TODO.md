@@ -2,6 +2,51 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Automatic SSG via the real SSR pipeline (2026-12-07):**
+
+- [x] **Automatic SSG no longer uses the compiler's standalone `ssg()` doc.**
+      It now renders each candidate through its generated SSR function
+      (`server/functions/*.js` `handle`) — the same code production serves — so
+      prerendered HTML has the root layout, `#root`, hydration markers, and the
+      content-hashed client bootstrap. `generateSsgRoutes` gained
+      `context.ssrFunctions` (fullPath → func file); `index.ts` fills it during
+      `walk()`. Falls back to compiler `ssg()` only when no function is supplied
+      (unit/direct callers).
+- [x] `ssg()` in `server-render.ts` now forwards `sourcePath` into `renderPage`
+      and `compileClient`. Relative `.vsk`/alias imports resolve during SSG —
+      fixes `broken`/`comp-test`/`root-components`/`qr-test` "Component not
+      found" (all four now prerender).
+- [x] **AST-based classification.** `readRouteModuleFlags()` parses the page and
+      reads `getStaticProps`/`getStaticPaths` declarations plus
+      `export const prerender|ssg = false` opt-outs. Comments/strings can no
+      longer flip classification. No source-text `includes()` inference.
+- [x] **Build-time data classification.** During the build render `fetch` is
+      trapped; a route that fetches is classified SSR with an explicit
+      `route fetches data at build time` skip instead of silently prerendering
+      an empty/loading shell. Also skips non-200, non-HTML, SSR-error, and
+      request-time handoff scripts (`/ssr-data.js?t=`, `/store-init.js?t=`).
+- [x] Test-app build: **28 prerendered pages**, all other literal routes
+      explicitly skipped with reasons (`/`, `/apierr`, `/async`, `/posts`,
+      `/portal`, `/portal/guides` fetch; `/dataerror`, `/mw-page-to-api`,
+      `/mw-rewrite` return 500). Middleware-rewrite pages must stay SSR —
+      prod serves prerendered HTML before middleware, so prerendering them
+      would shadow the rewrite.
+- [x] Tests: `packages/adapter/src/static.test.ts` 9/9 (SSR-function render,
+      fetch skip, non-200 skip, AST flags/opt-out, fallback);
+      `packages/compiler/src/ssg.test.ts` 12/12 (relative `.vsk` import in both
+      body modes); `packages/adapter` `tsc --noEmit` clean; packages rebuilt.
+- [x] **Production hydration verified on the prerendered build.**
+      `test-app` `vesk build` output served with `startProdServer`, then
+      `VESK_E2E=1 npx tsx tests/production-hydration-test.mjs` →
+      **77 passed, 0 failed**. `/about`, `/blog`, `/root-components` hydrate
+      from prerendered HTML with zero JS errors, SPA nav/back/forward works,
+      all hydration markers consumed, no twins/orphans.
+- [ ] Remaining from handoff: in-process build-time `/api` dispatch (roadmap
+      #6) so data pages can join automatic SSG (today they are classified SSR);
+      `getStaticProps`/`getStaticPaths` pages still use the compiler renderer
+      and therefore lack the full layout/client bootstrap; benchmark rerun in
+      `vx`.
+
 **Dev responsiveness, hydration slot order, `--force` (2026-12-06):**
 
 - [x] Cold `/docs`/OpenAPI intelligence analysis no longer blocks the dev

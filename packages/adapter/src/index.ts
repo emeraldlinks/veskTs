@@ -404,6 +404,10 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
   const ssrRoutes: RouteNode[] = [];
   const actionMap: Record<string, string> = {};
   const serverImportEntries: string[] = [];
+  // `route.fullPath` -> built SSR function file. Automatic SSG renders each
+  // candidate through this function so the prerendered HTML matches production
+  // exactly (root layout, `#root`, hydration markers, content-hashed client).
+  const ssrFunctions = new Map<string, string>();
   function walk(nodes: RouteNode[], ancestorLayouts: AncestorLayout[] = []): void {
     for (const node of nodes) {
       // Standalone layouts drop the entire ancestor chain — they replace
@@ -435,6 +439,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
         );
         writeFileSync(funcPath, funcCode, 'utf-8');
         serverImportEntries.push(funcPath);
+        ssrFunctions.set(node.fullPath, funcPath);
         const pagePath = resolve(appDir, node.sourceDir, 'page.vsk');
         if (existsSync(pagePath)) {
           const src = readFileSync(pagePath, 'utf-8');
@@ -530,7 +535,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
     const cssUrls = resolveCssUrls({
       enabled: hasBuiltGlobalCss(outDir),
     });
-    prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls);
+    prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls, { ssrFunctions });
     console.error(`vesk build: ssg   → prerendered/  (${prerenderedRoutes.length} pages)`);
   }
 

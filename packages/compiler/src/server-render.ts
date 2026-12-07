@@ -430,12 +430,18 @@ export async function ssg(
     return !isStatic(c.body);
   });
 
-  const rendered = await renderPage(source, componentName, props, options.registry || new Map(), { hydrate: needsClient, markerless: options.markerless !== false });
+  const rendered = await renderPage(source, componentName, props, options.registry || new Map(), {
+    hydrate: needsClient,
+    markerless: options.markerless !== false,
+    // Without the source path, `.vsk`/alias imports cannot resolve during
+    // SSG and every imported component fails with "not found".
+    sourcePath: options.sourcePath as string | undefined,
+  });
   const bodyHtml = rendered.body;
   const headHtml = rendered.head;
 
   const clientCode = needsClient
-    ? compileClient(source, null, { hydrate: true, markerless: options.markerless !== false })
+    ? compileClient(source, null, { hydrate: true, markerless: options.markerless !== false, sourcePath: options.sourcePath as string | undefined })
     : '';
 
   const serializedProps = safeJsonForScript(JSON.stringify(props));

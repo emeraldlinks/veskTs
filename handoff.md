@@ -12,10 +12,28 @@ Complete the Vesk performance improvements, especially automatic static generati
 - Literal, non-dynamic, non-catch-all routes are now automatically prerendered when `ssg: {}` is enabled.
 - Dynamic/catch-all routes remain SSR/ISR candidates.
 - Explicit `getStaticProps` and `getStaticPaths` behavior remains supported.
-- Added `packages/adapter/src/static.test.ts`.
-- Focused test passes:
-  - literal routes prerender;
-  - dynamic routes do not prerender.
+- **Prerender output now comes from the generated SSR function, not the
+  compiler's standalone `ssg()` document.** `generateSsgRoutes` takes
+  `context.ssrFunctions` (fullPath → `server/functions/*.js`) filled by
+  `index.ts` during `walk()`, imports the function and calls `handle(new
+  Request(...))`. The HTML therefore has the root layout, `#root`, hydration
+  markers and the content-hashed client bootstrap — identical to production
+  SSR. The compiler `ssg()` path remains only as the no-function fallback for
+  unit/direct callers.
+- `ssg()` in `server-render.ts` now forwards `sourcePath` into `renderPage`
+  and `compileClient`, so relative `.vsk`/alias imports resolve. This fixed the
+  `broken`, `comp-test`, `root-components` and `qr-test` "Component not found"
+  build failures — all four now prerender.
+- Classification is AST-based (`readRouteModuleFlags()`): `getStaticProps`,
+  `getStaticPaths`, and `export const prerender|ssg = false` opt-outs are read
+  from top-level declarations. Comments/strings cannot flip classification.
+- Build-time renders trap `fetch`: a route that fetches is classified SSR with
+  an explicit `route fetches data at build time` skip, never an empty/loading
+  shell. Non-200, non-HTML, SSR-error and request-time handoff scripts
+  (`/ssr-data.js?t=`, `/store-init.js?t=`) also skip.
+- Added/extended `packages/adapter/src/static.test.ts` (9 checks) and
+  `packages/compiler/src/ssg.test.ts` (relative `.vsk` import, both body modes).
+- Focused tests pass; `packages/adapter` `tsc --noEmit` clean.
 
 ### Test app dependency workflow
 
@@ -44,67 +62,67 @@ Complete the Vesk performance improvements, especially automatic static generati
 
 Test app build succeeds with:
 
-- 29 prerendered routes.
+- **28 prerendered routes** through the real SSR pipeline.
 - Dynamic routes remain SSR.
 - 1 external component found.
 - Layout, API, middleware, events, static assets, docs, SEO, and client chunks generated.
 
-Automatic SSG intentionally skips or fails pages when they cannot be rendered without live request/data context. The build currently reports failures for routes that use:
+Automatic SSG classifies every other literal route explicitly (no silent
+failures). Current build log exclusions:
 
-- relative `useFetch()` calls at build time;
-- route-specific unavailable data layers;
-- unresolved local component registrations in build-only SSG rendering;
-- QR or other runtime-only module values.
-
-These failures are logged but do not fail the build. They should become route opt-out decisions or explicit build-time SSR context, not silent skips.
+- `/`, `/apierr`, `/async`, `/posts`, `/portal`, `/portal/guides` — `route
+  fetches data at build time`.
+- `/dataerror` — render returned 500 (its data layer is unavailable during
+  build).
+- `/mw-page-to-api`, `/mw-rewrite` — render returned 500 (no rewrite dispatch
+  at build). These must stay SSR: `prod-server` serves prerendered files before
+  middleware, so prerendering them would shadow the rewrite.
 
 ## Hydration State / Known Risk
 
-Production hydration is not yet fully confirmed. A browser attempt was made with the test app on port 3012, but the process/browser portion was interrupted and no final pass/fail summary is available.
+Production hydration is now verified on the prerendered build:
 
-The remaining risk is that automatic SSG can produce HTML correctly but hydrate it against a different layout/page path or omit a client bootstrap.
+- Served `test-app/dist` with `startProdServer` on port 3099.
+- `VESK_E2E=1 VESK_E2E_PROD_PORT=3099 npx tsx tests/production-hydration-test.mjs`
+  → **77 passed, 0 failed**.
+- `/about`, `/blog`, `/root-components` hydrate from prerendered HTML with zero
+  JS errors; SPA nav, back/forward, async data nav and repeated data navigation
+  all pass; all hydration markers consumed; no twins/orphans; middleware/API
+  cookies and headers behave.
 
-Before treating SSG as complete, verify:
-
-- root layout remains intact;
-- page markers are claimed exactly once;
-- full reload hydrates static and interactive routes;
-- SPA navigation hydrates into the same layout slot;
-- no fresh-node/twin SSR elements appear;
-- prerendered route scripts and chunks exist and load;
-- dynamic route fallback remains SSR;
-- static routes do not execute unnecessary SSR/request logic;
-- hydration tests pass in production mode.
+Remaining risk: `getStaticProps`/`getStaticPaths` pages still render through the
+compiler `ssg()` fallback, so they do not get the full client bootstrap yet.
+No test-app fixture uses them.
 
 ## Required Next Commands
 
-Run from `/home/joechristophers/Desktop/vesk`:
+Run from `/root/vesk`:
 
 ```bash
 npx tsx packages/cli/src/build-packages.ts
 npm run typecheck
 npx tsx packages/adapter/src/static.test.ts
+npx tsx packages/compiler/src/ssg.test.ts
 ```
 
 Run the test-app build:
 
 ```bash
-cd test-app
-npm run build
-npm run start -- --port 3012
+node scripts/refresh-testapp-deps.mjs   # repack + reinstall fresh CI tarballs
+cd test-app && npm run build
 ```
 
-From another terminal, find Chromium and run:
+Verify production hydration on the prerendered build (the probe builds its own
+output unless `VESK_E2E=1`):
 
 ```bash
-cd /home/joechristophers/Desktop/vesk
-CHROMIUM_PATH=/path/to/chromium \
-VESK_TEST_TARGET=production \
-BASE=http://localhost:3012 \
-node tests/hydration-test.mjs
+npx tsx tests/production-hydration-test.mjs
+
+# or against an already-running prod server (e.g. test-app/dist on :3099):
+VESK_E2E=1 VESK_E2E_PROD_PORT=3099 npx tsx tests/production-hydration-test.mjs
 ```
 
-If Chromium is unavailable at a standard location, the repository probe has a default Termux path:
+Chromium default Termux path:
 
 ```text
 /data/data/com.termux/files/usr/bin/chromium-browser
@@ -128,36 +146,38 @@ If Chromium is unavailable at a standard location, the repository probe has a de
 
 ## Critical Remaining Fixes
 
-1. Automatic SSG must preserve imports/component registry.
-   - Build-only SSG currently loses some imported components despite a successful normal SSR build.
-   - `broken`, `comp-test`, and `root-components` are known examples.
+1. **DONE — imports/component registry during SSG.** Rendering through the
+   generated SSR function preserves the registry; `sourcePath` is forwarded in
+   the compiler fallback. `broken`, `comp-test`, `root-components`, `qr-test`
+   now prerender.
 
-2. Build-time `useFetch()` needs a safe SSG policy.
-   - Relative URLs fail outside a running server.
-   - Add build-time origin/data dispatch or explicit route opt-out.
+2. **DONE (classification) / optional enhancement** — build-time `useFetch()`
+   routes are classified SSR with an explicit skip rather than prerendering an
+   empty shell. A later enhancement is in-process `/api` dispatch (roadmap #6)
+   so data pages can join SSG.
 
-3. `dataerror` and QR routes need explicit opt-out/dynamic classification.
-   - They should not appear as silently failed SSG candidates if their behavior requires runtime data or browser-only libraries.
+3. **DONE — `dataerror` and QR routes are classified.** `dataerror` is skipped
+   (render 500); `qr-test` now renders and prerenders successfully.
 
-4. Static route classification must be AST-based and explicit.
-   - Do not infer all literal routes as static from source text alone.
-   - Add route metadata/opt-out support so middleware, data fetching, browser-only behavior, and runtime parameters are classified reliably.
+4. **DONE — AST-based classification.** `readRouteModuleFlags()` reads the AST;
+   `export const prerender = false` / `ssg = false` opt-outs are supported.
 
-5. SSG output must be tested with layout chains and hydration.
-   - Verify root layout, standalone layout, nested layout, dynamic layout, marker identity, and SPA navigation.
+5. **DONE — SSG output tested with layouts and hydration.** Production build
+   served and `production-hydration-test.mjs` passed 77/77 (root layout, full
+   reload, SPA nav, back/forward, markers, no twins/orphans).
 
 6. Fix the Posts resource warning.
    - `const postsResource = useFetch(...)` is computed once in the affected test app and benchmark; bindings should inline or use `derived()` if required.
 
 7. Do not stop at green build output.
    - The final gate is:
-     - clean typecheck/build;
-     - 29 test-app prerendered pages or explicit expected exclusions;
-     - browser hydration pass;
-     - no layout/footer order drift;
-     - no twins or orphaned SSR nodes;
-     - `vx` production server still hydrates and serves all prerendered routes;
-     - benchmark rerun shows SSG improvement while retaining hydration.
+     - clean typecheck/build ✅
+     - 28 test-app prerendered pages or explicit expected exclusions ✅
+     - browser hydration pass ✅ (77/77 on the prerendered build)
+     - no layout/footer order drift ✅
+     - no twins or orphaned SSR nodes ✅
+     - `vx` production server still hydrates and serves all prerendered routes ⏳
+     - benchmark rerun shows SSG improvement while retaining hydration ⏳
 
 ## Optimization Roadmap to Exceed Next.js
 
