@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.2 — 2026-12-07
+
+_No breaking changes._
+
+### Fixes
+
+- **adapter:** run middleware for prerendered pages
+
 ## 0.9.1 — 2026-12-07
 
 _No breaking changes._
