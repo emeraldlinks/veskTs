@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.0 — 2026-12-07
+
+_No breaking changes._
+
+### Features
+
+- add automatic SSG and fix scaffold typings
+
 ## 0.8.13 — 2026-12-06
 
 _No breaking changes._

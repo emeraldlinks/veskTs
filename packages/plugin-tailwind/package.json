@@ -1,6 +1,6 @@
 {
   "name": "@vesk/plugin-tailwind",
-  "version": "0.8.13",
+  "version": "0.9.0",
   "type": "module",
   "description": "Tailwind CSS v4 plugin for Vesk",
   "main": "./dist/index.js",
