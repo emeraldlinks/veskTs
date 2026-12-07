@@ -147,6 +147,27 @@ check('generated AGENTS.md documents canonical APIs', () => {
   }
 });
 
+check('generated scaffold has typed boundary and card props', () => {
+  const notFound = readFileSync(join(project, 'app', 'not-found.vsk'), 'utf8');
+  const errorPage = readFileSync(join(project, 'app', 'error.vsk'), 'utf8');
+  const posts = readFileSync(join(project, 'app', 'posts', 'page.vsk'), 'utf8');
+  assert.ok(notFound.includes('interface NotFoundProps'));
+  assert.ok(notFound.includes('component NotFound404(props: NotFoundProps)'));
+  assert.ok(errorPage.includes('interface ErrorPageProps'));
+  assert.ok(errorPage.includes('component ErrorPage(props: ErrorPageProps)'));
+  assert.ok(posts.includes('interface PostCardProps'));
+  assert.ok(posts.includes('component PostCard(props: PostCardProps)'));
+});
+
+check('generated scaffold avoids known TypeScript literal and catch pitfalls', () => {
+  const posts = readFileSync(join(project, 'app', 'posts', 'page.vsk'), 'utf8');
+  const statements = readFileSync(join(project, 'app', 'statements', 'page.vsk'), 'utf8');
+  assert.ok(posts.includes('postsResource.error instanceof Error'));
+  assert.ok(!statements.includes('switch (score)'));
+  assert.ok(statements.includes('String(obj[key as keyof typeof obj])'));
+  assert.ok(statements.includes('(e as Error).message'));
+});
+
 rmSync(temp, { recursive: true, force: true });
 console.log(`\nResults: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 process.exit(failed > 0 ? 1 : 0);

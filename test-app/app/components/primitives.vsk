@@ -10,7 +10,7 @@ import { primitive, leaf, track } from '@vesk/runtime'
 
 // Presentational + zero-arg safe: reading props.children must not throw even
 // when the component is called directly as `PrimBadge()` with no props.
-const PrimBadge = primitive((props) => `<span class="prim-badge">${props.label ?? 'no-label'}</span>`)
+const PrimBadge = primitive((props: PrimBadgeProps) => `<span class="prim-badge">${props.label ?? 'no-label'}</span>`)
 
 // Behavioural: owns its own tracked state, so it implements the leaf ABI rather
 // than the primitive contract.
@@ -20,10 +20,10 @@ const PrimBadge = primitive((props) => `<span class="prim-badge">${props.label ?
 // handler in that string would be inert markup (and an SSR-HTML violation).
 // The page therefore drives the leaf through a prop with a normal `onClick`
 // button, and this leaf's own `track` is what makes it re-render reactively.
-const PrimCounter = leaf((props) => {
-	const &[local] = track(0)
+const PrimCounter = leaf((props: PrimCounterProps) => {
+	const local = track(0)
 	return `<div class="prim-counter">
-		<span class="prim-count">${local + (props.bump ?? 0)}</span>
+		<span class="prim-count">${local.get() + (props.bump ?? 0)}</span>
 		<span class="prim-suffix">${props.suffix ?? ''}</span>
 	</div>`
 })
@@ -31,7 +31,7 @@ const PrimCounter = leaf((props) => {
 // A multi-root primitive: the number of roots changes with the prop, so every
 // re-render has to splice a fresh range and drop the old one. A single-root
 // swap cannot express this, which is why it is worth its own assertion.
-const PrimPair = primitive((props) => {
+const PrimPair = primitive((props: PrimPairProps) => {
 	if (props.n % 2 === 0) { return `<i class="pair-a">a${props.n}</i><b class="pair-b">b${props.n}</b>` }
 	return `<i class="pair-a">a${props.n}</i>`
 })
@@ -41,7 +41,7 @@ component PrimBadgeUse {
 	// `function B(props) { return props.children }` throws here. The result is
 	// reduced to a plain string so the assertion does not depend on raw-HTML
 	// injection (a `{…}` container escapes, by design).
-	const zeroArg = PrimBadge()
+	const zeroArg = String(PrimBadge())
 	const &[bump] = track(0)
 	// Called as a component tag with no attributes — the compiler passes `{}`.
 	<PrimBadge />
@@ -58,3 +58,16 @@ component PrimBadgeUse {
 }
 
 export { PrimBadge, PrimCounter, PrimPair, PrimBadgeUse }
+
+interface PrimBadgeProps {
+	label?: string
+}
+
+interface PrimCounterProps {
+	bump?: number
+	suffix?: string
+}
+
+interface PrimPairProps {
+	n: number
+}

@@ -100,6 +100,26 @@ export async function generateSsgRoutes(
             const message = e instanceof Error ? e.message : String(e);
             console.error(`vesk: SSG failed for ${pagePath}: ${message}`);
           }
+        } else {
+          // Automatic SSG: literal routes with no ISR revalidation may be
+          // prerendered safely. Dynamic and catch-all routes remain SSR/ISR.
+          const isLiteralRoute = !node.isDynamic && !node.isCatchAll;
+          const isIsrRoute = (node._revalidate ?? 0) > 0;
+          if (isLiteralRoute && !isIsrRoute) {
+            try {
+              const result = await ssg(src, null, undefined, {
+                ...ssgOptions,
+                sourcePath: pagePath,
+              });
+              const htmlPath = resolve(prerenderDir, node.fullPath === '/' ? 'index.html' : `${node.fullPath.slice(1)}.html`);
+              mkdirSync(resolve(htmlPath, '..'), { recursive: true });
+              writeFileSync(htmlPath, result.html);
+              results.push({ path: node.fullPath, html: htmlPath, static: result.static });
+            } catch (e) {
+              const message = e instanceof Error ? e.message : String(e);
+              console.error(`vesk: automatic SSG failed for ${pagePath}: ${message}`);
+            }
+          }
         }
       }
       await walk(node.children || []);

@@ -9,7 +9,7 @@ interface FieldProps {
 	name: string;
 	label?: string;
 	rules?: ValidationRule[];
-	children?: string | Node;
+	children?: unknown;
 	errorClass?: string;
 	class?: string;
 	style?: string;
@@ -17,7 +17,7 @@ interface FieldProps {
 }
 
 interface FormProps {
-	children?: string | Node;
+	children?: unknown;
 	onSubmit?: (data: Record<string, unknown>, form: HTMLFormElement) => void | Promise<void>;
 	onError?: (err: unknown) => void;
 	onSuccess?: (res: Response) => void;
