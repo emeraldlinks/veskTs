@@ -91,7 +91,7 @@ export function generatePlatformHandlerSource(input: PlatformHandlerInput): stri
     imports += `import { handle as ${id} } from ${JSON.stringify(funcPath)};\n`;
     const revalidate = r._revalidate != null ? `revalidate: ${r._revalidate}, ` : '';
     const tags = r._isrTags ? `tags: ${JSON.stringify(r._isrTags)}, ` : '';
-    pushEntry(r.fullPath, 'ssr', id, `, ${revalidate}${tags}`);
+    pushEntry(r.fullPath, 'ssr', id, `, ${revalidate}${tags}middleware: ${r._hasMiddlewareChain === true}, `);
   }
 
   for (const r of apiRoutes) {
@@ -166,6 +166,15 @@ async function __invokeRoute(route, request) {
   }
 }
 
+function __servePrerendered(pathname) {
+  return new Response(null, {
+    status: 308,
+    headers: {
+      Location: '/_vesk/static/public' + (pathname.endsWith('/') ? pathname + 'index.html' : pathname + '.html'),
+    },
+  });
+}
+
 async function __dispatchRewrite(rewrite, request) {
   const target = new URL(rewrite, request.url);
   const method = (request.method || 'GET').toUpperCase();
@@ -176,6 +185,11 @@ async function __dispatchRewrite(rewrite, request) {
   // The generated API/SSR wrapper skips its inline middleware for a rewrite:
   // root middleware already ran, and the source route owns the onion.
   Object.defineProperty(targetRequest, '__veskSkipMiddleware', { value: true });
+  const wantsPrerenderStatic = request[Symbol.for('vesk.prerenderStatic')] === true;
+  if (wantsPrerenderStatic) {
+    Object.defineProperty(targetRequest, Symbol.for('vesk.prerenderStatic'), { value: true });
+    if (__prerendered.has(target.pathname)) return __servePrerendered(target.pathname);
+  }
 
   for (const route of __routes) {
     if (!__sharedMatchPath(route.path, target.pathname)) continue;
@@ -187,6 +201,7 @@ async function __dispatchRewrite(rewrite, request) {
   });
 }
 globalThis.__vesk_dispatch_rewrite = __dispatchRewrite;
+globalThis.__vesk_serve_prerendered = __servePrerendered;
 
 export async function handleRequest(request) {
   try {
@@ -207,10 +222,6 @@ ${serverStoreLine}
       }
       return origFetch(input, init);
     };
-
-  if (__prerendered.has(pathname) && !isDataRequest) {
-    return new Response(null, { status: 308, headers: { Location: '/_vesk/static/public' + (pathname.endsWith('/') ? pathname + 'index.html' : pathname + '.html') } });
-  }
 
   // Serve the SSR-data handoff the page references (script tag /ssr-data.js?t=...).
   // The render stashed the payload in the shared global store — mirror the node
@@ -257,10 +268,39 @@ ${eventsStartLine}
     };
   }
 ${eventsRequestLine}
+  // Prerendered pages still run request-time middleware (Next.js parity).
+  // Dispatch through the route's generated function, which executes the full
+  // inline chain and then returns the static redirect via
+  // globalThis.__vesk_serve_prerendered. Chain-less routes redirect directly.
+  if (!isDataRequest && __prerendered.has(url.pathname)) {
+    for (const route of __routes) {
+      if (route.type !== 'ssr' || route.path !== url.pathname || !route.middleware) continue;
+      Object.defineProperty(request, Symbol.for('vesk.prerenderStatic'), { value: true });
+      return await __invokeRoute(route, request);
+    }
+    return __servePrerendered(url.pathname);
+  }
   if (${hasMwLiteral}) {
     const mwResult = await __executeMw(mwCtx);
     if (mwResult.response) return mwResult.response;
     if (mwResult.rewriteUrl) url.pathname = mwResult.rewriteUrl;
+  }
+  // A rewrite may land on a prerendered page. If the target has its own
+  // middleware chain, dispatch through it so nested middleware runs and the
+  // static redirect is still returned. Otherwise serve the static redirect and
+  // merge any headers the root middleware queued.
+  if (!isDataRequest && __prerendered.has(url.pathname)) {
+    for (const route of __routes) {
+      if (route.type !== 'ssr' || !route.middleware) continue;
+      const params = __sharedMatchPath(route.path, url.pathname);
+      if (!params) continue;
+      Object.defineProperty(request, Symbol.for('vesk.prerenderStatic'), { value: true });
+      return await __invokeRoute(route, request);
+    }
+    const staticRes = __servePrerendered(url.pathname);
+    const pending = mwCtx.__pendingHeaders;
+    if (pending) for (const key of Object.keys(pending)) staticRes.headers.set(key, pending[key]);
+    return staticRes;
   }
   // Expose root middleware locals to API/SSR handlers (which seed their own
   // ctx.locals from this before running route-level middleware).

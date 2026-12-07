@@ -58,7 +58,7 @@ export async function middleware(ctx: MiddlewareContext, next: MiddlewareNext) {
           "**Dev** — the compiler executor runs the chain and hands the final render to the route.",
           "**Node production** — per-route SSR/API functions embed the chain; the production server also has the root `server/middleware.js` executor.",
           "**Serverless and edge** — platform builds inline the same executor into the SSR/API functions, so pass-through response mutation behaves the same on Cloudflare, Vercel, Netlify, Deno and AWS.",
-          "**Scope** — static files and prerendered output are served before middleware. Middleware applies to requests that reach the server/API/SSR pipeline.",
+          "**Scope** — asset files under `public/` are served before middleware. Prerendered pages are not: middleware runs for their requests too. Node production runs the page's full chain and then returns the prerendered HTML; platform builds run the chain and return a `308` to the prerendered file, so auth checks, redirects, rewrites and cookies apply per request.",
         ],
       },
       { kind: "h2", text: "MiddlewareContext" },

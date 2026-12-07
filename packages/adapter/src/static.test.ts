@@ -36,6 +36,7 @@ mkdirSync(join(appDir, 'opted'), { recursive: true });
 mkdirSync(join(appDir, 'ssr'), { recursive: true });
 mkdirSync(join(appDir, 'ssrfetch'), { recursive: true });
 mkdirSync(join(appDir, 'ssr500'), { recursive: true });
+mkdirSync(join(appDir, 'skipmw'), { recursive: true });
 mkdirSync(funcDir, { recursive: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -46,10 +47,14 @@ writeFileSync(join(appDir, 'opted', 'page.vsk'), '// getStaticProps in this comm
 writeFileSync(join(appDir, 'ssr', 'page.vsk'), 'export component Ssr {\n\t<h1>From SSR function</h1>\n}\n');
 writeFileSync(join(appDir, 'ssrfetch', 'page.vsk'), 'export component SsrFetch {\n\t<h1>Fetches</h1>\n}\n');
 writeFileSync(join(appDir, 'ssr500', 'page.vsk'), 'export component Ssr500 {\n\t<h1>Errors</h1>\n}\n');
+writeFileSync(join(appDir, 'skipmw', 'page.vsk'), 'export component SkipMw {\n\t<h1>Skips middleware</h1>\n}\n');
 
 writeFileSync(join(funcDir, 'ssr.mjs'), `export async function handle() {\n  return new Response('<!DOCTYPE html><html><body><div id="root"><h1>From SSR function</h1></div><script type="module" src="/_vesk/static/client.js"></script></body></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });\n}\n`);
 writeFileSync(join(funcDir, 'ssrfetch.mjs'), `export async function handle() {\n  await fetch('http://localhost/api/items').catch(() => undefined);\n  return new Response('<html><body><div id="root"><h1>Fetches</h1></div></body></html>', { status: 200, headers: { 'content-type': 'text/html' } });\n}\n`);
 writeFileSync(join(funcDir, 'ssr500.mjs'), `export async function handle() {\n  return new Response('boom', { status: 500, headers: { 'content-type': 'text/html' } });\n}\n`);
+// Mirrors a route whose middleware rewrites elsewhere: at build time the SSR
+// function must be told to render the route itself, not follow middleware.
+writeFileSync(join(funcDir, 'skipmw.mjs'), `export async function handle(request) {\n  if (request.__veskSkipMiddleware !== true) {\n    return new Response('middleware ran during prerender', { status: 500, headers: { 'content-type': 'text/html' } });\n  }\n  return new Response('<html><body><div id="root"><h1>Skips middleware</h1></div></body></html>', { status: 200, headers: { 'content-type': 'text/html' } });\n}\n`);
 
 const tree: RouteNode[] = [
   route('/', ''),
@@ -59,6 +64,7 @@ const tree: RouteNode[] = [
   route('/ssr', 'ssr'),
   route('/ssrfetch', 'ssrfetch'),
   route('/ssr500', 'ssr500'),
+  route('/skipmw', 'skipmw', { hasMiddleware: true }),
 ];
 
 const skips: string[] = [];
@@ -66,6 +72,7 @@ const ssrFunctions = new Map<string, string>([
   ['/ssr', join(funcDir, 'ssr.mjs')],
   ['/ssrfetch', join(funcDir, 'ssrfetch.mjs')],
   ['/ssr500', join(funcDir, 'ssr500.mjs')],
+  ['/skipmw', join(funcDir, 'skipmw.mjs')],
 ]);
 
 let failed = 0;
@@ -123,6 +130,12 @@ try {
     if (results.some((r) => r.path === '/ssr500')) throw new Error('500 route was prerendered');
     if (!skips.some((s) => s === '/ssr500: render returned 500')) throw new Error(`missing 500 skip (${skips.join(' | ')})`);
   }, 'automatic SSG skips non-200 renders');
+
+  check(() => {
+    const entry = results.find((r) => r.path === '/skipmw');
+    if (!entry) throw new Error(`middleware route was not prerendered (${skips.join(' | ')})`);
+    if (!readFileSync(entry.html, 'utf-8').includes('Skips middleware')) throw new Error('prerender content missing');
+  }, 'automatic SSG renders middleware routes with middleware skipped');
 
   check(() => {
     const flags = readRouteModuleFlags('// getStaticProps\nexport component X {\n\t<h1>hi</h1>\n}\n');

@@ -1,4 +1,5 @@
 import puppeteer from 'puppeteer-core';
+import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -19,6 +20,7 @@ function assert(cond, msg) {
 
 async function main() {
   let httpServer;
+  const staticHtml = new Map();
   if (!process.env.VESK_E2E) {
     const outDir = resolve(root, 'test-app', '.vesk', 'prod-test');
 
@@ -31,7 +33,25 @@ async function main() {
     const configMod = await import(resolve(root, 'test-app/vesk.config.ts'));
     const config = configMod.default || {};
     const plugins = config.plugins || [];
-    await build(appDir, { outDir, publicDir, codeSplit: true, plugins });
+    // Mirror the CLI: `ssg: {}` (or any non-false value) turns on prerendering.
+    // The middleware/static tests below are only meaningful when the build
+    // actually produced prerendered pages.
+    const ssg = config.ssg !== undefined && config.ssg !== false;
+    await build(appDir, { outDir, publicDir, codeSplit: true, plugins, ssg });
+    const manifestConfig = JSON.parse(readFileSync(resolve(outDir, 'config.json'), 'utf-8'));
+    const prerenderedPaths = (manifestConfig.prerendered || []).map((entry) => entry.path);
+    for (const path of ['/about', '/blog', '/mw-rewrite', '/mw-rewrite-target', '/mw-page-to-api']) {
+      if (!prerenderedPaths.includes(path)) {
+        throw new Error(`production-hydration-test expects ${path} to be prerendered (got ${prerenderedPaths.join(', ')})`);
+      }
+    }
+    // Keep the on-disk HTML so the assertions below prove the *static* file is
+    // what the middleware chain returns, not a fresh dynamic render that
+    // happens to look the same.
+    for (const path of ['/about', '/blog', '/mw-rewrite-target']) {
+      const entry = manifestConfig.prerendered.find((r) => r.path === path);
+      staticHtml.set(path, readFileSync(resolve(outDir, entry.file), 'utf-8'));
+    }
     httpServer = await startProdServer(outDir, { port: PORT });
     await new Promise(r => setTimeout(r, 1000));
   }
@@ -62,6 +82,47 @@ async function main() {
     assert(body.headerMap === true, 'prod API headers() returns a Map');
     assert(body.headerAmbient === 'prod-header', 'prod API headers().get');
     assert(body.headerSize >= 2, 'prod API headers() includes request headers');
+  }
+
+  // Prerendered pages still run request-time middleware (Next.js parity):
+  // static HTML is served *through* the middleware chain, so cookies, rewrites
+  // and response headers apply per request instead of being baked at build.
+  {
+    const res = await fetch(BASE + '/about', {
+      headers: { cookie: 'session=prod-static-cookie', 'x-probe': 'prod-static-header' },
+    });
+    assert(res.headers.get('x-session-seen') === 'prod-static-cookie', 'prod middleware runs for prerendered page (cookie)');
+    assert(res.headers.get('x-header-probe') === 'prod-static-header', 'prod middleware runs for prerendered page (header)');
+    assert(res.headers.get('x-header-map') === '1', 'prod middleware ctx.headers is a Map on prerendered page');
+    const html = await res.text();
+    assert(html.includes('About Vesk'), 'prerendered page still serves its static HTML');
+    if (staticHtml.size > 0) assert(html === staticHtml.get('/about'), 'prerendered /about is served byte-for-byte from disk');
+  }
+
+  {
+    const res = await fetch(BASE + '/blog');
+    const html = await res.text();
+    assert(res.headers.get('x-blog-mw') === 'active', 'nested middleware runs for prerendered /blog');
+    if (staticHtml.size > 0) assert(html === staticHtml.get('/blog'), 'prerendered /blog is served byte-for-byte from disk');
+  }
+
+  // SPA data navigation to a prerendered page must stay dynamic (JSON payload),
+  // not receive the static document.
+  {
+    const res = await fetch(BASE + '/about', { headers: { 'x-vesk-data': '1' } });
+    const type = res.headers.get('content-type') || '';
+    assert(type.includes('application/json'), 'data navigation to prerendered page returns JSON');
+  }
+
+  // A page rewrite whose target is prerendered serves the target's static HTML
+  // after the middleware rewrite (and never the source page).
+  {
+    const res = await fetch(BASE + '/mw-rewrite');
+    const html = await res.text();
+    assert(res.status === 200, 'rewrite to prerendered target returns 200');
+    assert(html.includes('Middleware rewrite target'), 'rewrite serves the prerendered target');
+    assert(!html.includes('Middleware rewrite source'), 'rewrite does not serve the source page');
+    if (staticHtml.size > 0) assert(html === staticHtml.get('/mw-rewrite-target'), 'rewrite serves the target static file byte-for-byte');
   }
 
   browser = await puppeteer.launch({

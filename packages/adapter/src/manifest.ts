@@ -53,6 +53,7 @@ export function generateManifest(
     };
     if (r._revalidate != null) entry.revalidate = r._revalidate;
     if (r._isrTags) entry.tags = r._isrTags;
+    if (r._hasMiddlewareChain) entry.middleware = true;
     routeEntries.push(entry);
   }
   // Same precedence rule as the API entries below, and for the same reason:

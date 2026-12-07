@@ -440,6 +440,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
         writeFileSync(funcPath, funcCode, 'utf-8');
         serverImportEntries.push(funcPath);
         ssrFunctions.set(node.fullPath, funcPath);
+        node._hasMiddlewareChain = mwCode !== null;
         const pagePath = resolve(appDir, node.sourceDir, 'page.vsk');
         if (existsSync(pagePath)) {
           const src = readFileSync(pagePath, 'utf-8');

@@ -38,7 +38,7 @@ process.on('exit', () => {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 interface TestInput {
-  ssrRoutes: Array<{ fullPath: string }>;
+  ssrRoutes: Array<{ fullPath: string; _hasMiddlewareChain?: boolean }>;
   apiRoutes: Array<{ fullPath: string }>;
   prerenderedPaths: string[];
   hasMiddleware: boolean;
@@ -259,6 +259,73 @@ export async function handle(request) {
       assert(res.status === 200, `expected 200, got ${res.status}`);
       const body = await res.text();
       assert(body.includes('// no ssr data'), `expected no-op script body, got: ${body}`);
+    });
+  });
+
+  await describe('prerendered pages run middleware before the static redirect', async () => {
+    stageAdapter();
+    stageCompiler();
+    const appDir = join(tmpRoot, 'prerender-app');
+    const fnsDir = join(tmpRoot, 'server', 'functions');
+    mkdirSync(fnsDir, { recursive: true });
+    writeFileSync(join(fnsDir, 'index.js'), `
+export async function handle() {
+  return new Response('<h1>home</h1>', { headers: { 'Content-Type': 'text/html' } });
+}
+`);
+    // Simulates the generated SSR wrapper: when the platform handler marks the
+    // request, the route's middleware has already run and the static target is
+    // returned through the shared serve hook.
+    writeFileSync(join(fnsDir, 'pre.js'), `
+export async function handle(request) {
+  if (request[Symbol.for('vesk.prerenderStatic')]) {
+    const res = globalThis.__vesk_serve_prerendered(new URL(request.url).pathname);
+    res.headers.set('x-pre-static', 'yes');
+    return res;
+  }
+  return new Response('dynamic /pre', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+}
+`);
+    writeFileSync(join(fnsDir, 'plain.js'), `
+export async function handle() {
+  return new Response('dynamic /plain', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+}
+`);
+    const { generatePlatformHandlerSource } = await importStaged();
+    const src = generatePlatformHandlerSource({
+      ssrRoutes: [
+        { fullPath: '/' },
+        { fullPath: '/pre', _hasMiddlewareChain: true },
+        { fullPath: '/plain' },
+      ],
+      apiRoutes: [],
+      prerenderedPaths: ['/pre', '/plain'],
+      hasMiddleware: false,
+      appDir,
+    });
+    assert(src.includes('middleware: true'), 'expected middleware flag on the prerendered SSR route entry');
+    assert(src.includes("Symbol.for('vesk.prerenderStatic')"), 'expected the prerender marker in dispatch');
+    const entry = join(tmpRoot, 'prerender-handler-entry.js');
+    writeFileSync(entry, src);
+    const { handleRequest } = await import(pathToFileURL(entry).href);
+
+    await it('dispatches a middleware-backed prerendered page through its route function', async () => {
+      const res = await handleRequest(new Request('http://test.local/pre'));
+      assert(res.status === 308, `expected 308, got ${res.status}`);
+      assert(res.headers.get('location') === '/_vesk/static/public/pre.html', `unexpected Location: ${res.headers.get('location')}`);
+      assert(res.headers.get('x-pre-static') === 'yes', 'expected the route middleware/response headers to survive');
+    });
+
+    await it('still serves a chain-less prerendered page as a static redirect', async () => {
+      const res = await handleRequest(new Request('http://test.local/plain'));
+      assert(res.status === 308, `expected 308, got ${res.status}`);
+      assert(res.headers.get('location') === '/_vesk/static/public/plain.html', `unexpected Location: ${res.headers.get('location')}`);
+    });
+
+    await it('keeps prerendered SPA data navigation dynamic (JSON/route render)', async () => {
+      const res = await handleRequest(new Request('http://test.local/pre', { headers: { 'x-vesk-data': '1' } }));
+      assert(res.status === 200, `expected 200, got ${res.status}`);
+      assert((await res.text()) === 'dynamic /pre', 'expected the route function to render instead of redirecting');
     });
   });
 

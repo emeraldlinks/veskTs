@@ -37,12 +37,19 @@ export { resolveRequestUrl } from '@vesk/adapter/src/server-core';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// Cross-module marker on the `Request` handed to a generated SSR function:
+// "serve this route's prerendered file instead of rendering it". Registered so
+// the function's generated code (a separate module) can read the same symbol.
+const PRERENDER_STATIC = Symbol.for('vesk.prerenderStatic');
+
 interface BuildConfigRoute {
   path: string;
   type: 'ssr' | 'api';
   function: string;
   revalidate?: number;
   tags?: string[];
+  /** SSR only: the generated function runs a middleware chain around the page. */
+  middleware?: boolean;
 }
 
 interface BuildConfig {
@@ -187,6 +194,33 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
     return functionFailures.get(funcPath);
   }
 
+  const prerenderedEntries = buildConfig.prerendered || [];
+
+  /**
+   * Read a prerendered document. Returns `null` when the path is not static, so
+   * callers fall through to the normal SSR/API dispatch instead of answering a
+   * 404 for a missing file.
+   */
+  function prerenderedResponse(pathname: string): Response | null {
+    const entry = prerenderedEntries.find(r => r.path === pathname);
+    if (!entry) return null;
+    const htmlPath = resolve(outDir, entry.file);
+    if (!existsSync(htmlPath)) return null;
+    return new Response(readFileSync(htmlPath), {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+
+  function hasPrerendered(pathname: string): boolean {
+    return prerenderedEntries.some(r => r.path === pathname);
+  }
+
+  // Generated SSR functions call this from inside the middleware onion: a
+  // prerendered page must still run request-time middleware (cookies, auth,
+  // rewrites) before its static HTML is returned.
+  (globalThis as Record<string, unknown>).__vesk_serve_prerendered = (pathname: string) => prerenderedResponse(pathname);
+
   async function loadFunction(funcPath: string): Promise<SsrFunctionModule | null> {
     if (functionCache.has(funcPath)) return functionCache.get(funcPath)!;
     if (functionFailures.has(funcPath)) return null;
@@ -222,6 +256,18 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       ? ({ method, headers: request.headers, body: request.body, duplex: 'half' } as RequestInit & { duplex: 'half' })
       : { method, headers: request.headers });
     Object.defineProperty(targetRequest, '__veskSkipMiddleware', { value: true });
+    const wantsPrerenderStatic = (request as unknown as Record<symbol, unknown>)[PRERENDER_STATIC] === true;
+    if (wantsPrerenderStatic) {
+      Object.defineProperty(targetRequest, PRERENDER_STATIC, { value: true });
+    }
+
+    // A rewrite may land on a prerendered page: serve its static file instead
+    // of rendering the target again. Data requests (SPA navigation) skip this
+    // and go to the target's SSR function so they still receive JSON.
+    if (wantsPrerenderStatic) {
+      const staticTarget = prerenderedResponse(target.pathname);
+      if (staticTarget) return staticTarget;
+    }
 
     const notFound = new Response(JSON.stringify({ error: 'Rewrite target not found' }), {
       status: 404,
@@ -447,18 +493,6 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       }
     }
 
-    if (buildConfig.prerendered) {
-      const prerendered = buildConfig.prerendered.find(r => r.path === url.pathname);
-      if (prerendered) {
-        const htmlPath = resolve(outDir, prerendered.file);
-        if (existsSync(htmlPath)) {
-          res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(readFileSync(htmlPath));
-          return;
-        }
-      }
-    }
-
     const requestCookies = parseCookies(String(req.headers.cookie || ''));
     if (url.pathname === '/_vesk/middleware' && middlewareMod) {
       const targetPath = url.searchParams.get('path') || '/';
@@ -525,6 +559,43 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
         log.error('request: onRequest error:', e instanceof Error ? e.message : e);
       }
     }
+
+    // Prerendered documents run their route's middleware chain and then return
+    // the static file, matching Next.js: middleware executes on every request,
+    // even for statically generated pages. This happens before the root-only
+    // `server/middleware.js` so the root middleware is not executed twice (the
+    // generated function's chain already contains it). SPA data requests
+    // (`x-vesk-data`) stay dynamic: they need JSON, not HTML.
+    const isDataRequest = req.headers['x-vesk-data'] === '1';
+    if (!isDataRequest && hasPrerendered(url.pathname)) {
+      const route = buildConfig.routes.find(r => r.type === 'ssr' && r.middleware && matchPath(r.path, url.pathname));
+      if (route) {
+        const mod = await loadFunction(route.function);
+        if (!mod) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('Internal Server Error');
+          return;
+        }
+        const params = matchPath(route.path, url.pathname) || {};
+        const webRequest = makeWebRequest(req, url.href, maxBodyBytes, params);
+        Object.defineProperty(webRequest, PRERENDER_STATIC, { value: true });
+        const prevReq = (globalThis as Record<string, unknown>).__vesk_request;
+        (globalThis as Record<string, unknown>).__vesk_request = mwCtx;
+        try {
+          const response = await withSecurityScope(() => mod.handle(webRequest));
+          await deliverResponse(res, response);
+        } finally {
+          (globalThis as Record<string, unknown>).__vesk_request = prevReq;
+        }
+        return;
+      }
+      const staticResponse = prerenderedResponse(url.pathname);
+      if (staticResponse) {
+        await deliverResponse(res, staticResponse);
+        return;
+      }
+    }
+
     if (middlewareMod) {
       const mwResult = await middlewareMod.execute(mwCtx);
       if (mwResult.response) {
@@ -533,6 +604,44 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       }
       if (mwResult.rewriteUrl) {
         url.pathname = mwResult.rewriteUrl;
+      }
+    }
+
+    // A rewrite may land on a prerendered page. If the target has its own
+    // middleware chain, dispatch through it so nested middleware runs and the
+    // static HTML is still returned (marked prerender-static). If it has no
+    // chain, serve the static file directly and merge any headers the root
+    // middleware queued.
+    if (!isDataRequest && hasPrerendered(url.pathname)) {
+      const route = buildConfig.routes.find(r => r.type === 'ssr' && r.middleware && matchPath(r.path, url.pathname));
+      if (route) {
+        const mod = await loadFunction(route.function);
+        if (!mod) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('Internal Server Error');
+          return;
+        }
+        const params = matchPath(route.path, url.pathname) || {};
+        const webRequest = makeWebRequest(req, url.href, maxBodyBytes, params);
+        Object.defineProperty(webRequest, PRERENDER_STATIC, { value: true });
+        const prevReq = (globalThis as Record<string, unknown>).__vesk_request;
+        (globalThis as Record<string, unknown>).__vesk_request = mwCtx;
+        try {
+          const response = await withSecurityScope(() => mod.handle(webRequest));
+          await deliverResponse(res, response);
+        } finally {
+          (globalThis as Record<string, unknown>).__vesk_request = prevReq;
+        }
+        return;
+      }
+      const staticTarget = prerenderedResponse(url.pathname);
+      if (staticTarget) {
+        const pending = mwCtx.__pendingHeaders as Record<string, string> | undefined;
+        if (pending) {
+          for (const [name, value] of Object.entries(pending)) staticTarget.headers.set(name, value);
+        }
+        await deliverResponse(res, staticTarget);
+        return;
       }
     }
     // Expose root middleware locals to API/SSR handlers (which seed their own

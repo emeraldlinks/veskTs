@@ -35,12 +35,44 @@ Complete the Vesk performance improvements, especially automatic static generati
   `packages/compiler/src/ssg.test.ts` (relative `.vsk` import, both body modes).
 - Focused tests pass; `packages/adapter` `tsc --noEmit` clean.
 
+### Middleware on prerendered pages
+
+- `prod-server` no longer serves a prerendered file before middleware. A
+  prerendered document request is dispatched through the route's generated SSR
+  function, which runs the full inline chain (root + nested) and then, marked
+  with `Symbol.for('vesk.prerenderStatic')`, returns the static HTML from
+  `globalThis.__vesk_serve_prerendered`. Cookies, auth checks, redirects,
+  rewrites, and pending response headers therefore apply per request to static
+  pages.
+- `static.ts` marks the build-time render request `__veskSkipMiddleware`, so
+  middleware decisions are not baked into the HTML. This also let
+  `/mw-rewrite` and `/mw-page-to-api` prerender instead of returning 500.
+- `dispatchRewrite` propagates the prerender marker and serves a rewritten
+  static target file; a root-middleware rewrite onto a prerendered path is
+  served statically with the middleware's pending headers merged in. SPA data
+  requests (`x-vesk-data: 1`) stay dynamic.
+- The manifest records `middleware: true` for SSR routes with a chain so
+  chain-less prerendered pages still take the direct static path.
+- Platform builds match this: the universal handler marks prerendered SSR
+  routes, dispatches them through the route function after events (so the
+  inline chain runs), and installs `__vesk_serve_prerendered` (308 to
+  `/_vesk/static/public/...`) including marker propagation through
+  `__dispatchRewrite` and rewrite-to-static handling.
+- Tests: `static.test.ts` 10/10; `platform-handler.test.ts` 18/18 (new
+  middleware-backed prerender, chain-less redirect, SPA data nav); production
+  hydration builds with `ssg` like the CLI and asserts middleware headers on
+  prerendered `/about` + `/blog`, byte-for-byte static bodies,
+  rewrite-to-static-target, and JSON data nav — **89 passed, 0 failed**. Also
+  green: `ssr-function.test.ts` 56/56, `middleware.test.ts` 11/11,
+  `manifest.test.ts` 16/16, `prod-server-origin.test.ts` 5/5,
+  `npm run typecheck`.
+
 ### Test app dependency workflow
 
 - Rebuilt framework packages with `npx tsx packages/cli/src/build-packages.ts`.
 - Repacked framework packages and placed them in `test-app/tarballs/`.
 - Reinstalled test-app dependencies from the tarballs.
-- Test-app production build now completes and reports 29 prerendered pages.
+- Test-app production build now completes and reports 30 prerendered pages.
 
 ### Test-app build fixes
 
@@ -62,7 +94,7 @@ Complete the Vesk performance improvements, especially automatic static generati
 
 Test app build succeeds with:
 
-- **28 prerendered routes** through the real SSR pipeline.
+- **30 prerendered routes** through the real SSR pipeline.
 - Dynamic routes remain SSR.
 - 1 external component found.
 - Layout, API, middleware, events, static assets, docs, SEO, and client chunks generated.
@@ -74,17 +106,20 @@ failures). Current build log exclusions:
   fetches data at build time`.
 - `/dataerror` — render returned 500 (its data layer is unavailable during
   build).
-- `/mw-page-to-api`, `/mw-rewrite` — render returned 500 (no rewrite dispatch
-  at build). These must stay SSR: `prod-server` serves prerendered files before
-  middleware, so prerendering them would shadow the rewrite.
+
+`/mw-page-to-api` and `/mw-rewrite` now prerender: the build-time render skips
+middleware, so their rewrites are applied per request by the prod server
+instead of being followed (and 500ing) during SSG.
 
 ## Hydration State / Known Risk
 
 Production hydration is now verified on the prerendered build:
 
 - Served `test-app/dist` with `startProdServer` on port 3099.
-- `VESK_E2E=1 VESK_E2E_PROD_PORT=3099 npx tsx tests/production-hydration-test.mjs`
-  → **77 passed, 0 failed**.
+- `npx tsx tests/production-hydration-test.mjs` → **89 passed, 0 failed**.
+  The probe builds with `ssg` (matching the CLI) and additionally verifies
+  prerendered middleware, byte-for-byte static bodies, rewrite-to-static, and
+  JSON data navigation.
 - `/about`, `/blog`, `/root-components` hydrate from prerendered HTML with zero
   JS errors; SPA nav, back/forward, async data nav and repeated data navigation
   all pass; all hydration markers consumed; no twins/orphans; middleware/API
@@ -172,8 +207,8 @@ Chromium default Termux path:
 7. Do not stop at green build output.
    - The final gate is:
      - clean typecheck/build ✅
-     - 28 test-app prerendered pages or explicit expected exclusions ✅
-     - browser hydration pass ✅ (77/77 on the prerendered build)
+     - 30 test-app prerendered pages or explicit expected exclusions ✅
+     - browser hydration pass ✅ (89/89 on the prerendered build)
      - no layout/footer order drift ✅
      - no twins or orphaned SSR nodes ✅
      - `vx` production server still hydrates and serves all prerendered routes ⏳
@@ -188,11 +223,13 @@ currently true in v0.8.13. Treat percentage claims as goals until reproducible r
 
 - Automatically classify literal routes as SSG only when the page/layout data graph is
   proven build-time-safe.
-- Prerender HTML and metadata once, then serve files directly before middleware, route
-  module loading, SSR store setup, or compression work.
+- Prerender HTML and metadata once, then serve files *through* request-time
+  middleware (so auth/rewrites/headers still apply), skipping route module
+  loading and SSR store setup when the route has no middleware chain.
 - Emit immutable, content-hashed static assets and a short static-route manifest.
 - Cache prerendered HTML in memory for zero-disk-file lookups on repeated requests.
-- Add a production static fast path before middleware unless middleware is configured.
+- Fast-path chain-less prerendered routes directly; routes with middleware run
+  the inline chain and then return the static file (`__vesk_serve_prerendered`).
 - Expected gain: sub-millisecond route dispatch on warm local production requests and
   roughly 2–20 ms warm page TTFB over loopback, matching or beating Next.js static output.
 

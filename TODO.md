@@ -2,6 +2,51 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Middleware runs for prerendered pages (2026-12-07):**
+
+- [x] **Prerendered pages now run request-time middleware (Next.js parity).**
+      `prod-server` no longer serves the static file before middleware. A
+      prerendered document request is dispatched through the route's generated
+      SSR function, which runs the full inline chain (root + nested) and then,
+      marked with `Symbol.for('vesk.prerenderStatic')`, returns the static HTML
+      from `globalThis.__vesk_serve_prerendered`. Cookies, auth checks,
+      redirects, rewrites, and pending response headers therefore apply per
+      request to static pages.
+- [x] **SSG renders the route's own content.** `static.ts` marks the build-time
+      render request `__veskSkipMiddleware`, so middleware decisions are never
+      baked into the HTML. This also unblocked `/mw-rewrite` and
+      `/mw-page-to-api`: they previously returned 500 at build because the
+      build-time renderer followed their rewrite with no dispatch target
+      installed. Test-app now prerenders **30 pages** (was 28).
+- [x] **Rewrites to prerendered targets serve the target's static file.**
+      `dispatchRewrite` propagates the prerender marker and returns the target
+      HTML instead of re-rendering; a root-middleware rewrite that lands on a
+      prerendered path is served statically with the middleware's pending
+      headers merged in. SPA data requests (`x-vesk-data: 1`) still go dynamic
+      so they receive JSON.
+- [x] The manifest records `middleware: true` for SSR routes with a chain
+      (`RouteNode._hasMiddlewareChain`), so prod can dispatch only pages that
+      actually need the onion and still fast-path chain-less pages.
+- [x] **Platform builds match the Node behavior.** The generated universal
+      handler now records `middleware` on SSR route entries and dispatches
+      prerendered document requests through the route function after events /
+      before the standalone root middleware (same double-run avoidance as
+      prod). It installs `__vesk_serve_prerendered` (308 to
+      `/_vesk/static/public/...`), propagates the marker through
+      `__dispatchRewrite`, and serves a rewritten prerendered target directly.
+      Chain-less prerendered routes still redirect without loading the route.
+      `platform-handler.test.ts` 18/18 (new: middleware-backed prerender,
+      chain-less prerender, SPA data nav). Docs updated
+      (`vesk-doc/src/content/docs-middleware.ts`).
+- [x] Tests: `static.test.ts` 10/10 (middleware-skipped build render);
+      `tests/production-hydration-test.mjs` now builds with `ssg` like the CLI
+      and asserts prerendered `/about` + `/blog` run middleware, their bodies
+      are byte-for-byte the files on disk, rewrites to a static target serve
+      that file, and data navigation stays JSON — **89 passed, 0 failed**.
+      Also green: `ssr-function.test.ts` 56/56, `middleware.test.ts` 11/11,
+      `manifest.test.ts` 16/16, `prod-server-origin.test.ts` 5/5; root
+      `npm run typecheck` exit 0.
+
 **Automatic SSG via the real SSR pipeline (2026-12-07):**
 
 - [x] **Automatic SSG no longer uses the compiler's standalone `ssg()` doc.**
@@ -25,22 +70,22 @@
       `route fetches data at build time` skip instead of silently prerendering
       an empty/loading shell. Also skips non-200, non-HTML, SSR-error, and
       request-time handoff scripts (`/ssr-data.js?t=`, `/store-init.js?t=`).
-- [x] Test-app build: **28 prerendered pages**, all other literal routes
-      explicitly skipped with reasons (`/`, `/apierr`, `/async`, `/posts`,
-      `/portal`, `/portal/guides` fetch; `/dataerror`, `/mw-page-to-api`,
-      `/mw-rewrite` return 500). Middleware-rewrite pages must stay SSR —
-      prod serves prerendered HTML before middleware, so prerendering them
-      would shadow the rewrite.
+- [x] Test-app build: **30 prerendered pages** (up from 28 once middleware
+      rewrites were no longer followed at build time). Other literal routes
+      are explicitly skipped with reasons (`/`, `/apierr`, `/async`, `/posts`,
+      `/portal`, `/portal/guides` fetch; `/dataerror` returns 500).
 - [x] Tests: `packages/adapter/src/static.test.ts` 9/9 (SSR-function render,
       fetch skip, non-200 skip, AST flags/opt-out, fallback);
       `packages/compiler/src/ssg.test.ts` 12/12 (relative `.vsk` import in both
       body modes); `packages/adapter` `tsc --noEmit` clean; packages rebuilt.
 - [x] **Production hydration verified on the prerendered build.**
       `test-app` `vesk build` output served with `startProdServer`, then
-      `VESK_E2E=1 npx tsx tests/production-hydration-test.mjs` →
-      **77 passed, 0 failed**. `/about`, `/blog`, `/root-components` hydrate
-      from prerendered HTML with zero JS errors, SPA nav/back/forward works,
-      all hydration markers consumed, no twins/orphans.
+      `npx tsx tests/production-hydration-test.mjs` →
+      **89 passed, 0 failed** (up from 77). `/about`, `/blog`,
+      `/root-components` hydrate from prerendered HTML with zero JS errors, SPA
+      nav/back/forward works, all hydration markers consumed, no twins/orphans,
+      and prerendered pages still run middleware before their static HTML is
+      returned.
 - [ ] Remaining from handoff: in-process build-time `/api` dispatch (roadmap
       #6) so data pages can join automatic SSG (today they are classified SSR);
       `getStaticProps`/`getStaticPaths` pages still use the compiler renderer

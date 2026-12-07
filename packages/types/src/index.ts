@@ -32,6 +32,8 @@ export interface RouteNode {
   /** ISR: seconds after which the cached page may be revalidated. */
   _revalidate?: number;
   _isrTags?: string[];
+  /** True when this route has any middleware in its ancestry (root or nested). */
+  _hasMiddlewareChain?: boolean;
   _pageName?: string;
   _layoutName?: string;
   _errorName?: string;
@@ -778,6 +780,8 @@ export interface ManifestRouteEntry {
   function: string;
   revalidate?: number;
   tags?: string[];
+  /** SSR only: true when the generated function wraps the page in middleware. */
+  middleware?: boolean;
 }
 
 export interface ManifestActionEntry {

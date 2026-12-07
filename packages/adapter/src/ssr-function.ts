@@ -596,6 +596,18 @@ let htmlFnCode: string;
       // mutations in pass-through middleware land on the real response.
       '    const __runRoute = async () => {',
       '      const url = __ctx.url;',
+      // A prerendered page still runs request-time middleware (cookies, auth,
+      // rewrites). The prod server marks the request and installs
+      // `__vesk_serve_prerendered`; returning the static file here lands it
+      // inside the middleware onion, so pending headers/cookies are applied by
+      // `__executeMw` exactly as they are for a dynamic render.
+      '      if (request && request[Symbol.for("vesk.prerenderStatic")]) {',
+      '        const __serve = globalThis.__vesk_serve_prerendered;',
+      '        if (typeof __serve === "function") {',
+      '          const __served = await __serve(url.pathname);',
+      '          if (__served) return __served;',
+      '        }',
+      '      }',
       indentedRunRoute,
       '    };',
       // See api-function.ts: the host dispatcher marks a rewritten request so
@@ -621,6 +633,17 @@ let htmlFnCode: string;
     const indentedRender = dataCode.split('\n').map(l => l ? `  ${l}` : '').join('\n');
     bodyCode = [
       '  // Request context for SSR helpers (useParams/useRequest, relative useFetch resolution).',
+      // No middleware in the ancestry: the prod server still flags prerendered
+      // document requests so the static file is served through the normal
+      // response path (security headers, compression, events) instead of a
+      // second render.
+      '  if (request && request[Symbol.for("vesk.prerenderStatic")]) {',
+      '    const __serve = globalThis.__vesk_serve_prerendered;',
+      '    if (typeof __serve === "function") {',
+      '      const __served = await __serve(url.pathname);',
+      '      if (__served) return __served;',
+      '    }',
+      '  }',
       '  const prevReq = globalThis.__vesk_request;',
       '  globalThis.__vesk_request = VeskRequest.from(request, { params });',
       '  try {',

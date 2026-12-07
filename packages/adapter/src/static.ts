@@ -131,6 +131,13 @@ async function renderWithSsrFunction(
   const request = new Request(new URL(routePath, 'http://localhost'), {
     headers: { accept: 'text/html' },
   });
+  // Build-time rendering captures the route's own output, exactly like
+  // Next.js: middleware runs per request (it can read cookies/auth headers and
+  // rewrite or short-circuit), so baking its build-time result into the HTML
+  // would freeze one request's decision. Skipping the inline chain also means
+  // a route whose middleware rewrites elsewhere still gets a valid prerender;
+  // the rewrite is applied at request time by the prod server.
+  Object.defineProperty(request, '__veskSkipMiddleware', { value: true });
 
   // Build-time renders must be deterministic: a page that fetches data is a
   // runtime/dynamic route unless the data is available without a live server.
