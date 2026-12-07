@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.1 — 2026-12-07
+
+_No breaking changes._
+
+### Fixes
+
+- **adapter,compiler:** make automatic SSG hydrate via the real SSR pipeline
+
 ## 0.9.0 — 2026-12-07
 
 _No breaking changes._
