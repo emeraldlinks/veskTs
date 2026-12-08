@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.4 — 2026-12-08
+
+_No breaking changes._
+
+### Fixes
+
+- prerender local api data routes for ssg
+
 ## 0.9.3 — 2026-12-08
 
 _No breaking changes._
