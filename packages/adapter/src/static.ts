@@ -99,11 +99,22 @@ export interface SsgRenderContext {
    * client bootstrap.
    */
   ssrFunctions?: Map<string, string>;
+  /**
+   * `route.fullPath` -> built `server/api/<name>.js` for local API routes.
+   * During build-time rendering, relative `/api/...` fetches are dispatched
+   * in-process to these handlers so data pages can be prerendered without a
+   * live server.
+   */
+  apiFunctions?: Map<string, string>;
   /** Informational skip log (defaults to stderr). */
   onSkip?: (routePath: string, reason: string) => void;
 }
 
 interface SsrFunctionModule {
+  handle?: (request: Request) => Promise<Response>;
+}
+
+interface ApiFunctionModule {
   handle?: (request: Request) => Promise<Response>;
 }
 
@@ -116,9 +127,24 @@ function skipReason(error: unknown): string {
   return message || 'render failed';
 }
 
+function toUrl(input: RequestInfo | URL): URL | null {
+  try {
+    if (typeof input === 'string') return new URL(input, 'http://localhost');
+    if (input instanceof URL) return new URL(input.toString());
+    if (input && typeof input === 'object' && 'url' in input && typeof (input as Request).url === 'string') {
+      return new URL((input as Request).url, 'http://localhost');
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function renderWithSsrFunction(
   funcPath: string,
   routePath: string,
+  apiFunctions?: Map<string, string>,
+  ssrDataAssetDir?: string,
 ): Promise<RenderedRoute | { skip: string }> {
   let mod: SsrFunctionModule;
   try {
@@ -139,18 +165,34 @@ async function renderWithSsrFunction(
   // the rewrite is applied at request time by the prod server.
   Object.defineProperty(request, '__veskSkipMiddleware', { value: true });
 
-  // Build-time renders must be deterministic: a page that fetches data is a
-  // runtime/dynamic route unless the data is available without a live server.
-  // Trap fetch during the render so we can classify instead of prerendering a
-  // loading/empty shell (the failure mode a non-awaited useFetch produces).
-  // Returning a resolved empty JSON response (rather than rejecting) avoids
-  // useFetch retry storms and unhandled rejections; the render result is
-  // discarded and the route is classified SSR either way.
+  // Build-time renders dispatch local /api/* fetches in-process so data pages
+  // can prerender without a live server. External or unmatched requests are
+  // treated as runtime-only and keep the route out of SSG.
   const probe = { fetched: false };
   const realFetch = globalThis.fetch;
-  globalThis.fetch = ((_input: RequestInfo | URL, _init?: RequestInit) => {
+  const apiMods = new Map<string, ApiFunctionModule>();
+  (globalThis as Record<string, unknown>).__vesk_ssr_inline_data = true;
+  if (ssrDataAssetDir) (globalThis as Record<string, unknown>).__vesk_ssr_data_asset_dir = ssrDataAssetDir;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = toUrl(input);
+    if (url && url.origin === 'http://localhost' && url.pathname.startsWith('/api/')) {
+      const func = apiFunctions?.get(url.pathname);
+      if (func) {
+        let apiMod = apiMods.get(func);
+        if (!apiMod) {
+          apiMod = (await import(fileImportUrl(func, Date.now()))) as ApiFunctionModule;
+          apiMods.set(func, apiMod);
+        }
+        if (typeof apiMod.handle === 'function') {
+          const req = input instanceof Request
+            ? new Request(url, input)
+            : new Request(url, init);
+          return await apiMod.handle(req);
+        }
+      }
+    }
     probe.fetched = true;
-    return Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }));
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
 
   let status: number;
@@ -168,6 +210,8 @@ async function renderWithSsrFunction(
     html = await response.text();
   } finally {
     globalThis.fetch = realFetch;
+    delete (globalThis as Record<string, unknown>).__vesk_ssr_inline_data;
+    delete (globalThis as Record<string, unknown>).__vesk_ssr_data_asset_dir;
   }
 
   if (status !== 200) return { skip: `render returned ${status}` };
@@ -202,6 +246,7 @@ export async function generateSsgRoutes(
 
   const ssgOptions: Record<string, unknown> = { plugins, headExtra, cssUrls };
   const ssrFunctions = context.ssrFunctions;
+  const apiFunctions = context.apiFunctions;
   const onSkip = context.onSkip || ((routePath: string, reason: string) => {
     console.error(`vesk: ssg skip ${routePath} — ${reason}`);
   });
@@ -262,7 +307,7 @@ export async function generateSsgRoutes(
   async function renderAutomatic(node: RouteNode, pagePath: string, src: string): Promise<void> {
     const funcPath = ssrFunctions?.get(node.fullPath);
     if (funcPath) {
-      const rendered = await renderWithSsrFunction(funcPath, node.fullPath);
+      const rendered = await renderWithSsrFunction(funcPath, node.fullPath, apiFunctions, resolve(outDir, "static", "ssr-data"));
       if ('skip' in rendered) {
         onSkip(node.fullPath, rendered.skip);
         return;
@@ -290,7 +335,7 @@ export async function generateSsgRoutes(
         const urlPath = (entry as Record<string, unknown>).path as string || node.fullPath;
         const funcPath = ssrFunctions?.get(node.fullPath);
         if (funcPath) {
-          const rendered = await renderWithSsrFunction(funcPath, urlPath);
+          const rendered = await renderWithSsrFunction(funcPath, urlPath, apiFunctions, resolve(outDir, "static", "ssr-data"));
           if ('skip' in rendered) {
             onSkip(urlPath, rendered.skip);
             continue;

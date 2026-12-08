@@ -483,6 +483,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
 
   markPhase('server runtime + ssr functions');
   const apiRoutes: ApiRouteNode[] = [];
+  const apiFunctions = new Map<string, string>();
   async function walkApi(nodes: ApiRouteNode[]): Promise<void> {
     for (const node of nodes) {
       if (node.filePath) {
@@ -498,6 +499,8 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
         const { funcPath, funcCode, name } = await generateApiFunction(node, apiDir, outDir, { middlewareCode: mwCode });
         writeFileSync(funcPath, funcCode, 'utf-8');
         serverImportEntries.push(funcPath);
+        const apiPath = node.fullPath === '/' ? '/api' : `/api${node.fullPath}`;
+        apiFunctions.set(apiPath, funcPath);
         apiRoutes.push(node);
         console.error(`vesk build: api  → server/api/${name}.js  (${node.fullPath})${mwCode ? ' [mw]' : ''}`);
       }
@@ -536,7 +539,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
     const cssUrls = resolveCssUrls({
       enabled: hasBuiltGlobalCss(outDir),
     });
-    prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls, { ssrFunctions });
+    prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls, { ssrFunctions, apiFunctions });
     console.error(`vesk build: ssg   → prerendered/  (${prerenderedRoutes.length} pages)`);
   }
 

@@ -2191,7 +2191,10 @@ function idxOfQuote(s: string, from: number): number {
  * costs nothing: the binding scan only runs when a stale candidate exists.
  */
 function warnStaleConstBindings(comp: ComponentIR, file: string): void {
-  // Pass 1: every tracked/derived name, at ANY depth.
+  // Pass 1: every tracked/derived name, at ANY depth. Raw cell handles
+  // (`rawName`, the stable object from `const &[v, cell] = track()`) are
+  // intentionally excluded: the handle identity never changes, so passing it
+  // (e.g. `useFetch(..., { into: cell })`) is not a snapshotting read.
   const reactive = new Set<string>();
   const eachNode = (nodes: IRNode[], fn: (n: IRNode) => void): void => {
     for (const n of nodes) {
@@ -2209,7 +2212,6 @@ function warnStaleConstBindings(comp: ComponentIR, file: string): void {
   eachNode(comp.body, (n) => {
     if (!(n instanceof TrackDecl)) return;
     reactive.add(n.name);
-    if (n.rawName) reactive.add(n.rawName);
   });
   if (reactive.size === 0) return;
 
