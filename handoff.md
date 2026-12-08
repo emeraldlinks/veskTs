@@ -1,4 +1,4 @@
-# Handoff: Automatic SSG + Production Hydration Verification
+# Handoff: Vesk-to-Vanilla Static Performance Work
 
 ## Objective
 
@@ -429,3 +429,99 @@ Future create-vesk release verification must:
 4. Run `npm run build`.
 5. Assert generated route pages, API route, layout, and boundary files exist.
 6. Start the app and run a smoke browser/hydration pass.
+
+## Latest Benchmark Rerun (2026-12-07)
+
+Latest source is Vesk `0.9.2` and Next.js `16.5.0`, Node `v26.10.0`, 30 warm local requests per route.
+
+| Route | Vesk median | Next.js median | Winner |
+|---|---:|---:|---|
+| `/` | 8.28 ms | 5.43 ms | Next.js |
+| `/about` | 6.83 ms | 5.00 ms | Next.js |
+| `/blog` | 5.09 ms | 6.37 ms | Vesk |
+| `/posts` | 168.05 ms | 5.28 ms | Next.js |
+| `/statements` | 5.25 ms | 6.61 ms | Vesk |
+| `/api/posts` | 4.85 ms | 8.05 ms | Vesk |
+
+Latest build results:
+
+- Vesk static pages: `/`, `/about`, `/blog`, `/statements`.
+- Vesk `/posts` correctly skipped SSG because it fetches `/api/posts` at build time.
+- Vesk production output: `3.7 MB`.
+- Next.js `.next`: `29 MB`.
+- Vesk largest runtime/artifact: `220,591 bytes`.
+- Vesk static pages now approach Next.js loopback latency and beat Next.js on `/blog`, `/statements`, and `/api/posts` in this run.
+- Vesk `/posts` remains the main dynamic gap and requires in-process API dispatch or an explicit static/ISR data policy.
+
+Benchmark status:
+
+- Static correctness/hydration: substantially improved.
+- Static TTFB: competitive.
+- Dynamic data route: not competitive until SSR API dispatch and/or caching are implemented.
+- API route: competitive and faster in this run.
+- Final release benchmark must include throughput/concurrency and browser TTI; this rerun is TTFB-only.
+
+## Handoff: Vesk-to-Vanilla Static Performance Work
+
+### Completed this session
+
+- Added startup indexing for prerendered route paths.
+- Added startup preload of every prerendered HTML file into memory.
+- Added precomputed SHA-1 ETags and Brotli/Gzip cached representations.
+- Added a production-server cache test asserting exact build bytes remain stable after disk changes.
+- Added and preserved middleware-compatible static serving semantics.
+- Added docs UI production opt-out to `create-vesk` (`dev: true`, `prod: false`).
+- Added a benchmark directory containing one minimal Vesk app and one direct `node:http` vanilla app.
+- Verified production cache, SSG, and scaffold tests.
+
+### Direct static bypass status
+
+Partially implemented:
+
+- Prerender entries are indexed in `prerenderedByPath`.
+- HTML, ETags, lengths, Brotli, and Gzip are preloaded at server startup.
+- Middleware-backed prerender routes still dispatch through the route/middleware chain.
+- SPA `x-vesk-data` requests remain dynamic.
+- A final chain-less direct Node response branch still needs completion and benchmark verification.
+
+Do not claim direct-node parity until the final branch avoids:
+
+- SSR function loading,
+- response-pipeline setup,
+- middleware setup,
+- route scans,
+- security wrapper setup,
+- disk reads,
+- and synchronous compression.
+
+### Output-size progress
+
+- Production docs UI was changed to opt out for newly scaffolded apps.
+- Docs-off `vx` build measured approximately `1.6 MB`, down from `3.7 MB` with Swagger assets enabled.
+- OpenAPI/intelligence output remains separately configurable.
+- The output directory still needs route-level, CSS-level, and server-level budgets.
+
+### Pending implementation
+
+1. Finish chain-less direct static response handler.
+2. Move it before security/rate-limit/middleware/response-pipeline work only for proven static routes.
+3. Add conditional GET `304` tests.
+4. Add HEAD, ETag, cache-control, Vary, Brotli, Gzip, and byte-size tests.
+5. Preserve middleware-backed static route behavior.
+6. Implement route/API in-process dispatch.
+7. Add layout fragment and ISR cache tiers.
+8. Add zero-JS static subtree emission.
+9. Rebuild and benchmark `/bench/vesk` against `/bench/vanilla`.
+
+### Remaining benchmark target
+
+Warm loopback static targets:
+
+- `/`: median within `1–3 ms` of vanilla.
+- `/about`: median within `1–3 ms` of vanilla.
+- p95 within `1–5 ms` of vanilla.
+- Equal or smaller response bytes where markup features are equivalent.
+- Static route output without framework runtime JS.
+- `/api` and dynamic routes measured separately.
+
+Final benchmark must report median/p95/p99 TTFB, throughput, cold start, memory, CPU, response bytes, first-load JS, and Chromium TTI/hydration. The former Next.js benchmark is removed from the repo benchmark target.

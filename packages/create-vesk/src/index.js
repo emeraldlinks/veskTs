@@ -82,7 +82,7 @@ writeFileSync(join(targetDir, 'vesk.config.ts'), [
 	`\t}),`,
 	`\tdocs: {`,
 	`\t\tdev: true,`,
-	`\t\tprod: true,`,
+	`\t\tprod: false,`,
 	`\t\tauth: {`,
 	`\t\t\tcredentials: 'omit',`,
 	`\t\t\tsession: {`,

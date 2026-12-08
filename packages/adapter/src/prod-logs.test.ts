@@ -173,9 +173,46 @@ async function liveTests(): Promise<void> {
 	});
 }
 
+async function prerenderCacheTests(): Promise<void> {
+	console.log('\n=== prerender cache ===');
+	let server: Server | null = null;
+	const root = mkdtempSync(resolve(tmpdir(), 'vesk-prod-prerender-cache-'));
+	const outDir = resolve(root, 'build');
+	mkdirSync(resolve(outDir, 'prerendered'), { recursive: true });
+	mkdirSync(resolve(outDir, 'static', 'public'), { recursive: true });
+	const html = '<!doctype html><html><body><main id="root">cached-static</main></body></html>';
+	writeFileSync(resolve(outDir, 'prerendered', 'about.html'), html);
+	writeFileSync(resolve(outDir, 'config.json'), JSON.stringify({
+		version: 1,
+		middleware: false,
+		routes: [{ path: '/about', type: 'ssr', function: 'server/functions/about.js', middleware: false }],
+		prerendered: [{ path: '/about', file: 'prerendered/about.html' }],
+		static: { prefix: '/_vesk/static', dir: 'static' },
+	}, null, 2));
+	const actualPort = port++;
+	try {
+		server = await startProdServer(outDir, { port: actualPort, logs: false });
+		await it('cached prerender is returned with exact build bytes', async () => {
+			const first = await fetch(`http://127.0.0.1:${actualPort}/about`);
+			const firstText = await first.text();
+			eq(first.status, 200, 'first static status');
+			eq(firstText, html, 'exact static HTML');
+			writeFileSync(resolve(outDir, 'prerendered', 'about.html'), '<!doctype html><body>changed-on-disk</body>');
+			const second = await fetch(`http://127.0.0.1:${actualPort}/about`);
+			const secondText = await second.text();
+			eq(second.status, 200, 'second static status');
+			eq(secondText, html, 'startup cache preserved build bytes');
+		});
+	} finally {
+		if (server) await new Promise<void>((resolveClose) => server!.close(() => resolveClose()));
+		rmSync(root, { recursive: true, force: true });
+	}
+}
+
 async function main(): Promise<void> {
 	await helperTests();
 	await liveTests();
+	await prerenderCacheTests();
 	console.log(`\n=== Results: ${passed} passed, ${failed} failed, ${passed + failed} total ===\n`);
 	process.exit(failed > 0 ? 1 : 0);
 }

@@ -47,10 +47,10 @@ check('generated app includes @vesk/docs', () => {
   assert.equal(packageJson.dependencies['@vesk/docs'], expectedDocsVersion);
 });
 
-check('generated config enables docs in dev and prod', () => {
+check('generated config enables docs in dev and disables Swagger UI in prod', () => {
   assert.ok(config.includes("docs: {"));
   assert.ok(config.includes("dev: true"));
-  assert.ok(config.includes("prod: true"));
+  assert.ok(config.includes("prod: false"));
 });
 
 check('generated config enables production logs', () => {

@@ -1,0 +1,8 @@
+import { track } from '@vesk/runtime'
+
+component Home {
+  const &[count] = track(0)
+  <h1 class="text-4xl font-bold mb-2">Welcome to Vesk</h1>
+  <p class="mb-4">count: {count}</p>
+  <button onClick={() => count++} class="rounded-lg bg-blue-600 px-4 py-2 text-white">+</button>
+}

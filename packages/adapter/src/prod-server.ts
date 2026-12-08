@@ -1,5 +1,7 @@
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createRateLimiter, getClientIp, resolveComponentName, DEFAULT_MAX_BODY_BYTES } from '@vesk/compiler/src/server-codegen';
@@ -195,25 +197,57 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   }
 
   const prerenderedEntries = buildConfig.prerendered || [];
+  const prerenderedByPath = new Map<string, { path: string; file: string }>(
+    prerenderedEntries.map((entry) => [entry.path, entry]),
+  );
+  const prerenderedHtmlCache = new Map<string, Uint8Array>();
+  const prerenderedEtags = new Map<string, string>();
+  const prerenderedLengths = new Map<string, number>();
+  const prerenderedBrCache = new Map<string, Buffer>();
+  const prerenderedGzipCache = new Map<string, Buffer>();
+  for (const entry of prerenderedEntries) {
+    const htmlPath = resolve(outDir, entry.file);
+    if (existsSync(htmlPath)) {
+      const body = new Uint8Array(readFileSync(htmlPath));
+      const raw = Buffer.from(body);
+      prerenderedHtmlCache.set(entry.path, body);
+      prerenderedLengths.set(entry.path, raw.byteLength);
+      prerenderedEtags.set(entry.path, `"${createHash('sha1').update(raw).digest('base64').slice(0, 27)}"`);
+      if (raw.byteLength >= 1024) {
+        prerenderedBrCache.set(entry.path, brotliCompressSync(raw, {
+          params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
+        }));
+        prerenderedGzipCache.set(entry.path, gzipSync(raw, { level: 6 }));
+      }
+    }
+  }
 
   /**
-   * Read a prerendered document. Returns `null` when the path is not static, so
-   * callers fall through to the normal SSR/API dispatch instead of answering a
-   * 404 for a missing file.
+   * Read a prerendered document once, then serve the exact build bytes from
+   * memory. This removes exists/stat/read work from every static request.
+   * Missing files remain cache misses and fall through to normal SSR/API
+   * dispatch instead of becoming false 404s.
    */
   function prerenderedResponse(pathname: string): Response | null {
-    const entry = prerenderedEntries.find(r => r.path === pathname);
+    const entry = prerenderedByPath.get(pathname);
     if (!entry) return null;
-    const htmlPath = resolve(outDir, entry.file);
-    if (!existsSync(htmlPath)) return null;
-    return new Response(readFileSync(htmlPath), {
+
+    let body = prerenderedHtmlCache.get(pathname);
+    if (!body) {
+      const htmlPath = resolve(outDir, entry.file);
+      if (!existsSync(htmlPath)) return null;
+      body = new Uint8Array(readFileSync(htmlPath));
+      prerenderedHtmlCache.set(pathname, body);
+    }
+
+    return new Response(body as unknown as BodyInit, {
       status: 200,
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
 
   function hasPrerendered(pathname: string): boolean {
-    return prerenderedEntries.some(r => r.path === pathname);
+    return prerenderedByPath.has(pathname);
   }
 
   // Generated SSR functions call this from inside the middleware onion: a
