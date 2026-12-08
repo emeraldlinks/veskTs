@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.3 — 2026-12-08
+
+_No breaking changes._
+
+### Performance
+
+- add prerender cache and vanilla benchmark
+
 ## 0.9.2 — 2026-12-07
 
 _No breaking changes._
