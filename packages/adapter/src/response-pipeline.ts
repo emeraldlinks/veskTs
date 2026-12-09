@@ -250,14 +250,20 @@ export function installResponsePipeline(
 	function flush(extra?: Record<string, string | undefined>): void {
 		if (flushed) return;
 		flushed = true;
+		// HTTP header names are case-insensitive. Merge on the lowercased name so
+		// an override such as `Content-Length` replaces the captured
+		// `content-length` a handler may have used, instead of emitting both and
+		// letting Node keep whichever it sees first.
+		const merged = new Map<string, { key: string; value: string | number | string[] }>();
+		const put = (key: string, value: string | number | string[] | undefined): void => {
+			const lower = key.toLowerCase();
+			if (value === undefined) merged.delete(lower);
+			else merged.set(lower, { key, value });
+		};
+		for (const [key, value] of Object.entries(pendingHeaders)) put(key, value);
+		for (const [key, value] of Object.entries(extra || {})) put(key, value);
 		const headers: Record<string, string | number | string[]> = {};
-		for (const [key, value] of Object.entries(pendingHeaders)) {
-			if (value !== undefined) headers[key] = value;
-		}
-		for (const [key, value] of Object.entries(extra || {})) {
-			if (value === undefined) delete headers[key];
-			else headers[key] = value;
-		}
+		for (const { key, value } of merged.values()) headers[key] = value;
 		realWriteHead(pendingStatus, headers);
 	}
 
@@ -342,6 +348,18 @@ export function installResponsePipeline(
 
 	function finish(body: Buffer | null, endArgs: unknown[]): void {
 		const method = (req.method || 'GET').toUpperCase();
+		const headOnly = method === 'HEAD';
+		const endCallback = (): unknown[] => {
+			const cb = endArgs.find(arg => typeof arg === 'function');
+			return cb === undefined ? [] : [cb];
+		};
+		const endHead = (): void => {
+			// Node itself suppresses a HEAD body, but it does not infer the length
+			// a GET would have returned. Declare it here so HEAD and GET agree on
+			// Content-Length (and the caller's original end args are not replayed
+			// as a body).
+			(realEnd as (...args: unknown[]) => void)(...endCallback());
+		};
 
 		// Nothing to compress, tag or revalidate. Empty bodies include 204 and
 		// 304 responses, which must not carry a Content-Length anyway.
@@ -360,7 +378,7 @@ export function installResponsePipeline(
 		const canValidate = cacheable && pendingStatus === 200 && !hasNoStore(getHeader(pendingHeaders, 'cache-control'));
 
 		if (!canValidate) {
-			maybeCompress(body, endArgs);
+			maybeCompress(body, endArgs, headOnly, endHead);
 			return;
 		}
 
@@ -380,10 +398,24 @@ export function installResponsePipeline(
 		if (etag && !existingEtag) {
 			pendingHeaders = { ...pendingHeaders, ETag: etag };
 		}
-		maybeCompress(body, endArgs);
+		maybeCompress(body, endArgs, headOnly, endHead);
 	}
 
-	function maybeCompress(body: Buffer, endArgs: unknown[]): void {
+	function maybeCompress(body: Buffer, endArgs: unknown[], headOnly: boolean, endHead: () => void): void {
+		const declareIdentityLength = (): void => {
+			// Declare the identity length for GET and HEAD alike. `writeHead` has
+			// already run by the time the (buffered) body reaches Node, so without
+			// this Node falls back to chunked framing — and then HEAD, which gets
+			// the same headers minus the body, would advertise a length GET does
+			// not. Setting it here also lets clients size the transfer up front.
+			if (!getHeader(pendingHeaders, 'content-length')) {
+				pendingHeaders = { ...pendingHeaders, 'Content-Length': String(body.length) };
+			}
+		};
+		const endMaybeHead = (): void => {
+			if (headOnly) endHead();
+			else (realEnd as (...args: unknown[]) => void)(...endArgs);
+		};
 		// Below the threshold the bytes are identical whatever the client asks
 		// for, so no `Vary` is owed — announcing one would fragment caches for
 		// nothing. At or above it, the representation does vary by encoding and
@@ -391,14 +423,16 @@ export function installResponsePipeline(
 		if (compressEnabled
 			&& body.length < threshold
 			|| !encodingIsVariable()) {
+			declareIdentityLength();
 			flush();
-			(realEnd as (...args: unknown[]) => void)(...endArgs);
+			endMaybeHead();
 			return;
 		}
 		const encoding = negotiateEncoding(req.headers['accept-encoding']);
 		if (!encoding) {
+			declareIdentityLength();
 			flush({ Vary: withVary(getHeader(pendingHeaders, 'vary'), 'Accept-Encoding') });
-			(realEnd as (...args: unknown[]) => void)(...endArgs);
+			endMaybeHead();
 			return;
 		}
 		const compress = encoding === 'br' ? brotliCompressAsync : gzipAsync;
@@ -412,12 +446,13 @@ export function installResponsePipeline(
 				// costs the client CPU on every fetch for nothing.
 				if (flushed || streaming) {
 					flush();
-					(realEnd as (...args: unknown[]) => void)(...endArgs);
+					endMaybeHead();
 					return;
 				}
 				if (encoded.length >= body.length) {
+					declareIdentityLength();
 					flush({ Vary: withVary(getHeader(pendingHeaders, 'vary'), 'Accept-Encoding') });
-					(realEnd as (...args: unknown[]) => void)(...endArgs);
+					endMaybeHead();
 					return;
 				}
 				flush({
@@ -425,12 +460,14 @@ export function installResponsePipeline(
 					Vary: withVary(getHeader(pendingHeaders, 'vary'), 'Accept-Encoding'),
 					'Content-Length': String(encoded.length),
 				});
-				(realEnd as (...args: unknown[]) => void)(encoded);
+				if (headOnly) endHead();
+				else (realEnd as (...args: unknown[]) => void)(encoded);
 			})
 			.catch(() => {
 				// Compression must never be the reason a response is lost.
+				declareIdentityLength();
 				flush({ Vary: withVary(getHeader(pendingHeaders, 'vary'), 'Accept-Encoding') });
-				(realEnd as (...args: unknown[]) => void)(...endArgs);
+				endMaybeHead();
 			});
 	}
 

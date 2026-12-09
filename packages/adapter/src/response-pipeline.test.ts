@@ -144,6 +144,8 @@ const MEDIUM_TXT = `note: ${'lorem ipsum dolor sit amet '.repeat(20)}\n`;
 // PNG magic prefix followed by bytes that are already incompressible, so the
 // only possible reason to skip it is the content type.
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(2048, 7)]);
+// A prerendered document large enough to enter the build-time encoding cache.
+const PRE_HTML = `<!doctype html><html><body><p>${'prerendered '.repeat(200)}</p></body></html>`;
 
 let fixtureRoot = '';
 let outDir = '';
@@ -162,7 +164,9 @@ function writeFixture(): void {
 		routes: [
 			{ path: '/api/json', type: 'api', function: 'server/api-json.js' },
 			{ path: '/api/stream', type: 'api', function: 'server/api-stream.js' },
+			{ path: '/pre', type: 'ssr', function: 'server/pre-ssr.js' },
 		],
+		prerendered: [{ path: '/pre', file: 'static/public/pre.html' }],
 		static: { prefix: '/_vesk/static', dir: 'static' },
 	}, null, 2));
 
@@ -170,6 +174,8 @@ function writeFixture(): void {
 	writeFileSync(resolve(outDir, 'static', 'public', 'small.txt'), SMALL_TXT);
 	writeFileSync(resolve(outDir, 'static', 'public', 'medium.txt'), MEDIUM_TXT);
 	writeFileSync(resolve(outDir, 'static', 'public', 'logo.png'), PNG);
+	writeFileSync(resolve(outDir, 'static', 'public', 'pre.html'), PRE_HTML);
+	writeFileSync(resolve(outDir, 'server', 'pre-ssr.js'), 'export async function handle() { return new Response("dynamic"); }\n');
 	// A content-hashed asset under static/, so the immutable cache policy — and
 	// therefore the revalidation path — runs against the real production layout.
 	writeFileSync(resolve(outDir, 'static', 'client.a1b2c3d4e5.js'), BIG_JS);
@@ -320,6 +326,31 @@ async function liveTests(): Promise<void> {
 		eq(r.headers['content-length'], String(r.body.length), 'content-length');
 		eq(brotliDecompressSync(r.body).toString(), BIG_JS, 'body round-trips');
 	});
+	await it('HEAD declares the encoded length a GET would send and has no body', async () => {
+		const getRes = await get('/big.js', { headers: { 'accept-encoding': 'gzip' } });
+		const headRes = await get('/big.js', { method: 'HEAD', headers: { 'accept-encoding': 'gzip' } });
+		eq(headRes.status, 200, 'status');
+		eq(headRes.headers['content-encoding'], 'gzip', 'same encoding as GET');
+		eq(headRes.headers['content-length'], getRes.headers['content-length'], 'same encoded length as GET');
+		eq(headRes.body.length, 0, 'no body');
+	});
+	await it('HEAD negotiates identity without a coding', async () => {
+		const getRes = await get('/big.js');
+		const headRes = await get('/big.js', { method: 'HEAD' });
+		eq(headRes.status, 200, 'status');
+		eq(headRes.headers['content-encoding'], undefined, 'identity');
+		eq(headRes.headers['content-length'], String(BIG_JS.length), 'identity length declared');
+		eq(headRes.headers['content-length'], getRes.headers['content-length'], 'matches GET');
+		eq(headRes.body.length, 0, 'no body');
+	});
+	await it('HEAD on an API JSON route mirrors the GET headers', async () => {
+		const getRes = await get('/api/json', { headers: { 'accept-encoding': 'gzip' } });
+		const headRes = await get('/api/json', { method: 'HEAD', headers: { 'accept-encoding': 'gzip' } });
+		eq(headRes.status, 200, 'status');
+		eq(headRes.headers['content-encoding'], 'gzip', 'gzip');
+		eq(headRes.headers['content-length'], getRes.headers['content-length'], 'encoded length');
+		eq(headRes.body.length, 0, 'no body');
+	});
 	await it('honours br;q=0', async () => {
 		const r = await get('/big.js', { headers: { 'accept-encoding': 'br;q=0, gzip' } });
 		eq(r.headers['content-encoding'], 'gzip', 'content-encoding');
@@ -423,6 +454,39 @@ async function liveTests(): Promise<void> {
 	await it('announces Vary on a streamed response', async () => {
 		const r = await get('/api/stream', { headers: { 'accept-encoding': 'identity' } });
 		assert(/Accept-Encoding/i.test(r.headers.vary || ''), 'Vary must name Accept-Encoding');
+	});
+
+	console.log('\n=== prerendered documents ===');
+
+	await it('serves the precompressed copy the client negotiated', async () => {
+		const r = await get('/pre', { headers: { 'accept-encoding': 'gzip' } });
+		eq(r.status, 200, 'status');
+		eq(r.headers['content-encoding'], 'gzip', 'gzip');
+		eq(gunzipSync(r.body).toString(), PRE_HTML, 'round-trips');
+		eq(r.headers['content-length'], String(r.body.length), 'encoded length');
+		assert(/Accept-Encoding/i.test(r.headers.vary || ''), 'Vary');
+	});
+	await it('serves the cached bytes identity when no coding is accepted', async () => {
+		const r = await get('/pre');
+		eq(r.headers['content-encoding'], undefined, 'identity');
+		eq(r.body.toString(), PRE_HTML, 'bytes intact');
+		eq(r.headers['content-length'], String(Buffer.byteLength(PRE_HTML)), 'identity length');
+	});
+	await it('prerendered HEAD reuses the cached validator and length', async () => {
+		const getRes = await get('/pre', { headers: { 'accept-encoding': 'br' } });
+		const headRes = await get('/pre', { method: 'HEAD', headers: { 'accept-encoding': 'br' } });
+		eq(headRes.status, 200, 'status');
+		eq(headRes.headers.etag, getRes.headers.etag, 'same validator');
+		eq(headRes.headers['content-encoding'], 'br', 'br');
+		eq(headRes.headers['content-length'], getRes.headers['content-length'], 'same encoded length');
+		eq(headRes.body.length, 0, 'no body');
+	});
+	await it('prerendered 304 revalidates against the cached validator', async () => {
+		const etag = (await get('/pre')).headers.etag!;
+		const r = await get('/pre', { headers: { 'if-none-match': etag } });
+		eq(r.status, 304, 'status');
+		eq(r.headers.etag, etag, 'etag');
+		eq(r.body.length, 0, 'no body');
 	});
 
 	console.log('\n=== ETag / 304 ===');

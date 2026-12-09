@@ -16,7 +16,7 @@ import { resolveWithin, installMdReadHook } from '@vesk/adapter/src/paths';
 import { resolveCssUrls, hasBuiltGlobalCss } from '@vesk/adapter/src/css';
 import { loadVeskConfig } from '@vesk/adapter/src/load-config';
 import { renderDefaultNotFoundPage, renderDefaultErrorPage } from '@vesk/adapter/src/default-pages';
-import { installResponsePipeline } from '@vesk/adapter/src/response-pipeline';
+import { installResponsePipeline, negotiateEncoding } from '@vesk/adapter/src/response-pipeline';
 import { resolveBoundaryFileForUrl } from '@vesk/adapter/src/ssr-function';
 import { makeWebRequest } from '@vesk/adapter/src/web-request';
 import { mimeFor } from '@vesk/adapter/src/platform-output';
@@ -213,12 +213,31 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
       prerenderedHtmlCache.set(entry.path, body);
       prerenderedLengths.set(entry.path, raw.byteLength);
       prerenderedEtags.set(entry.path, `"${createHash('sha1').update(raw).digest('base64').slice(0, 27)}"`);
-      if (raw.byteLength >= 1024) {
-        prerenderedBrCache.set(entry.path, brotliCompressSync(raw, {
-          params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
-        }));
-        prerenderedGzipCache.set(entry.path, gzipSync(raw, { level: 6 }));
-      }
+      // Precompressed copies are built on first request, not at boot: a large
+      // prerendered set would otherwise block startup for seconds, and most
+      // documents are only ever requested in one encoding. See
+      // `prerenderedEncoded`.
+    }
+  }
+
+  /**
+   * Lazily compress a prerendered document for one coding and cache the result.
+   * Build-on-first-use keeps startup independent of how many pages were
+   * prerendered while still amortising the cost across every later request.
+   */
+  function prerenderedEncoded(pathname: string, encoding: 'br' | 'gzip', body: Uint8Array): Buffer | null {
+    const cache = encoding === 'br' ? prerenderedBrCache : prerenderedGzipCache;
+    const cached = cache.get(pathname);
+    if (cached) return cached;
+    try {
+      const raw = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
+      const encoded = encoding === 'br'
+        ? brotliCompressSync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } })
+        : gzipSync(raw, { level: 6 });
+      cache.set(pathname, encoded);
+      return encoded;
+    } catch {
+      return null;
     }
   }
 
@@ -227,8 +246,16 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
    * memory. This removes exists/stat/read work from every static request.
    * Missing files remain cache misses and fall through to normal SSR/API
    * dispatch instead of becoming false 404s.
+   *
+   * Validators and lengths are computed once at boot; encoded copies are built
+   * lazily (see `prerenderedEncoded`). Serving the chosen representation here
+   * means the response pipeline copies bytes instead of hashing and
+   * re-compressing the document on every request. `acceptEncoding` is optional
+   * because the generated SSR function can call `__vesk_serve_prerendered`
+   * without transport headers — that path still gets the cached bytes and
+   * validator.
    */
-  function prerenderedResponse(pathname: string): Response | null {
+  function prerenderedResponse(pathname: string, acceptEncoding?: string): Response | null {
     const entry = prerenderedByPath.get(pathname);
     if (!entry) return null;
 
@@ -236,14 +263,46 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
     if (!body) {
       const htmlPath = resolve(outDir, entry.file);
       if (!existsSync(htmlPath)) return null;
-      body = new Uint8Array(readFileSync(htmlPath));
+      const raw = Buffer.from(readFileSync(htmlPath));
+      body = new Uint8Array(raw);
       prerenderedHtmlCache.set(pathname, body);
+      prerenderedLengths.set(pathname, raw.byteLength);
+      if (!prerenderedEtags.has(pathname)) {
+        prerenderedEtags.set(pathname, `"${createHash('sha1').update(raw).digest('base64').slice(0, 27)}"`);
+      }
     }
 
-    return new Response(body as unknown as BodyInit, {
-      status: 200,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    });
+    const rawLength = prerenderedLengths.get(pathname) ?? body.byteLength;
+    const etag = prerenderedEtags.get(pathname);
+    const headers: Record<string, string> = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': String(rawLength),
+    };
+    if (etag) headers.ETag = etag;
+    // Above the compression threshold the response bytes depend on the client's
+    // Accept-Encoding, even when this particular client gets identity. Announce
+    // it here rather than relying on the pipeline: once a precompressed copy is
+    // chosen the pipeline sees Content-Encoding and (correctly) stops treating
+    // the representation as variable, so it would no longer add Vary.
+    if (rawLength >= 1024) headers.Vary = 'Accept-Encoding';
+
+    // Serve a cached precompressed copy when the client accepts one. This keeps
+    // the response pipeline from re-compressing (and re-hashing) the same
+    // document on every request: the bytes are produced once, lazily, and
+    // reused. Documents below the compression threshold stay identity.
+    if (rawLength >= 1024) {
+      const encoding = negotiateEncoding(acceptEncoding);
+      if (encoding) {
+        const encoded = prerenderedEncoded(pathname, encoding, body);
+        if (encoded) {
+          headers['Content-Encoding'] = encoding;
+          headers['Content-Length'] = String(encoded.byteLength);
+          return new Response(encoded as unknown as BodyInit, { status: 200, headers });
+        }
+      }
+    }
+
+    return new Response(body as unknown as BodyInit, { status: 200, headers });
   }
 
   function hasPrerendered(pathname: string): boolean {
@@ -299,7 +358,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
     // of rendering the target again. Data requests (SPA navigation) skip this
     // and go to the target's SSR function so they still receive JSON.
     if (wantsPrerenderStatic) {
-      const staticTarget = prerenderedResponse(target.pathname);
+      const staticTarget = prerenderedResponse(target.pathname, String(request.headers.get('accept-encoding') || ''));
       if (staticTarget) return staticTarget;
     }
 
@@ -623,7 +682,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
         }
         return;
       }
-      const staticResponse = prerenderedResponse(url.pathname);
+      const staticResponse = prerenderedResponse(url.pathname, String(req.headers['accept-encoding'] || ''));
       if (staticResponse) {
         await deliverResponse(res, staticResponse);
         return;
@@ -668,7 +727,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
         }
         return;
       }
-      const staticTarget = prerenderedResponse(url.pathname);
+      const staticTarget = prerenderedResponse(url.pathname, String(req.headers['accept-encoding'] || ''));
       if (staticTarget) {
         const pending = mwCtx.__pendingHeaders as Record<string, string> | undefined;
         if (pending) {

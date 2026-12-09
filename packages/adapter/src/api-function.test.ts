@@ -57,6 +57,19 @@ it('a catch-all API param captures the whole remaining tail', async () => {
 	expectIncludes(funcCode, `"path": urlParts.slice(1).join('/')`);
 });
 
+await itAsync('a GET-only route implicitly allows HEAD and advertises it in OPTIONS', async () => {
+	const { funcCode } = await generateApiFunction(catchAll, join(root, 'api'), join(root, 'out'));
+	expectIncludes(funcCode, "const __implicitHead = !__mod.HEAD && typeof __mod.GET === 'function';");
+	expectIncludes(funcCode, "const __isImplicitHead = method === 'HEAD' && __implicitHead;");
+	expectIncludes(funcCode, "const handler = __mod[method] || (__isImplicitHead ? __mod.GET : undefined);");
+	const insertIdx = funcCode.indexOf("__allowed.splice(__optionsAt, 0, 'HEAD')");
+	const optionsIdx = funcCode.indexOf("if (method === 'OPTIONS')");
+	if (insertIdx < 0) throw new Error('implicit HEAD is not added to the Allow list');
+	if (!(insertIdx < optionsIdx)) throw new Error('HEAD is added to Allow after OPTIONS is answered');
+	const headIdx = funcCode.indexOf("if (method === 'HEAD'");
+	if (headIdx < 0) throw new Error('HEAD response does not strip its body');
+});
+
 const catchAllMounted: ApiRouteNode = {
 	...catchAll,
 	fullPath: '/api/auth/:path',

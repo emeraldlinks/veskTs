@@ -2,6 +2,36 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Production performance pass (2026-12-09):**
+
+- [x] **Safe production minification of client JS.** Whitespace+syntax only
+      (no identifier renaming, which breaks the runtime IIFE); applied to the
+      shared bundle, every route chunk and the monolithic build. `bench/vesk`
+      shared client bundle: **212,226 → 142,300 B (−32.9%)**. New
+      `ClientBundleOptions.minify`; production enables it, dev/HMR does not.
+- [x] **HTTP semantics.** GET-only API routes answer implicit `HEAD` and list it
+      in `Allow`/`OPTIONS`; buffered GET/HEAD declare matching `Content-Length`;
+      case-insensitive header merge fixes gzip/br responses that advertised the
+      identity length (curl/undici aborted on the mismatch). 304 revalidation
+      verified end to end.
+- [x] **Prerendered encoding cache.** Br/gzip copies are built lazily on first
+      request and reused (not precompressed at boot); generated SSR functions
+      forward `Accept-Encoding` so middleware-backed prerendered pages hit the
+      cache. `Vary` announced exactly once.
+- [x] **CLS on `/posts`.** Reserved `min-h-[24rem]` region + `aria-busy`
+      skeleton in both `bench/vx` and `test-app`; mobile production probe
+      measures CLS **0** (was 0.2199).
+- [x] **Benchmark harness.** `scripts/benchmark.mjs` + `npm run benchmark`
+      measure latency, semantics, throughput, RSS, cold start, mobile/desktop
+      CLS/paint and asset sizes vs `bench/vx-vanilla`. Results and caveats in
+      `bench/results/optimization-report.md`.
+- [x] **Hydration verified.** Dev `tests/hydration-test.mjs` 606/606;
+      production `tests/production-hydration-test.mjs` 89/89.
+- [ ] Follow-up: cold start is ~5 s on this device (runtime/SSR load, not
+      compression); re-measure on a quiet host. Throughput/latency vs vanilla
+      remains a gap to investigate separately — the shared host (load avg 23+)
+      made absolute throughput numbers unreliable.
+
 **Middleware runs for prerendered pages (2026-12-07):**
 
 - [x] **Prerendered pages now run request-time middleware (Next.js parity).**

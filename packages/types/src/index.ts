@@ -683,6 +683,14 @@ export interface ClientBundleOptions {
   hmr?: boolean;
   importRuntime?: boolean;
   /**
+   * Minify whitespace and syntax in the emitted entry and route chunks.
+   * Production builds enable this; dev leaves it off so source locations in
+   * stack traces and HMR output stay readable. Identifier renaming is
+   * deliberately NOT used — see `bundleRuntimeNames` for the esbuild bug that
+   * makes renamed runtime identifiers unsafe.
+   */
+  minify?: boolean;
+  /**
    * Dev only: build the entry bundle and the shared chunk, but DEFER each
    * per-route chunk BODY. Route chunks are the bulk of dev startup (one
    * self-contained compile + esbuild pass per route) while a dev session visits

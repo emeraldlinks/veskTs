@@ -2,7 +2,7 @@ import { readFileSync, existsSync, writeFileSync, unlinkSync, statSync, rmSync, 
 import { resolve, join, dirname, relative, sep, isAbsolute, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { build } from './esbuild-fallback.js';
+import { build, transform } from './esbuild-fallback.js';
 import { hashedName } from '@vesk/adapter/src/asset-hash';
 import { stripCodeTypes } from '@vesk/compiler/src/strip-ts';
 import { parse, parseGeneratedJs } from '@vesk/compiler/src/parser';
@@ -863,6 +863,8 @@ export async function generateClientBundle(
   const chunks: ChunkEntry[] = [];
   const runtimeImportNames = new Set<string>();
   const cache = options?.cache;
+  const minify = options?.minify === true;
+  const safeMinify = minify ? { minifyWhitespace: true, minifySyntax: true } : {};
   const only = options?.only && options.only.length > 0 ? new Set(options.only) : null;
   // `undefined` means every route; an empty array means none (only the shared
   // chunk is built). The dev HMR path relies on that distinction when an edit
@@ -1295,6 +1297,7 @@ export async function generateClientBundle(
           logLevel: 'silent',
           loader: { '.js': 'tsx' },
           legalComments: 'none',
+          ...safeMinify,
           // `@vesk/runtime` MUST stay the entry bundle's instance. Bundling a
           // second copy in here gives the app a second `Cell` class and a
           // second `currentEffect` variable: a store cell written from a click
@@ -1418,6 +1421,7 @@ export async function generateClientBundle(
               write: false,
               logLevel: 'silent',
               loader: { '.js': 'tsx' },
+              ...safeMinify,
               // Bundled dependencies (lucide-vesk above all) carry a license
               // banner per module, and a barrel import pulls in hundreds of
               // them. Those banners were ~339 KB of a 350 KB chunk, which is
@@ -1575,7 +1579,8 @@ export async function generateClientBundle(
     }
     componentOwners.report('client bundle');
     if (process.env.VESK_BUILD_PROFILE) console.error(`  [client] chunks=${chunks.length} compiled=${__stats.compiled} distinct=${__stats.distinct.size} parseMs=${__stats.parseMs.toFixed(0)}`);
-    return { main: await applyTransformPlugins(stabilizeScratchPaths(main), 'client.js'), chunks: transformedChunks, cachedFileHits, compiledFiles, mainFromCache, editedSources, editedNames };
+    const finalMain = await applyTransformPlugins(stabilizeScratchPaths(main), 'client.js');
+    return { main: await maybeMinifyMain(finalMain), chunks: transformedChunks, cachedFileHits, compiledFiles, mainFromCache, editedSources, editedNames };
   } else {
     let componentLines: string[] = [];
     let hydratorLines: string[] = [];
@@ -1686,6 +1691,7 @@ export async function generateClientBundle(
         logLevel: 'silent',
         loader: { '.js': 'tsx' },
         legalComments: 'none',
+        ...safeMinify,
         ...(appTsconfig ? { tsconfig: appTsconfig } : {}),
         // Stub only the OPTIONAL CJS deps (canvas for raster export, @zxing/*
         // for scan validation). They degrade gracefully and their absence must
@@ -1724,7 +1730,31 @@ export async function generateClientBundle(
     }
     // Mono (non-codeSplit) builds are the production path — no incremental cache.
     componentOwners.report('client bundle');
-    return { main: await applyTransformPlugins(stabilizeScratchPaths(main), 'client.js'), chunks: [] };
+    const finalMain = await applyTransformPlugins(stabilizeScratchPaths(main), 'client.js');
+    return { main: await maybeMinifyMain(finalMain), chunks: [] };
+  }
+
+  /**
+   * Whitespace/syntax minification only. Identifier renaming is not used here:
+   * the runtime IIFE has historical esbuild renaming bugs (see
+   * `bundleRuntimeNames`) and route code relies on stable global names like
+   * `__components`, so stripping bytes without touching names is the safe win.
+   */
+  async function maybeMinifyMain(code: string): Promise<string> {
+    if (!minify) return code;
+    try {
+      const result = await transform(code, {
+        loader: 'js',
+        target: 'es2022',
+        legalComments: 'none',
+        minifyWhitespace: true,
+        minifySyntax: true,
+      });
+      return result.code;
+    } catch (e) {
+      console.error('[vesk] client minify failed; shipping unminified bundle:', (e as Error).message);
+      return code;
+    }
   }
 }
 

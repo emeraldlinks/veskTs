@@ -116,6 +116,18 @@ function runFor(node, ancestorLayouts) {
   assert(!code.includes('const _layoutComp = '), 'no stale single-layout comp binding remains');
 }
 
+{ // prerendered documents forward Accept-Encoding so cached encodings are reused
+  const code = runFor(
+    { sourceDir: 'app/docs/[slug]', fullPath: '/docs/[slug]', layout: null },
+    [appRoot],
+  );
+  assert(code.includes('__vesk_serve_prerendered'), 'prerendered serve hook is referenced');
+  assert(
+    code.includes('request.headers.get("accept-encoding")'),
+    'prerendered serve forwards Accept-Encoding for precompressed reuse',
+  );
+}
+
 { // docs/pages.vsk with OWN layout — chain includes own layout after ancestor
   const code = runFor(
     { sourceDir: 'app/docs', fullPath: '/docs', layout: 'DocsLayout' },

@@ -1,0 +1,24 @@
+{
+  "name": "vx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vesk dev",
+    "build": "vesk build",
+    "start": "vesk start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vesk/compiler": "^0.9.2",
+    "@vesk/docs": "^0.9.2",
+    "@vesk/runtime": "^0.9.2",
+    "@vesk/types": "^0.9.2",
+    "@vesk/vesk-cli": "^0.9.2",
+    "@vesk/adapter": "^0.9.2",
+    "@vesk/plugin-tailwind": "^0.9.2"
+  },
+  "devDependencies": {
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.8.0"
+  }
+}

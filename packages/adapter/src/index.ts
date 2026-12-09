@@ -366,9 +366,12 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
 
   markPhase('scan routes');
   console.error('vesk build: bundling client runtime...');
-  const bundleOpts: { codeSplit?: boolean; hmr?: boolean; routeDataCache?: number; plugins?: import('@vesk/types').VeskPlugin[]; strict?: boolean } = {};
+  const bundleOpts: { codeSplit?: boolean; hmr?: boolean; minify?: boolean; routeDataCache?: number; plugins?: import('@vesk/types').VeskPlugin[]; strict?: boolean } = {};
   if (options?.codeSplit) bundleOpts.codeSplit = true;
   if (options?.hmr) bundleOpts.hmr = true;
+  // Dev serves readable output; any real build (production, SSG, e2e) ships
+  // whitespace/syntax-minified chunks. Renaming stays off (safe-minify).
+  if (!options?.hmr) bundleOpts.minify = true;
   if (options?.strict) bundleOpts.strict = true;
   if (options?.routeDataCache !== undefined) bundleOpts.routeDataCache = options.routeDataCache;
   if (pluginsPipelines.length > 0) bundleOpts.plugins = pluginsPipelines;
