@@ -661,6 +661,8 @@ let htmlFnCode: string;
     'async function __registerActions() {',
     '  if (__actionsRegistered) return;',
     '  __actionsRegistered = true;',
+    '  if (typeof __getPageCompiled === "function") __getPageCompiled();',
+    '  else if (typeof __getCompiled === "function") __getCompiled();',
     '}',
     '',
   ].join('\n');

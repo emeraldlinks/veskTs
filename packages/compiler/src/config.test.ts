@@ -113,6 +113,27 @@ describe('routeDataCache default', () => {
 
 });
 
+describe('deployment config', () => {
+	it('accepts valid deployment target and basePath', () => {
+		const cfg = defineConfig({ deployment: { target: 'php', basePath: '/app', trailingSlash: 'never', output: 'dist-php' } });
+		expect((cfg as Record<string, unknown>).deployment && ((cfg as Record<string, unknown>).deployment as Record<string, unknown>).target).toBe('php');
+	});
+	it('accepts edge.i alias as edge', () => {
+		const cfg = defineConfig({ deployment: { target: 'edge.i' as never } });
+		expect((cfg as Record<string, unknown>).deployment && ((cfg as Record<string, unknown>).deployment as Record<string, unknown>).target).toBe('edge');
+	});
+	it('rejects invalid deployment target', () => {
+		let threw = false;
+		try { defineConfig({ deployment: { target: 'nope' as never } }); } catch { threw = true; }
+		expect(threw).toBe(true);
+	});
+	it('rejects invalid basePath', () => {
+		let threw = false;
+		try { defineConfig({ deployment: { basePath: 'foo' } }); } catch { threw = true; }
+		expect(threw).toBe(true);
+	});
+});
+
 describe('definePlugin()', () => {
 
 	it('returns the plugin object', () => {

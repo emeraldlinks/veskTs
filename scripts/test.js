@@ -15,6 +15,7 @@ const testDirs = [
   resolve(root, 'packages/create-vesk/src'),
   resolve(root, 'packages/runtime/src'),
   resolve(root, 'packages/adapter/src'),
+  resolve(root, 'packages/php-api/src'),
   resolve(root, 'packages/plugin-pwa/src'),
   resolve(root, 'packages/testing/src'),
   resolve(root, 'packages/plugin-tailwind/src'),

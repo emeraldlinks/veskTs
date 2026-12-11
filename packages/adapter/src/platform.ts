@@ -1,4 +1,5 @@
 export type Platform = 'node' | 'vercel' | 'netlify' | 'cloudflare' | 'deno' | 'aws' | 'edge' | 'coxmos';
+export type BuildTarget = 'node' | 'edge' | 'static' | 'php';
 
 const VALID: Platform[] = ['node', 'vercel', 'netlify', 'cloudflare', 'deno', 'aws', 'edge', 'coxmos'];
 

@@ -171,5 +171,71 @@ console.log(`\n=== API route parity [${TARGET}] ${BASE} ===`);
   chk('extensionless nested imports -> 200 JSON', r.status === 200 && t.includes('"value":"graph:nested"'), `got ${r.status} ${t.slice(0, 90)}`);
 }
 
+// page boundaries: custom not-found.vsk/error.vsk must answer non-API URLs too
+{
+  const r = await fetch(`${BASE}/missing-page`);
+  const t = await r.text();
+  chk('unmatched page -> custom not-found 404', r.status === 404 && t.includes('Page Not Found') && t.includes('/missing-page'), `got ${r.status} ${t.slice(0, 90)}`);
+}
+{
+  const r = await fetch(`${BASE}/store/missing/deep`);
+  const t = await r.text();
+  chk('nested route -> nearest not-found boundary', r.status === 404 && t.includes('Store Not Found') && t.includes('/store/missing/deep'), `got ${r.status} ${t.slice(0, 90)}`);
+}
+{
+  const r = await fetch(`${BASE}/dataerror`);
+  const t = await r.text();
+  chk('SSR phase throw -> custom error 500', r.status === 500 && t.includes('Error 500'), `got ${r.status} ${t.slice(0, 90)}`);
+}
+{
+  const r = await fetch(`${BASE}/apierr`);
+  const t = await r.text();
+  chk('failed SSR fetch -> custom error 500', r.status === 500 && t.includes('Error 500'), `got ${r.status} ${t.slice(0, 90)}`);
+}
+
+// server actions: validation issues and execute run on the same endpoint
+{
+  const r = await fetch(`${BASE}/_vesk/action/-sickcy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Referer: `${BASE}/actions` },
+    body: JSON.stringify({ name: '', email: 'x', password: '1' }),
+  });
+  const t = await r.text();
+  chk(
+    'action endpoint returns validation issues',
+    r.status === 200 && t.includes('"field":"name"') && t.includes('"field":"email"') && t.includes('"field":"password"'),
+    `got ${r.status} ${t.slice(0, 160)}`,
+  );
+}
+{
+  const r = await fetch(`${BASE}/_vesk/action/-sickcy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Referer: `${BASE}/actions` },
+    body: JSON.stringify({ name: 'Alice', email: 'alice@example.com', password: 'secret1' }),
+  });
+  const t = await r.text();
+  chk(
+    'action endpoint executes valid input',
+    r.status === 200 && t.includes('"ok":true') && t.includes('Alice <alice@example.com>'),
+    `got ${r.status} ${t.slice(0, 160)}`,
+  );
+}
+
+// dynamic PHP SSR: route params, nested layouts, route-local middleware
+{
+  const r = await fetch(`${BASE}/blog/hello-world`);
+  const t = await r.text();
+  chk(
+    'dynamic SSR route renders params + route middleware',
+    r.status === 200 && t.includes('Post: hello-world') && r.headers.get('x-blog-mw') === 'active',
+    `got ${r.status} mw=${r.headers.get('x-blog-mw')} ${t.slice(0, 90)}`,
+  );
+}
+{
+  const r = await fetch(`${BASE}/store/widget`);
+  const t = await r.text();
+  chk('dynamic SSR route renders nested layout', r.status === 200 && t.includes('Item: widget') && t.includes('Store layout'), `got ${r.status} ${t.slice(0, 90)}`);
+}
+
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

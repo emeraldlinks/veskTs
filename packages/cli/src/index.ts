@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'fs';
 import { resolve, join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -26,12 +26,13 @@ function usage(code = 0) {
   console.error('Vesk CLI — Compiler-First Framework for the Post-VDOM Web');
   console.error('');
   console.error('Usage:');
-  console.error('  vesk build [--force] [--platform <name>] [--seo] [--no-strict] [--skip-split]  Build app/ for production');
-  console.error('  vesk build                       Auto-detect platform from CI env (vercel/netlify/cf/deno/aws/coxmos)');
+  console.error('  vesk build [--force] [--target <node|edge|static|php>] [--platform <name>] [--seo] [--no-strict] [--skip-split]  Build app/ for production');
+  console.error('  vesk build                       Auto-detect platform from CI env (vercel/netlify/cf/deno/aws/coxmos). --target edge.i is accepted as edge alias.');
+  console.error('  vesk deploy --target <static|php> [--zip] [--out <file>]  Package a deployable archive');
   console.error('  vesk seo [--strict]           Run SEO analysis on app/');
   console.error('  vesk typecheck [--no-strict]  Typecheck .vsk/.ts files via tsc-in-.vsk (strict by default)');
   console.error('  vesk inspect [query] [--json] Inspect API routes, schemas and diagnostics');
-  console.error('  vesk start [-p 3000]          Start production server');
+  console.error('  vesk start [-p 3000] [--target php]  Start production server (Node build) or PHP built-in server for a PHP build');
   console.error('  vesk dev [-p 3000] [--force]  Start dev server with HMR');
   console.error('  vesk init                     Create app/global.css (Tailwind entrypoint) if missing');
   console.error('  vesk migrate [--dry-run]       Apply the codemods this project\'s version needs');
@@ -132,6 +133,66 @@ async function typecheckBeforeBuild(projectDir: string, strict: boolean): Promis
   }
 }
 
+async function cmdDeploy(args: string[]): Promise<void> {
+  const projectDir = process.cwd();
+  const rawConfig = (await loadConfig(projectDir) || {}) as Record<string, unknown>;
+  const rest = args.slice(1);
+  const targetIdx = rest.indexOf('--target');
+  const requestedTarget = targetIdx !== -1
+    ? String(rest[targetIdx + 1] || '')
+    : (typeof (rawConfig as Record<string, unknown>).deployment === 'object' && (rawConfig as Record<string, unknown>).deployment && typeof ((rawConfig as Record<string, unknown>).deployment as Record<string, unknown>).target === 'string'
+      ? String(((rawConfig as Record<string, unknown>).deployment as Record<string, unknown>).target)
+      : '');
+  if (requestedTarget !== 'static' && requestedTarget !== 'php') {
+    console.error('vesk deploy: --target must be static or php');
+    process.exit(1);
+  }
+  const outIdx = rest.indexOf('--out');
+  const zipOut = outIdx !== -1 ? String(rest[outIdx + 1] || '') : '';
+  const wantZip = rest.includes('--zip') || !!zipOut;
+
+  const { spawnSync } = await import('node:child_process');
+  const cliEntry = process.argv[1] || '';
+  const isTs = cliEntry.endsWith('.ts') || cliEntry.endsWith('.mts');
+  const r = isTs
+    ? spawnSync('npx', ['tsx', cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env })
+    : spawnSync(process.execPath, [cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env });
+  if (r.status !== 0) process.exit(r.status || 1);
+
+  const deployment = (((rawConfig as Record<string, unknown>).deployment || {}) as Record<string, unknown>);
+  const distDir = resolve(projectDir, String(deployment.output || (requestedTarget === 'php' ? 'dist-php' : 'dist-static')));
+  if (!existsSync(distDir)) {
+    console.error(`vesk deploy: expected output directory not found: ${distDir}`);
+    process.exit(1);
+  }
+
+  if (wantZip) {
+    const zipPath = resolve(projectDir, zipOut || (requestedTarget === 'php' ? 'vesk-php-deploy.zip' : 'vesk-static-deploy.zip'));
+    if (existsSync(zipPath)) rmSync(zipPath);
+    const script = `import os,zipfile,sys
+root=sys.argv[1]; out=sys.argv[2]
+with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+  for base,_,files in os.walk(root):
+    for f in files:
+      p=os.path.join(base,f)
+      z.write(p, os.path.relpath(p, root))
+print(out)`;
+    const py = spawnSync('python3', ['-c', script, distDir, zipPath], { stdio: 'inherit' });
+    if (py.status !== 0) {
+      console.error('vesk deploy: failed to create zip (python3 required)');
+      process.exit(py.status || 1);
+    }
+    console.error(`vesk deploy: zip → ${zipPath}`);
+  } else {
+    console.error(`vesk deploy: package ready → ${distDir}`);
+  }
+}
+
+if (cmd === 'deploy') {
+  await cmdDeploy(process.argv.slice(2));
+  process.exit(0);
+}
+
 if (cmd === 'build') {
   const projectDir = process.cwd();
   const rawConfig = (await loadConfig(projectDir) || {}) as Record<string, unknown>;
@@ -151,16 +212,43 @@ if (cmd === 'build') {
   const platform = platformIdx !== -1 ? restArgs[platformIdx + 1] : undefined;
 
   const targetIdx = restArgs.indexOf('--target');
-  const target = targetIdx !== -1 && restArgs[targetIdx + 1] === 'edge' ? 'edge' : 'node';
+  const requestedTargetRaw = targetIdx !== -1
+    ? String(restArgs[targetIdx + 1] || '')
+    : (typeof (rawConfig as Record<string, unknown>).deployment === 'object' && (rawConfig as Record<string, unknown>).deployment && typeof (((rawConfig as Record<string, unknown>).deployment as Record<string, unknown>).target) === 'string'
+      ? String((((rawConfig as Record<string, unknown>).deployment as Record<string, unknown>).target))
+      : 'node');
+  const requestedTarget = requestedTargetRaw === 'edge.i' ? 'edge' : requestedTargetRaw;
+  const allowedTargets = new Set(['node', 'edge', 'static', 'php']);
+  if (!allowedTargets.has(requestedTarget)) {
+    console.error(`vesk build: unknown --target "${requestedTargetRaw}" (expected node|edge|edge.i|static|php)`);
+    process.exit(1);
+  }
+  const target = requestedTarget as 'node' | 'edge' | 'static' | 'php';
 
   const config = rawConfig;
   const plugins = config.plugins || [];
   const mdCfg = config.md;
-  const opts: Record<string, unknown> = { outDir, publicDir, plugins, seo, strictSeo: strict, strict, codeSplit: !restArgs.includes('--skip-split'), target };
+  const deployment = (rawConfig as Record<string, unknown>).deployment && typeof (rawConfig as Record<string, unknown>).deployment === 'object'
+    ? ((rawConfig as Record<string, unknown>).deployment as Record<string, unknown>)
+    : {};
+  const deployOutDirDefault = target === 'php' ? 'dist-php' : 'dist-static';
+  const buildOutDirDefault = target === 'php' ? '.vesk-build-php' : '.vesk-build-static';
+  const outDirForBuild = (target === 'static' || target === 'php')
+    ? resolve(projectDir, buildOutDirDefault)
+    : outDir;
+  const opts: Record<string, unknown> = { outDir: outDirForBuild, publicDir, plugins, seo, strictSeo: strict, strict, codeSplit: !restArgs.includes('--skip-split'), target };
   if (mdCfg) opts.md = mdCfg;
   if (config.routeDataCache !== undefined) opts.routeDataCache = config.routeDataCache;
   if (platform) opts.platform = platform;
   opts.config = config;
+  if (Object.keys(deployment).length > 0) opts.deployment = deployment;
+  if (typeof deployment.basePath === 'string') opts.basePath = deployment.basePath;
+  if (target === 'static' || target === 'php') {
+    const configuredOutput = typeof deployment.output === 'string' ? deployment.output : '';
+    const configuredTarget = typeof deployment.target === 'string' ? deployment.target : '';
+    const useConfiguredOutput = configuredOutput && (!configuredTarget || configuredTarget === target);
+    opts.deployOutDir = resolve(projectDir, useConfiguredOutput ? configuredOutput : deployOutDirDefault);
+  }
   // `ssg: {}` in the config turns on prerendering (the option is boolean).
   if (config.ssg !== undefined && config.ssg !== false) opts.ssg = true;
 
@@ -266,14 +354,48 @@ if (cmd === 'typecheck') {
 
 if (cmd === 'start') {
   const projectDir = process.cwd();
-  // Read the same config `build` used, so a configured `outDir` is honored
-  // here too — otherwise build writes to the configured dir and start looks in
-  // `.vesk`, and the production server serves nothing.
-  const { outDir } = resolveProjectDirs(projectDir, (await loadConfig(projectDir) || {}) as Record<string, unknown>);
+  const config = (await loadConfig(projectDir) || {}) as Record<string, unknown>;
+  const { outDir } = resolveProjectDirs(projectDir, config);
   const port = parsePortArg(args);
   const host = parseHostArg(args);
+  const targetArg = (() => {
+    const eq = args.find((a) => a.startsWith('--target='));
+    if (eq) return eq.slice('--target='.length);
+    const i = args.indexOf('--target');
+    if (i >= 0 && args[i + 1] && !args[i + 1]!.startsWith('-')) return args[i + 1];
+    return undefined;
+  })();
+  const deployment = (config as { deployment?: { output?: { dir?: string }; target?: string } }).deployment;
+  const phpDir = resolve(
+    projectDir,
+    (targetArg === 'php' || deployment?.target === 'php') ? (deployment?.output?.dir || 'dist-php') : 'dist-php',
+  );
+  const hasNodeBuild = existsSync(outDir);
+  const hasPhpBuild = existsSync(join(phpDir, 'index.php'));
 
-  if (!existsSync(outDir)) {
+  if (targetArg === 'php' || (!hasNodeBuild && hasPhpBuild)) {
+    if (!hasPhpBuild) {
+      console.error(`vesk start: no PHP build found at ${phpDir} — run "vesk build --target php" first.`);
+      process.exit(1);
+    }
+    const phpBin = process.env.VESK_PHP_BIN || 'php';
+    console.error(`vesk start: serving PHP build at http://${host}:${port} (dir: ${phpDir})`);
+    const child = spawn(phpBin, ['-d', 'enable_post_data_reading=0', '-S', `${host}:${port}`, 'index.php'], {
+      cwd: phpDir,
+      stdio: 'inherit',
+      env: process.env,
+    });
+    child.on('error', (err) => {
+      console.error(`vesk start: failed to launch PHP (${phpBin}): ${err.message}`);
+      process.exit(1);
+    });
+    child.on('exit', (code, signal) => {
+      process.exit(code ?? (signal ? 1 : 0));
+    });
+    await new Promise(() => {});
+  }
+
+  if (!hasNodeBuild) {
     console.error(`vesk start: no build found at ${outDir} — run "vesk build" first.`);
     process.exit(1);
   }

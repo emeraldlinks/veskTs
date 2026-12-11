@@ -15,6 +15,7 @@ const INTERNAL_NAMES = new Set([
   '@vesk/adapter',
   '@vesk/agentic',
   '@vesk/compiler',
+  '@vesk/php-api',
   '@vesk/docs',
   '@vesk/lsp',
   '@vesk/plugin-pwa',

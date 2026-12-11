@@ -224,6 +224,51 @@ export function definePlugin<P extends VeskPlugin>(plugin: P): P {
   return plugin;
 }
 
+function normalizeDeployment(config: VeskConfig): void {
+  const deployment = (config as Record<string, unknown>).deployment;
+  if (deployment === undefined) return;
+  if (!deployment || typeof deployment !== 'object' || Array.isArray(deployment)) {
+    throw VeskError.configError('deployment must be an object.');
+  }
+  const dep = deployment as Record<string, unknown>;
+  const targetRaw = dep.target;
+  const target = targetRaw === 'edge.i' ? 'edge' : targetRaw;
+  if (targetRaw === 'edge.i') dep.target = 'edge';
+  if (target !== undefined && !['node', 'edge', 'static', 'php'].includes(String(target))) {
+    throw VeskError.configError(`Unknown deployment.target: "${String(targetRaw)}".`, ['node', 'edge', 'edge.i', 'static', 'php']);
+  }
+  const trailingSlash = dep.trailingSlash;
+  if (trailingSlash !== undefined && !['always', 'never', 'ignore'].includes(String(trailingSlash))) {
+    throw VeskError.configError(`Unknown deployment.trailingSlash: "${String(trailingSlash)}".`, ['always', 'never', 'ignore']);
+  }
+  const basePath = dep.basePath;
+  if (basePath !== undefined) {
+    if (typeof basePath !== 'string' || (basePath !== '/' && (!basePath.startsWith('/') || basePath.endsWith('/')))) {
+      throw VeskError.configError('deployment.basePath must be "/" or an absolute path without a trailing slash.', ['/', '/my-app']);
+    }
+  }
+  const output = dep.output;
+  if (output !== undefined && (typeof output !== 'string' || !output.trim())) {
+    throw VeskError.configError('deployment.output must be a non-empty string.');
+  }
+  const php = dep.php;
+  if (php !== undefined) {
+    if (!php || typeof php !== 'object' || Array.isArray(php)) throw VeskError.configError('deployment.php must be an object.');
+    const p = php as Record<string, unknown>;
+    if (p.minimumVersion !== undefined && typeof p.minimumVersion !== 'string') throw VeskError.configError('deployment.php.minimumVersion must be a string.');
+    if (p.database !== undefined && !['mysql', 'mariadb'].includes(String(p.database))) throw VeskError.configError('deployment.php.database must be "mysql" or "mariadb".', ['mysql', 'mariadb']);
+    if (p.documentRoot !== undefined && (typeof p.documentRoot !== 'string' || !p.documentRoot)) throw VeskError.configError('deployment.php.documentRoot must be a non-empty string.');
+    if (p.healthPath !== undefined && (typeof p.healthPath !== 'string' || !p.healthPath.startsWith('/'))) throw VeskError.configError('deployment.php.healthPath must be an absolute path.');
+  }
+  const staticCfg = dep.static;
+  if (staticCfg !== undefined) {
+    if (!staticCfg || typeof staticCfg !== 'object' || Array.isArray(staticCfg)) throw VeskError.configError('deployment.static must be an object.');
+    const s = staticCfg as Record<string, unknown>;
+    if (s.fallback !== undefined && typeof s.fallback !== 'string') throw VeskError.configError('deployment.static.fallback must be a string.');
+    if (s.spaFallback !== undefined && typeof s.spaFallback !== 'boolean') throw VeskError.configError('deployment.static.spaFallback must be a boolean.');
+  }
+}
+
 export function defineConfig(config: VeskConfig): VeskConfig {
   // `security: false` (or 'off') is an explicit opt-out: no CSRF, no CSP, no
   // HSTS, no framing policy, no log redaction. It used to be rewritten to `{}`
@@ -257,6 +302,7 @@ export function defineConfig(config: VeskConfig): VeskConfig {
   if (config.routeDataCache === undefined) config.routeDataCache = 0;
   const md = normalizeMdConfig(config.md);
   if (md !== undefined) config.md = md;
+  normalizeDeployment(config);
   return config;
 }
 

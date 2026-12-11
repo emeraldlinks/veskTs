@@ -540,6 +540,7 @@ export interface VeskConfig {
   logs?: boolean | VeskLogsConfig;
   intelligence?: VeskIntelligenceConfig;
   docs?: false | VeskDocsConfig;
+  deployment?: VeskDeploymentConfig;
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -549,6 +550,28 @@ export interface VeskConfig {
 export interface AncestorLayout {
   sourceDir: string;
   layoutCompName: string;
+}
+
+export type VeskBuildTarget = 'node' | 'edge' | 'static' | 'php';
+
+export interface VeskDeploymentConfig {
+  target?: VeskBuildTarget;
+  basePath?: string;
+  output?: string;
+  trailingSlash?: 'always' | 'never' | 'ignore';
+  php?: {
+    minimumVersion?: string;
+    database?: 'mysql' | 'mariadb';
+    documentRoot?: string;
+    /** Health endpoint path (default: /__vesk/health). */
+    healthPath?: string;
+  };
+  static?: {
+    /** Emit SPA fallback rewrites (index.html). Default: true. */
+    spaFallback?: boolean;
+    /** Optional fallback file name/path for hosts that need an explicit file. */
+    fallback?: string;
+  };
 }
 
 export interface BuildOptions {
@@ -566,13 +589,15 @@ export interface BuildOptions {
   ssg?: boolean;
   codeSplit?: boolean;
   hmr?: boolean;
-  target?: 'node' | 'edge';
+  target?: VeskBuildTarget;
   platform?: 'node' | 'vercel' | 'netlify' | 'cloudflare' | 'deno' | 'aws' | 'edge' | 'coxmos';
   /** Client router route-data freshness TTL (ms). Default 0 = always refetch. */
   routeDataCache?: number;
   /** Markdown policy applied for the build (SSG prerender warnings). */
   md?: MdConfig;
   config?: VeskConfig;
+  basePath?: string;
+  deployment?: VeskDeploymentConfig;
 }
 
 export interface DevServerOptions {

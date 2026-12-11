@@ -81,9 +81,37 @@ jobs:
           pkill -f e2e-setup.js 2>/dev/null || true
           exit $RC
 
+  php-hydration:
+    name: PHP hydration gate (--target php)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        id: setup
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Build PHP target
+        working-directory: test-app
+        run: node --import tsx ../packages/cli/src/index.ts build --target php
+      - name: Run tests/hydration-test.mjs against PHP
+        env:
+          CHROMIUM_PATH: ${{ steps.setup.outputs.chrome-path }}
+        run: |
+          php -d enable_post_data_reading=0 -S 127.0.0.1:3123 -t test-app/dist-php test-app/dist-php/index.php > /tmp/php-hydration-server.log 2>&1 &
+          PHP_PID=$!
+          trap 'kill "$PHP_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3123/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3123/ >/dev/null || { echo "PHP server failed to start"; cat /tmp/php-hydration-server.log; exit 1; }
+          BASE=http://127.0.0.1:3123 VESK_TEST_TARGET=production node tests/hydration-test.mjs
+
   publish:
     name: Publish to npm + GitHub tag & release
-    needs: [tests-js, dev-test, prod-hydration, dev-hydration]
+    needs: [tests-js, dev-test, prod-hydration, dev-hydration, php-hydration]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch'

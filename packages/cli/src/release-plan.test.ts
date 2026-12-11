@@ -193,6 +193,15 @@ it('publishes @vesk/docs with the other packages', () => {
   eq(BUILD_ORDER.indexOf('@vesk/docs') > BUILD_ORDER.indexOf('@vesk/compiler'), true, 'build order respects the dependency');
 });
 
+it('publishes @vesk/php-api with the adapter', () => {
+  ok(PUBLISH_ORDER.includes('@vesk/php-api'), '@vesk/php-api must be published');
+  ok(BUILD_ORDER.includes('@vesk/php-api'), '@vesk/php-api must be built before publish');
+  ok(PUBLISH_ORDER.indexOf('@vesk/php-api') > PUBLISH_ORDER.indexOf('@vesk/compiler'), '@vesk/php-api follows its compiler dependency');
+  ok(PUBLISH_ORDER.indexOf('@vesk/php-api') < PUBLISH_ORDER.indexOf('@vesk/adapter'), '@vesk/php-api is published before @vesk/adapter consumes it');
+  eq(BUILD_ORDER.indexOf('@vesk/php-api') > BUILD_ORDER.indexOf('@vesk/compiler'), true, 'build order respects the compiler dependency');
+  eq(BUILD_ORDER.indexOf('@vesk/php-api') < BUILD_ORDER.indexOf('@vesk/adapter'), true, 'php-api builds before the adapter');
+});
+
 it('formatVersion round-trips', () => {
   eq(formatVersion({ major: 1, minor: 2, patch: 3 }), '1.2.3', 'plain');
   eq(formatVersion({ major: 1, minor: 2, patch: 3 }, 'canary.2'), '1.2.3-canary.2', 'prerelease');

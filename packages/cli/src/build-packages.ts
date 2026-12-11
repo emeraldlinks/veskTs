@@ -23,6 +23,7 @@ interface PackageBuild {
   entry: string;
   serverEntry?: string;
   copy?: Array<{ from: string; to: string }>;
+  extraExports?: Record<string, { types: string; default: string }>;
 }
 
 const PACKAGES: Record<string, PackageBuild> = {
@@ -36,6 +37,15 @@ const PACKAGES: Record<string, PackageBuild> = {
     copy: [{ from: 'src/acorn-ts-plugin', to: 'acorn-ts-plugin' }],
   },
   docs: { name: '@vesk/docs', entry: 'index' },
+  // php-api before adapter — the adapter's PHP target dynamically imports it.
+  'php-api': {
+    name: '@vesk/php-api',
+    entry: 'index',
+    extraExports: {
+      './compiler': { types: './compiler.d.ts', default: './compiler.js' },
+      './runtime': { types: './runtime.d.ts', default: './runtime.js' },
+    },
+  },
   // agentic before adapter — adapter's dev-server imports @vesk/agentic,
   // so agentic's dist types must exist first on fresh checkouts (CI).
   agentic: { name: '@vesk/agentic', entry: 'index' },
@@ -76,13 +86,16 @@ function distStale(pkgDir: string, entry: string): boolean {
   return newestSourceMtime(join(pkgDir, 'src')) > distStamp;
 }
 
-function distPackageJson(pkgName: string, entry: string, serverEntry: string | undefined, version: string): string {
+function distPackageJson(pkgName: string, entry: string, serverEntry: string | undefined, version: string, extraExports?: Record<string, { types: string; default: string }>): string {
   const exports: Record<string, unknown> = {
     '.': { types: `./${entry}.d.ts`, default: `./${entry}.js` },
   };
   if (serverEntry) {
     exports['./client'] = { types: `./${entry}.d.ts`, default: `./${entry}.js` };
     exports['./server'] = { types: `./${serverEntry}.d.ts`, default: `./${serverEntry}.js` };
+  }
+  for (const [key, value] of Object.entries(extraExports || {})) {
+    exports[key] = value;
   }
   exports['./src/*'] = './*.js';
   exports['./package.json'] = './package.json';
@@ -138,7 +151,7 @@ export function buildPackages(force = false, rootDir = root): void {
       };
       writeFileSync(join(distDir, 'package.json'), JSON.stringify(lucideDistPkg, null, 2) + '\n');
     } else {
-      writeFileSync(join(distDir, 'package.json'), distPackageJson(cfg.name, cfg.entry, cfg.serverEntry, srcPkg.version || '1.0.0'));
+      writeFileSync(join(distDir, 'package.json'), distPackageJson(cfg.name, cfg.entry, cfg.serverEntry, srcPkg.version || '1.0.0', cfg.extraExports));
     }
     console.log(`[build] ${cfg.name} -> dist`);
   }

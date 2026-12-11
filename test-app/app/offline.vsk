@@ -1,0 +1,12 @@
+interface OfflineProps {
+	url: string
+	retry?: () => void
+}
+
+component Offline(props: OfflineProps) {
+	<div class="max-w-xl mx-auto my-16 p-8 bg-slate-50 border-l-4 border-slate-500 rounded-r-lg text-center" data-offline-boundary>
+		<h1 class="text-2xl font-bold text-slate-800 mb-2">You're offline</h1>
+		<p class="text-slate-600 mb-6">We couldn't load <code class="bg-slate-100 px-1.5 py-0.5 rounded text-sm font-mono">{props.url}</code>. Check your connection and try again.</p>
+		<button type="button" class="bg-slate-800 text-white px-5 py-2 rounded-lg font-medium" onClick={() => props.retry?.()}>Retry now</button>
+	</div>
+}

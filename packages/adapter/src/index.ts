@@ -16,6 +16,8 @@ function PACKAGES_DIR_SELF(): string {
 }
 import { compileMiddleware, compileMiddlewareCode } from '@vesk/adapter/src/middleware';
 import { compileEvents } from '@vesk/adapter/src/events';
+import { collectEventsFile } from '@vesk/compiler/src/events';
+import { securityHeaders } from '@vesk/compiler/src/server-utils';
 import { generateClientBundle } from '@vesk/adapter/src/client-bundle';
 import { generateManifest } from '@vesk/adapter/src/manifest';
 import { isSocketlessTarget, tcpDriverViolations, edgeDriverBuildError } from '@vesk/adapter/src/server-only';
@@ -340,6 +342,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
     console.error('vesk build: no routes found in', appDir);
     return;
   }
+  const rootMiddlewareCount = collectMiddlewareChain(routeTree, '/', appDir).length;
 
   const routeConflicts = findRouteConflicts(routeTree, appDir);
   if (routeConflicts.length > 0) {
@@ -405,6 +408,13 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
   await bundleRuntime(appDir, outDir);
 
   const ssrRoutes: RouteNode[] = [];
+  const phpPageRoutes: Array<{
+    routePath: string;
+    pageFile: string;
+    layoutFiles: string[];
+    middleware?: Array<{ file: string; source: string }>;
+    actionIds?: string[];
+  }> = [];
   const actionMap: Record<string, string> = {};
   const serverImportEntries: string[] = [];
   // `route.fullPath` -> built SSR function file. Automatic SSG renders each
@@ -431,6 +441,29 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
         // For standalone routes the layout chain is cleared — only the
         // standalone node's own layout (if any) applies, no root ancestors.
         const ssrAncestorLayouts = isStandalone ? [] : ancestorLayouts;
+        const phpLayoutFiles: string[] = [];
+        for (const ancestor of ssrAncestorLayouts) {
+          phpLayoutFiles.push(resolve(appDir, ancestor.sourceDir, 'layout.vsk'));
+        }
+        if (node.layout) phpLayoutFiles.push(resolve(appDir, node.sourceDir, 'layout.vsk'));
+        const phpPageFile = resolve(appDir, node.sourceDir, 'page.vsk');
+        if (existsSync(phpPageFile)) {
+          const routeLocalMiddleware = mwChain.slice(rootMiddlewareCount).map((m: MiddlewareChainItem) => ({
+            file: m.sourcePath,
+            source: readFileSync(m.sourcePath, 'utf-8'),
+          }));
+          const phpActionIds = collectActionIds(readFileSync(phpPageFile, 'utf-8'));
+          for (const layoutFile of phpLayoutFiles) {
+            if (existsSync(layoutFile)) phpActionIds.push(...collectActionIds(readFileSync(layoutFile, 'utf-8')));
+          }
+          phpPageRoutes.push({
+            routePath: node.fullPath,
+            pageFile: phpPageFile,
+            layoutFiles: phpLayoutFiles,
+            ...(routeLocalMiddleware.length > 0 ? { middleware: routeLocalMiddleware } : {}),
+            ...(phpActionIds.length > 0 ? { actionIds: phpActionIds } : {}),
+          });
+        }
         const { funcPath, funcCode, name } = generateSsrFunction(
           node,
           appDir,
@@ -537,13 +570,29 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
   console.error('vesk build: static → static/public/');
 
   let prerenderedRoutes: Array<{ path: string; html: string; static: boolean; params?: Record<string, string> }> = [];
-  if (options?.ssg) {
+  const forceSsg = !!options?.ssg || options?.target === 'static' || options?.target === 'php';
+  if (forceSsg) {
     const { generateSsgRoutes } = await import('./static.js') as { generateSsgRoutes: typeof import('./static.js').generateSsgRoutes };
     const cssUrls = resolveCssUrls({
       enabled: hasBuiltGlobalCss(outDir),
     });
     prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls, { ssrFunctions, apiFunctions });
     console.error(`vesk build: ssg   → prerendered/  (${prerenderedRoutes.length} pages)`);
+    if (options?.target === 'static' || options?.target === 'php') {
+      const prerenderedSet = new Set(prerenderedRoutes.map((r) => r.path));
+      const dynamicUnprerendered = ssrRoutes
+        .map((r) => r.fullPath)
+        .filter((p) => (p.includes(':') || p.includes('*')) && !prerenderedSet.has(p));
+      if (dynamicUnprerendered.length > 0) {
+        console.error(`vesk build: warn  → ${dynamicUnprerendered.length} dynamic SSR route(s) not prerendered for ${options.target} target: ${dynamicUnprerendered.join(', ')}`);
+      }
+      if (options?.target === 'static' && apiRoutes.length > 0) {
+        console.error(`vesk build: warn  → ${apiRoutes.length} API route(s) are not executable on static target`);
+      }
+      if (options?.target === 'php' && apiRoutes.length > 0) {
+        console.error(`vesk build: php-api → compiling ${apiRoutes.length} API route(s) to vesk/api/*.php`);
+      }
+    }
   }
 
   {
@@ -644,7 +693,8 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
     const { emitPlatformOutput } = await import('@vesk/adapter/src/platform-deploy') as { emitPlatformOutput: typeof import('@vesk/adapter/src/platform-deploy').emitPlatformOutput };
     let platform = detectPlatform(options?.platform ? ['--platform', options.platform] : [], process.env);
     if (platform === 'node' && options?.target === 'edge') platform = 'edge';
-    if (platform !== 'node') {
+    const skipPlatformEmit = options?.target === 'static' || options?.target === 'php';
+    if (!skipPlatformEmit && platform !== 'node') {
       const outRoot = await emitPlatformOutput(platform, {
         outDir,
         ssrRoutes,
@@ -660,6 +710,97 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
           console.error('vesk build: vercel → .vercel/output (symlink)');
         }
       }
+    }
+  }
+
+  const deployTarget = options?.target;
+  if (deployTarget === 'static' || deployTarget === 'php') {
+    const { emitStaticTarget, emitPhpTarget } = await import('@vesk/adapter/src/deploy-targets') as typeof import('@vesk/adapter/src/deploy-targets');
+    const deployOut = resolve(options?.outDir || projectRoot, options?.target === 'php' ? 'dist-php' : 'dist-static');
+    const optRec = (options || {}) as unknown as Record<string, unknown>;
+    const depRec = (optRec.deployment && typeof optRec.deployment === 'object') ? (optRec.deployment as Record<string, unknown>) : {};
+    const trailingSlash: 'always' | 'never' | 'ignore' | undefined =
+      depRec.trailingSlash === 'always' || depRec.trailingSlash === 'never' || depRec.trailingSlash === 'ignore'
+        ? depRec.trailingSlash
+        : undefined;
+    const deployOpts = {
+      outDir: typeof optRec.deployOutDir === 'string' ? optRec.deployOutDir : deployOut,
+      appDir,
+      publicDir,
+      target: deployTarget,
+      basePath: typeof optRec.basePath === 'string' ? optRec.basePath : (typeof depRec.basePath === 'string' ? depRec.basePath : '/'),
+      ...(trailingSlash ? { trailingSlash } : {}),
+      ...((depRec.php && typeof depRec.php === 'object') ? { php: (depRec.php as { documentRoot?: string; healthPath?: string }) } : {}),
+      ...((depRec.static && typeof depRec.static === 'object') ? { static: (depRec.static as { spaFallback?: boolean }) } : {}),
+    };
+    if (deployTarget === 'static') {
+      const staticOut = emitStaticTarget(outDir, manifest, deployOpts, prerenderedRoutes);
+      console.error(`vesk build: static → ${relative(projectRoot, staticOut)}`);
+      (manifest as unknown as Record<string, unknown>).staticOutput = relative(projectRoot, staticOut);
+      writeFileSync(resolve(outDir, 'config.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+    } else {
+      const phpNameForRoute = (routePath: string): string => {
+        const trimmed = routePath.replace(/^\/api\/?/, '').replace(/^\//, '');
+        return trimmed.replace(/[^a-zA-Z0-9_-]/g, '_') || 'index';
+      };
+      const phpRuntime: Record<string, unknown> = {};
+      if (mwChain.length > 0) {
+        phpRuntime.middleware = {
+          file: mwChain[0].sourcePath,
+          source: readFileSync(mwChain[0].sourcePath, 'utf-8'),
+        };
+      }
+      const routeMiddleware: Record<string, Array<{ file: string; source: string }>> = {};
+      const visitApi = (nodes: ApiRouteNode[]): void => {
+        for (const node of nodes) {
+          if (node.filePath) {
+            const requestPath = `/api${node.fullPath === '/' ? '' : node.fullPath}`;
+            const chain = collectMiddlewareChain(routeTree, requestPath, appDir);
+            if (chain.length > mwChain.length) {
+              routeMiddleware[phpNameForRoute(requestPath)] = chain.slice(mwChain.length).map((m: MiddlewareChainItem) => ({
+                file: m.sourcePath,
+                source: readFileSync(m.sourcePath, 'utf-8'),
+              }));
+            }
+          }
+          visitApi(node.children || []);
+        }
+      };
+      visitApi(apiTree);
+      if (Object.keys(routeMiddleware).length > 0) phpRuntime.routeMiddleware = routeMiddleware;
+      const eventsFile = collectEventsFile(appDir);
+      if (eventsFile) phpRuntime.events = { file: eventsFile, source: readFileSync(eventsFile, 'utf-8') };
+      const sec = (options?.config?.security || {}) as Record<string, unknown>;
+      phpRuntime.security = securityHeaders({ security: sec });
+      const pluginLocals: Record<string, unknown> = {};
+      const pluginHeaders: Record<string, string> = {};
+      for (const plugin of plugins) {
+        const provides = (plugin as { provides?: Record<string, () => unknown> }).provides;
+        if (provides) {
+          for (const [key, factory] of Object.entries(provides)) {
+            try { pluginLocals[key] = typeof factory === 'function' ? factory() : factory; } catch { /* ignore */ }
+          }
+        }
+        const hook = (plugin as { onRequest?: (ctx: unknown) => unknown }).onRequest;
+        if (typeof hook === 'function') {
+          const ctx = {
+            locals: {} as Record<string, unknown>,
+            headers: new Map<string, string>(),
+            cookies: { get: () => null },
+            url: (() => { try { return new URL('http://localhost/'); } catch { return null; } })(),
+            set(key: string, value: unknown) { pluginLocals[key] = value; ctx.locals[key] = value; return value; },
+            get(key: string) { return pluginLocals[key]; },
+            header(name: string, value?: unknown) { if (value !== undefined) pluginHeaders[name] = String(value); },
+          };
+          try { await hook(ctx); } catch { /* build-time recorder is best-effort */ }
+        }
+      }
+      if (Object.keys(pluginLocals).length > 0) phpRuntime.pluginLocals = pluginLocals;
+      if (Object.keys(pluginHeaders).length > 0) phpRuntime.pluginHeaders = pluginHeaders;
+      const phpOut = await emitPhpTarget(outDir, manifest, { ...deployOpts, phpRuntime } as typeof deployOpts, prerenderedRoutes, apiRoutes, phpPageRoutes);
+      console.error(`vesk build: php → ${relative(projectRoot, phpOut)}`);
+      (manifest as unknown as Record<string, unknown>).phpOutput = relative(projectRoot, phpOut);
+      writeFileSync(resolve(outDir, 'config.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
     }
   }
 
