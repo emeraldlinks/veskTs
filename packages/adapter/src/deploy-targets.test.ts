@@ -168,6 +168,34 @@ it('emits php package with front controller and runtime', async () => {
 	rmSync(root, { recursive: true, force: true });
 });
 
+it('bundles JS-only Node sidecar handlers into the PHP deployment', async () => {
+	const { root, buildOut, appDir, publicDir } = setupBuildOut();
+	const dep = resolve(root, 'node_modules', 'fake-qr');
+	mkdirSync(dep, { recursive: true });
+	writeFileSync(resolve(dep, 'package.json'), JSON.stringify({ name: 'fake-qr', version: '1.0.0', type: 'module', main: 'index.js' }), 'utf-8');
+	writeFileSync(resolve(dep, 'index.js'), 'export function svg() { return "FAKE_QR_BUNDLED"; }\n', 'utf-8');
+	mkdirSync(resolve(appDir, 'api', 'qr'), { recursive: true });
+	const routeSource = "import { svg } from 'fake-qr';\nexport function GET() { return new Response(svg(), { headers: { 'content-type': 'image/svg+xml' } }); }\n";
+	writeFileSync(resolve(appDir, 'api', 'qr', 'route.ts'), routeSource, 'utf-8');
+	writeFileSync(resolve(buildOut, 'server', 'api', 'qr.js'), routeSource, 'utf-8');
+
+	const out = resolve(root, 'dist-php-sidecar');
+	const manifest = makeManifest();
+	manifest.routes.push({ type: 'api', path: '/api/qr', pattern: '/api/qr', function: '/server/api/qr.js', method: 'GET' });
+	await emitPhpTarget(buildOut, manifest, { outDir: out, appDir, publicDir, target: 'php', basePath: '/' }, [
+		{ path: '/', html: resolve(buildOut, 'prerendered', 'index.html'), static: false },
+	], [
+		{ path: 'hello', fullPath: '/hello', isDynamic: false, isCatchAll: false, filePath: resolve(appDir, 'api', 'hello', 'route.ts'), children: [] },
+		{ path: 'qr', fullPath: '/qr', isDynamic: false, isCatchAll: false, filePath: resolve(appDir, 'api', 'qr', 'route.ts'), children: [] },
+	]);
+
+	assert(existsSync(resolve(out, 'vesk', 'api', 'qr.php')), 'sidecar php handler missing');
+	const bundled = readFileSync(resolve(out, 'vesk', 'node-api-reference', 'qr.js'), 'utf-8');
+	assert(bundled.includes('FAKE_QR_BUNDLED'), 'sidecar dependency was not bundled');
+	assert(!/from\s+["']fake-qr["']/.test(bundled), 'sidecar still imports the missing package');
+	rmSync(root, { recursive: true, force: true });
+});
+
 it('writes basePath-aware PHP config', async () => {
 	const { root, buildOut, appDir, publicDir } = setupBuildOut();
 	const out = resolve(root, 'dist-php-base');

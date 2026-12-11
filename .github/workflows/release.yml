@@ -108,6 +108,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3123/ >/dev/null || { echo "PHP server failed to start"; cat /tmp/php-hydration-server.log; exit 1; }
           BASE=http://127.0.0.1:3123 VESK_TEST_TARGET=production node tests/hydration-test.mjs
+          BASE=http://127.0.0.1:3123 TARGET=php node tests/api-parity-test.mjs
 
   publish:
     name: Publish to npm + GitHub tag & release

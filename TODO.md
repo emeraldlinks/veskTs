@@ -40,10 +40,15 @@
       built-in-server connection-close framing.
       `tests/hydration-test.mjs` is **603 passed / 0 failed / 3 skipped** on
       both PHP (`:3123`) and fresh Node production (`:3001`).
-- [ ] Remaining SSR compile gaps: `/pending` (`JSXElement` expression),
-      `/collections` (`new TrackedArray`); `/broken` and `/dataerror` are
-      intentionally Node-only (`window` during SSR). `/api/qr` uses the Node
-      sidecar fallback.
+- [x] **`/pending`, `/pending-sugar`, `/collections` compile to PHP SSR.**
+      `Pending` calls lower their async child body synchronously (in-process
+      `sleep_ms`) and render the resolved JSX; tracked collections
+      (`TrackedArray/Object/Map/Set`, `Map`, `Set`) map to PHP runtime
+      aggregates and `snapshot()` is bound natively. `ssr.test.ts` now 7/7;
+      PHP hydration remains **603 passed / 0 failed / 3 skipped** and API
+      parity 28/28. Verified from a packaged `vesk deploy --target php --zip`
+      archive served out of `/tmp`. `/broken` and `/dataerror` stay Node-only
+      (`window` during SSR); `/api/qr` uses the Node sidecar fallback.
 
 **Production performance pass (2026-12-09):**
 
@@ -2059,7 +2064,15 @@ green, `npm run typecheck` clean, `tests/hydration-test.mjs` 284/284 against tes
 - [x] **PHP runtime continuation**: `run_event_handler` accepts any context (events were silently swallowed); `new URL(...).searchParams.get()` emits `(new ...)->` correctly; route-local middleware compiles to anonymous closures so sibling-route rewrites no longer redeclare `__vesk_mw_*`; repeated urlencoded/multipart form fields survive (`enable_post_data_reading=0` + own parser), uploaded files work through `formDataAs/file/files`; 1 MiB body cap returns 413; plugin `provides`/`onRequest` baked from all plugins (services + PWA locals); Node sidecar fallback for JS-only imports (`vesk-qr`) copies `server/api/*` + `server/runtime.js`, runs via `run.mjs`, and returns SVG/status; `.user.ini` + `vesk start` pass the raw-POST flag.
 - [x] **PHP verification**: `tests/api-parity-test.mjs` against `php -S` passes 20/20; `full-server` equivalents (security headers, CORS, cookies, protected route, plugin locals, SSR, admin 404, rewrite/cookie/events/previous-route, form/upload) pass; `/api/qr` returns `200 image/svg+xml`.
 - [x] **PHP boundary pages**: `emitPhpTarget` now prerenders every `not-found.vsk` / `error.vsk` (root + nested) with `renderFullPage`, stores them under `vesk/prerendered/boundaries/*`, and `bootstrap.php` picks the deepest URL prefix (`app/store/not-found.vsk` for `/store/*`). URL/error text are token-substituted per request; CSS, hashed client script + integrity and `headExtra` are carried from the build config so boundary pages hydrate. Unmatched URLs use `not-found.vsk` (404); static SSR routes that failed to prerender use `error.vsk` (500); `offline.vsk` is client-only and ships unchanged in the copied client bundle (added `test-app/app/offline.vsk`; verified `Offline_Index` in the generated route tree and the chunk served from `dist-php`). `tests/api-parity-test.mjs` now asserts both Node prod and PHP: `/missing-page` → root not-found 404, `/store/missing/deep` → nearest (store) not-found 404, `/dataerror` + `/apierr` → root error 500. Results: Node 24/24, PHP 24/24. Still unsupported: dynamic SSR (`/store/:item` → 501) so param-driven `NotFoundError`/500s cannot reach the boundary.
-- [ ] Open: widen node-sidecar deployment (ship `node_modules` or document `VESK_NODE_BIN`), add the PHP integration probe to the permanent suite, and finish full plugin runtime semantics beyond baked `provides`/`onRequest`.
+- [x] **Node sidecar is self-contained and probed in CI.** JS-only API routes
+      (`/api/qr`) are bundled with esbuild into `vesk/node-api-reference`, so the
+      PHP deploy archive no longer needs the app's `node_modules`. `VESK_NODE_BIN`
+      is documented in `README-DEPLOY-PHP.txt` for hosts where `node` is off
+      `PATH`. `deploy-targets.test.ts` now 5/5 (fake sidecar dependency bundled),
+      `tests/api-parity-test.mjs` asserts the JS-only route on both targets
+      (29/29 on PHP), and the `php-hydration` CI job runs API parity after
+      hydration. Full plugin runtime semantics beyond baked `provides`/`onRequest`
+      remain open.
 
 ### Done this session — component props binding + named-slot detection (2 real bugs)
 - [x] **Expression-mode components never got the props alias** — the `propsAlias` record (added earlier for React-style `component Card(p) { … p.title … }`) was passed to only the *statement-mode* `new ComponentIR(...)` site; the expression-mode site silently omitted it, so any expression-mode component binding props to a non-`props` name emitted `const { p } = props` and threw `Cannot read properties of undefined` at render. `packages/compiler/src/ir-generator.ts` now passes `propsAlias` at both construction sites.

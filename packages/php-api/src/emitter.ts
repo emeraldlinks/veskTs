@@ -367,6 +367,7 @@ export class Emitter {
       case 'encodeURIComponent': return `rawurlencode(${RT}to_str(${args[0] ?? "''"}))`;
       case 'decodeURIComponent': return `rawurldecode(${RT}to_str(${args[0] ?? "''"}))`;
       case 'structuredClone': return RT + `clone_value(${args[0] ?? 'null'})`;
+      case 'snapshot': return RT + `snapshot(${args[0] ?? 'null'})`;
       case 'useParams': return '$params';
       case 'useFetch': return RT + `useFetch(${args.join(', ')})`;
       case 'defineAction':
@@ -646,7 +647,19 @@ export class Emitter {
       const args = node.arguments.map((a: any) => this.expr(a, scope));
       return `${RT}VeskResponse::make(${args.join(', ')})`;
     }
-    if (isIdentifier(callee, 'Map') || isIdentifier(callee, 'Set') || isIdentifier(callee, 'WeakMap') || isIdentifier(callee, 'WeakSet')) {
+    const collections: Record<string, string> = {
+      TrackedArray: 'tracked_array',
+      TrackedObject: 'tracked_object',
+      TrackedMap: 'tracked_map',
+      TrackedSet: 'tracked_set',
+      Map: 'tracked_map',
+      Set: 'tracked_set',
+    };
+    if (callee.type === 'Identifier' && collections[callee.name]) {
+      const args = node.arguments.map((a: any) => this.expr(a, scope));
+      return RT + `${collections[callee.name]}(${args.join(', ')})`;
+    }
+    if (isIdentifier(callee, 'WeakMap') || isIdentifier(callee, 'WeakSet')) {
       this.fail(`\`${callee.name}\` is not supported on the PHP target. Use plain objects or arrays.`, node);
     }
     this.fail(`\`new ${callee.name ?? callee.type}\` is not supported on the PHP target.`, node);

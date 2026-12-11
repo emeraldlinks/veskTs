@@ -144,6 +144,177 @@ class PhpObject extends \ArrayObject implements \JsonSerializable {
     }
 }
 
+final class PhpMap implements \Countable, \IteratorAggregate, \JsonSerializable {
+    private array $entries = [];
+
+    public function __construct(mixed $iterable = null) {
+        if ($iterable === null) return;
+        foreach (to_array($iterable) as $pair) {
+            $values = array_values(to_array($pair));
+            if (count($values) >= 2) $this->set($values[0], $values[1]);
+        }
+    }
+
+    private static function key(mixed $key): int|string {
+        if (is_int($key) || is_string($key)) return $key;
+        if (is_bool($key)) return $key ? 1 : 0;
+        if ($key === null) return 'null';
+        if (is_float($key) || is_int($key)) return $key;
+        return to_str($key);
+    }
+
+    public function get(mixed $key): mixed {
+        $key = self::key($key);
+        return array_key_exists($key, $this->entries) ? $this->entries[$key] : null;
+    }
+
+    public function set(mixed $key, mixed $value): self {
+        $this->entries[self::key($key)] = $value;
+        return $this;
+    }
+
+    public function has(mixed $key): bool {
+        return array_key_exists(self::key($key), $this->entries);
+    }
+
+    public function delete(mixed $key): bool {
+        $key = self::key($key);
+        if (!array_key_exists($key, $this->entries)) return false;
+        unset($this->entries[$key]);
+        return true;
+    }
+
+    public function clear(): void {
+        $this->entries = [];
+    }
+
+    public function keys(): array {
+        return array_keys($this->entries);
+    }
+
+    public function values(): array {
+        return array_values($this->entries);
+    }
+
+    public function entries(): array {
+        $out = [];
+        foreach ($this->entries as $key => $value) $out[] = [$key, $value];
+        return $out;
+    }
+
+    public function forEach(callable $fn): void {
+        foreach ($this->entries as $key => $value) $fn($value, $key, $this);
+    }
+
+    public function offsetExists(mixed $offset): bool {
+        return $this->has($offset);
+    }
+
+    public function offsetGet(mixed $offset): mixed {
+        return $this->get($offset);
+    }
+
+    public function offsetSet(mixed $offset, mixed $value): void {
+        $this->set($offset, $value);
+    }
+
+    public function offsetUnset(mixed $offset): void {
+        $this->delete($offset);
+    }
+
+    public function count(): int {
+        return count($this->entries);
+    }
+
+    public function getIterator(): \Traversable {
+        return new \ArrayIterator($this->entries);
+    }
+
+    #[\ReturnTypeWillChange]
+    public function jsonSerialize(): mixed {
+        return $this->entries === [] ? new \stdClass() : $this->entries;
+    }
+}
+
+final class PhpSet implements \Countable, \IteratorAggregate, \JsonSerializable {
+    private array $values = [];
+
+    public function __construct(mixed $iterable = null) {
+        if ($iterable === null) return;
+        foreach (to_array($iterable) as $value) $this->add($value);
+    }
+
+    private static function key(mixed $value): string {
+        if (is_string($value)) return 's:' . $value;
+        if (is_int($value)) return 'i:' . $value;
+        if (is_float($value)) return 'f:' . $value;
+        if (is_bool($value)) return 'b:' . ($value ? '1' : '0');
+        if ($value === null) return 'n:';
+        return 'o:' . to_str($value);
+    }
+
+    public function add(mixed $value): self {
+        $this->values[self::key($value)] = $value;
+        return $this;
+    }
+
+    public function has(mixed $value): bool {
+        return array_key_exists(self::key($value), $this->values);
+    }
+
+    public function delete(mixed $value): bool {
+        $key = self::key($value);
+        if (!array_key_exists($key, $this->values)) return false;
+        unset($this->values[$key]);
+        return true;
+    }
+
+    public function clear(): void {
+        $this->values = [];
+    }
+
+    public function forEach(callable $fn): void {
+        foreach (array_values($this->values) as $value) $fn($value, $value, $this);
+    }
+
+    public function count(): int {
+        return count($this->values);
+    }
+
+    public function getIterator(): \Traversable {
+        return new \ArrayIterator(array_values($this->values));
+    }
+
+    #[\ReturnTypeWillChange]
+    public function jsonSerialize(): mixed {
+        return array_values($this->values);
+    }
+}
+
+function tracked_array(mixed ...$values): array {
+    return $values;
+}
+
+function tracked_object(mixed $value = null): PhpObject {
+    return new PhpObject(to_array($value));
+}
+
+function tracked_map(mixed $iterable = null): PhpMap {
+    return new PhpMap($iterable);
+}
+
+function tracked_set(mixed $iterable = null): PhpSet {
+    return new PhpSet($iterable);
+}
+
+function snapshot(mixed $value): mixed {
+    if (is_array($value)) return $value;
+    if ($value instanceof PhpObject) return new PhpObject($value->getArrayCopy());
+    if ($value instanceof PhpMap) return new PhpMap($value->entries());
+    if ($value instanceof PhpSet) return new PhpSet($value);
+    return $value;
+}
+
 // ── process.env ───────────────────────────────────────────────────────────
 
 function process(): object {
@@ -316,6 +487,7 @@ function parse_float(mixed $value): float {
 // ── Property access ───────────────────────────────────────────────────────
 
 function prop(mixed $obj, mixed $key): mixed {
+    if ($key === 'size' && !($obj instanceof PhpObject) && $obj instanceof \Countable) return count($obj);
     if ($obj instanceof PhpObject) $obj = $obj->getArrayCopy();
     if (is_array($obj)) {
         return array_key_exists($key, $obj) ? $obj[$key] : null;

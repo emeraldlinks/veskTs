@@ -171,6 +171,18 @@ console.log(`\n=== API route parity [${TARGET}] ${BASE} ===`);
   chk('extensionless nested imports -> 200 JSON', r.status === 200 && t.includes('"value":"graph:nested"'), `got ${r.status} ${t.slice(0, 90)}`);
 }
 
+// JS-only API route: Node target runs it directly; PHP target must bundle the
+// dependency into vesk/node-api-reference and answer through the Node sidecar.
+{
+  const r = await fetch(`${BASE}/api/qr`);
+  const t = await r.text();
+  chk(
+    'JS-only API route answers (bundled PHP sidecar)',
+    r.status === 200 && (r.headers.get('content-type') || '').includes('image/svg+xml') && t.includes('<svg'),
+    `got ${r.status} ${r.headers.get('content-type')} ${t.slice(0, 90)}`,
+  );
+}
+
 // page boundaries: custom not-found.vsk/error.vsk must answer non-API URLs too
 {
   const r = await fetch(`${BASE}/missing-page`);

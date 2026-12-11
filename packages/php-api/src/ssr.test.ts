@@ -164,6 +164,30 @@ if (!hasPhp()) {
     }
   });
 
+  it('resolves Pending boundaries synchronously during PHP SSR', () => {
+    for (const name of ['pending', 'pending-sugar']) {
+      const prefix = name === 'pending' ? 'pending' : 'sugar';
+      const pageFile = resolve(appDir, name, 'page.vsk');
+      const out = compilePhpSsrPage({ routePath: `/${name}`, pageFile, layoutFiles: [rootLayout], appDir, name });
+      const html = runPhp(out.php);
+      assert(html.includes(`id="${prefix}-shell"`), `${name} shell rendered\n${html.slice(0, 400)}`);
+      assert(html.includes(`id="${prefix}-done"`), `${name} resolved content rendered\n${html.slice(0, 400)}`);
+      assert(!html.includes('Fatal error') && !html.includes('<b>Warning</b>'), `${name} rendered without PHP errors`);
+    }
+  });
+
+  it('compiles reactive collections to PHP-native arrays and objects', () => {
+    const pageFile = resolve(appDir, 'collections/page.vsk');
+    const out = compilePhpSsrPage({ routePath: '/collections', pageFile, layoutFiles: [rootLayout], appDir, name: 'collections' });
+    assert(out.php.includes('\\Vesk\\Rt\\tracked_array('), 'TrackedArray maps to the runtime helper');
+    assert(out.php.includes('\\Vesk\\Rt\\tracked_map('), 'TrackedMap maps to the runtime helper');
+    const html = runPhp(out.php);
+    assert(html.includes('SSR notes: alpha, beta'), 'array join rendered');
+    assert(html.includes('Snapshot: [&quot;alpha&quot;,&quot;beta&quot;]'), 'snapshot JSON rendered');
+    assert(html.includes('Notes: alpha, beta'), 'initial collection text rendered');
+    assert(!html.includes('Fatal error') && !html.includes('<b>Warning</b>'), 'collections rendered without PHP errors');
+  });
+
   it('throws Vesk\\Rt\\NotFoundException for a missing dynamic item', () => {
     const out = compilePhpSsrPage({
       routePath: '/store/:item',

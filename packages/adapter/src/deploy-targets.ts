@@ -1,8 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, readdirSync, statSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveComponentName } from '@vesk/compiler/src/server-codegen';
 import { hasBuiltGlobalCss, resolveCssUrls } from '@vesk/adapter/src/css';
+import * as esbuild from '@vesk/adapter/src/esbuild-fallback';
 import type { ApiRouteNode, Manifest, SsgRouteResult } from '@vesk/adapter/src/types';
 
 export interface DeployTargetOptions {
@@ -470,7 +472,8 @@ export async function emitPhpTarget(
           const name = phpApi.phpHandlerName(item.routePath);
           writeText(resolve(apiStubDir, `${name}.php`), phpNodeFallbackHandler(name));
           console.error(`vesk build: php-api ⚠ ${item.routePath} needs Node fallback (${item.message})`);
-          console.error(`vesk build: php-api → vesk/api/${name}.php (node sidecar)`);
+          const bundled = await bundleSidecarHandler(sidecarDir, name);
+          console.error(`vesk build: php-api → vesk/api/${name}.php (node sidecar${bundled ? ', bundled' : ''})`);
         }
       }
     }
@@ -777,6 +780,49 @@ function phpNodeFallbackRunner(): string {
   ].join('\n');
 }
 
+const SIDECAR_EXTERNALS = [
+  'fs',
+  'path',
+  'module',
+  'async_hooks',
+  ...builtinModules,
+  ...builtinModules.map(name => `node:${name}`),
+  '../runtime.js',
+];
+
+/**
+ * Bundle a Node-fallback handler with its JS-only dependencies so the PHP
+ * deployment stays self-contained. The server build intentionally leaves bare
+ * imports external for `vesk start`; without this pass a copied handler such as
+ * `/api/qr` still imports `vesk-qr` from a `node_modules` directory that is not
+ * part of the deploy archive.
+ */
+async function bundleSidecarHandler(sidecarDir: string, name: string): Promise<boolean> {
+  const entry = resolve(sidecarDir, `${name}.js`);
+  if (!existsSync(entry)) return false;
+  const outfile = resolve(sidecarDir, `.${name}.bundle.js`);
+  try {
+    await esbuild.build({
+      entryPoints: [entry],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      target: ['es2022'],
+      outfile,
+      external: SIDECAR_EXTERNALS,
+      treeShaking: true,
+      logLevel: 'silent',
+    });
+    cpSync(outfile, entry);
+    return true;
+  } catch (err) {
+    console.error(`vesk build: node sidecar bundling failed for ${name}: ${(err as Error).message}`);
+    return false;
+  } finally {
+    rmSync(outfile, { force: true });
+  }
+}
+
 function phpNodeFallbackHandler(name: string): string {
   const file = escapePhpString(`${name}.js`);
   return `<?php
@@ -837,6 +883,7 @@ Requirements
 - PHP ${minPhp}+ (PHP-FPM/Apache/LiteSpeed)
 - ext-json, ext-mbstring recommended
 - ext-pdo_mysql / ext-pdo for MySQL/MariaDB (optional)
+- Node.js 18+ only when the build reports 'node sidecar' API routes
 - Apache mod_rewrite or equivalent rewrites
 
 Install (cPanel / shared hosting, no SSH required)
@@ -851,7 +898,7 @@ Notes
 - public/ contains static assets. index.php is the front controller.
 - vesk/ and storage/ must not be publicly writable/exposed beyond what .htaccess allows.
 - If your host ignores .htaccess, configure equivalent rewrites so non-file requests go to index.php.
-- Dynamic SSR pages must be prerendered at build time for PHP hosting. API routes backed by arbitrary Node/TS code are not auto-translated to PHP.
+- Dynamic SSR pages must be prerendered at build time for PHP hosting. Most API routes compile to native PHP. Routes that import JS-only packages are bundled into vesk/node-api-reference and run through Node per request; set VESK_NODE_BIN if 'node' is not on PATH.
 - For full server runtime support use: npx vesk build --target node
 
 Validation

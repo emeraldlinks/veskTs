@@ -220,6 +220,8 @@ class SsrCompiler {
   private emitter: Emitter;
   private tempCounter = 0;
   private fileCounter = 0;
+  private activeSource = '';
+  private activeFile = '';
 
   constructor(private readonly file: string, private readonly appDir: string) {
     this.emitter = new Emitter(file);
@@ -283,19 +285,28 @@ class SsrCompiler {
     injectActionIds(unit.program, unit.source);
     const topNames = collectTopNames(unit.program);
     const topScope = this.baseScope();
-    const topCode = this.emitter.compileStatements(visibleStatements(unit.program), topScope, '  ');
-    const fileId = this.fileCounter++;
-    const lines: string[] = [];
-    lines.push(`$__file${fileId} = (function () {`);
-    if (topCode) lines.push(topCode.trimEnd());
-    lines.push('  $__c = [];');
-    for (const comp of unit.ir.components) {
-      lines.push(this.emitComponent(unit, comp, topNames));
+    const prevSource = this.activeSource;
+    const prevFile = this.activeFile;
+    this.activeSource = unit.source;
+    this.activeFile = unit.file;
+    try {
+      const topCode = this.emitter.compileStatements(visibleStatements(unit.program), topScope, '  ');
+      const fileId = this.fileCounter++;
+      const lines: string[] = [];
+      lines.push(`$__file${fileId} = (function () {`);
+      if (topCode) lines.push(topCode.trimEnd());
+      lines.push('  $__c = [];');
+      for (const comp of unit.ir.components) {
+        lines.push(this.emitComponent(unit, comp, topNames));
+      }
+      lines.push('  return $__c;');
+      lines.push('})();');
+      lines.push(`$__components = array_merge($__components, $__file${fileId});`);
+      return lines.join('\n');
+    } finally {
+      this.activeSource = prevSource;
+      this.activeFile = prevFile;
     }
-    lines.push('  return $__c;');
-    lines.push('})();');
-    lines.push(`$__components = array_merge($__components, $__file${fileId});`);
-    return lines.join('\n');
   }
 
   private emitComponent(unit: Unit, comp: IR.ComponentIR, topNames: string[]): string {
@@ -338,6 +349,53 @@ class SsrCompiler {
       if (code) lines.push(code);
     }
     return lines.join('\n');
+  }
+
+  private jsxNodes(ast: any): IR.IRNode[] {
+    if (!ast || ast.start == null || ast.end == null) {
+      throw new PhpCompileError('SSR_UNSUPPORTED_JSX', 'Could not locate JSX source range.', this.activeFile || this.file, 0, 0);
+    }
+    const jsx = this.activeSource.slice(ast.start, ast.end);
+    const wrapped = `component __VskPhpJsx() {\n${jsx}\n}`;
+    const program = parse(wrapped, { filename: this.activeFile || this.file }) as any;
+    const ir = generateIR(program, wrapped, this.activeFile || this.file) as IR.IRRoot;
+    return ir.components[0]?.body ?? [];
+  }
+
+  private emitJsx(ast: any, scope: Map<string, string>, outVar: string, indent: string, foreign: boolean): string {
+    return this.emitNodes(this.jsxNodes(ast), scope, outVar, indent, foreign);
+  }
+
+  private emitPendingResolved(ast: any, scope: Map<string, string>, outVar: string, indent: string, foreign: boolean): string {
+    if (!ast) return '';
+    if (ast.type === 'JSXElement' || ast.type === 'JSXFragment') {
+      return this.emitJsx(ast, scope, outVar, indent, foreign);
+    }
+    return this.push(outVar, indent, `${RT}ssr_flat(${this.emitter.compileExpression(ast, scope)})`);
+  }
+
+  private emitPendingCall(node: IR.ComponentCall, scope: Map<string, string>, outVar: string, indent: string, foreign: boolean): string {
+    const child = node.children.find(
+      (c): c is IR.DynamicBinding => c instanceof IR.DynamicBinding && c.kind === 'text' && !!c.expression.ast,
+    );
+    const fn = child?.expression.ast as any;
+    if (!fn || (fn.type !== 'ArrowFunctionExpression' && fn.type !== 'FunctionExpression')) {
+      throw new PhpCompileError('SSR_UNSUPPORTED_PENDING', '<Pending> requires a single async function child.', this.activeFile || this.file, 0, 0);
+    }
+    if (fn.body?.type === 'BlockStatement') {
+      const lines: string[] = [];
+      for (const statement of fn.body.body) {
+        if (statement.type === 'ReturnStatement') {
+          const code = this.emitPendingResolved(statement.argument, scope, outVar, indent, foreign);
+          if (code) lines.push(code);
+          continue;
+        }
+        const code = this.emitter.compileStatements([statement], scope, indent).trimEnd();
+        if (code) lines.push(code);
+      }
+      return lines.join('\n');
+    }
+    return this.emitPendingResolved(fn.body, scope, outVar, indent, foreign);
   }
 
   private push(outVar: string, indent: string, valuePhp: string): string {
@@ -446,7 +504,8 @@ class SsrCompiler {
     }
     if (node instanceof IR.TrackDecl) {
       const name = node.rawName || node.name;
-      const bound = scope.get(name) || this.emitter.bindName(name, scope);
+      let bound = scope.get(name);
+      if (!bound || bound.startsWith(RT)) bound = this.emitter.bindName(name, scope);
       const value = this.emitter.compileExpression(parseExpression(node.init, this.file), scope);
       return `${indent}${bound} = ${value};`;
     }
@@ -558,6 +617,9 @@ class SsrCompiler {
   }
 
   private emitComponentCall(node: IR.ComponentCall, scope: Map<string, string>, outVar: string, indent: string, foreign: boolean): string {
+    if (node.componentName === 'Pending') {
+      return this.emitPendingCall(node, scope, outVar, indent, foreign);
+    }
     if (node.calleeExpr) {
       throw new PhpCompileError('SSR_UNSUPPORTED_COMPONENT_CALLEE', `Member-expression component tags are not supported on the PHP target: ${node.calleeExpr}`, this.file, 0, 0);
     }
