@@ -10,7 +10,7 @@
  *   - the live gate calls plugins.ts `filterActivePlugins` (record `name`
  *     matched case-insensitively, like the manager writes state);
  *   - if the module is missing the local `filterPluginsForBuild` fallback runs;
- *   - both produce `pluginsPipelines`, the ONLY array the three plugin loops
+ *   - both produce `pluginsPipelines`, the ONLY array the plugin loops
  *     iterate, and the skip log fires exactly once per dropped plugin.
  *
  * This test (1) unit-tests the pure filters with fake state and (2) statically
@@ -103,7 +103,7 @@ async function main() {
   const src = readFileSync(resolve(__dirname, 'index.ts'), 'utf-8');
 
   const pipelineLoops = (src.match(/for \(const plugin of pluginsPipelines\)/g) || []).length;
-  assert(pipelineLoops === 4, `every plugin hook loop iterates pluginsPipelines (got ${pipelineLoops})`);
+  assert(pipelineLoops === 5, `every plugin loop iterates pluginsPipelines, including the PHP runtime recorder (got ${pipelineLoops})`);
 
   const hookLoops = ['onHead', 'onBuildStart', 'onCSS', 'onBuildEnd'].filter(hook =>
     new RegExp(`for \\(const plugin of pluginsPipelines\\)[\\s\\S]{0,120}${hook}`).test(src),

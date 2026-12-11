@@ -774,7 +774,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
       phpRuntime.security = securityHeaders({ security: sec });
       const pluginLocals: Record<string, unknown> = {};
       const pluginHeaders: Record<string, string> = {};
-      for (const plugin of plugins) {
+      for (const plugin of pluginsPipelines) {
         const provides = (plugin as { provides?: Record<string, () => unknown> }).provides;
         if (provides) {
           for (const [key, factory] of Object.entries(provides)) {
