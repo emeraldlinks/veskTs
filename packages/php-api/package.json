@@ -1,6 +1,6 @@
 {
   "name": "@vesk/php-api",
-  "version": "0.9.6",
+  "version": "0.10.0",
   "type": "module",
   "description": "Optional PHP API compilation and deployment backend for Vesk — compile Vesk api/route.ts handlers to native PHP",
   "main": "./dist/index.js",
@@ -30,8 +30,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@vesk/compiler": "^0.9.6",
-    "@vesk/types": "^0.9.6"
+    "@vesk/compiler": "^0.10.0",
+    "@vesk/types": "^0.10.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0"

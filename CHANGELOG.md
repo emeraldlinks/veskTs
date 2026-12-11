@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.10.0 — 2026-12-11
+
+_No breaking changes._
+
+### Features
+
+- **php:** complete pending/collections SSR and self-contained node sidecar
+
 ## 0.9.6 — 2026-12-11
 
 _No breaking changes._
