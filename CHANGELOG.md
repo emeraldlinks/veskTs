@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.9.6 — 2026-12-11
+
+_No breaking changes._
+
+### Features
+
+- add native PHP API/SSR deployment target
+
+### Fixes
+
+- **adapter:** only record active plugins for PHP runtime
+
 ## 0.9.5 — 2026-12-09
 
 _No breaking changes._
