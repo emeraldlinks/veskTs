@@ -3,6 +3,7 @@
  * Run: npx tsx packages/adapter/src/deploy-targets.test.ts
  */
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { emitStaticTarget, emitPhpTarget } from '@vesk/adapter/src/deploy-targets';
@@ -125,6 +126,8 @@ it('emits php package with front controller and runtime', async () => {
 
 	assert(existsSync(resolve(out, 'index.php')), 'index.php missing');
 	assert(existsSync(resolve(out, '.htaccess')), '.htaccess missing');
+	const htaccess = readFileSync(resolve(out, '.htaccess'), 'utf-8');
+	assert(htaccess.includes('\\.(sqlite|sqlite3|db)'), '.htaccess must deny database files');
 	assert(existsSync(resolve(out, 'vesk', 'runtime', 'bootstrap.php')), 'bootstrap missing');
 	assert(existsSync(resolve(out, 'vesk', 'manifest.php')), 'manifest.php missing');
 	assert(existsSync(resolve(out, 'vesk', 'routes.php')), 'routes.php missing');
@@ -140,6 +143,10 @@ it('emits php package with front controller and runtime', async () => {
 	assert(existsSync(resolve(out, 'vesk', 'api', 'hello.php')), 'compiled php api handler missing');
 	assert(existsSync(resolve(out, 'vesk', 'runtime', 'php-api.php')), 'php api runtime missing');
 	assert(existsSync(resolve(out, '.env.example')), '.env.example missing');
+	const envExample = readFileSync(resolve(out, '.env.example'), 'utf-8');
+	assert(envExample.includes('DATABASE_URL=mysql://'), '.env.example must use canonical DATABASE_URL');
+	assert(envExample.includes('DB_DRIVER=mysql'), '.env.example must expose DB_DRIVER');
+	assert(envExample.includes('Legacy database aliases'), '.env.example must label legacy aliases');
 
 	const handler = readFileSync(resolve(out, 'vesk', 'api', 'hello.php'), 'utf-8');
 	assert(handler.includes("'handle' =>"), 'php handler has no handle closure');
@@ -155,6 +162,25 @@ it('emits php package with front controller and runtime', async () => {
 	assert(bootstrap.includes('previousRouteInfo = $outer->previousRouteInfo'), 'API handlers do not inherit previousRouteInfo');
 	assert(bootstrap.includes('vesk-ssr-error:Internal%20Server%20Error'), 'error boundary missing sanitized SSR error marker');
 
+	const probe = resolve(root, 'db-probe.php');
+	writeFileSync(probe, `<?php
+require $argv[1] . '/vesk/runtime/bootstrap.php';
+$cfg = ['_root' => $argv[1]];
+putenv('DB_DRIVER=postgres');
+$pg = vesk_database_dsn('postgres://ada:secret@db.example.com:5433/app?sslmode=require', $cfg);
+putenv('DB_DRIVER=');
+putenv('DATABASE_URL=sqlite:storage/canonical.sqlite');
+$dsn = vesk_database_dsn((string)getenv('DATABASE_URL'), $cfg);
+$pdo = vesk_db($cfg);
+$pdo->exec('CREATE TABLE canonical (id INTEGER PRIMARY KEY, name TEXT)');
+$pdo->exec("INSERT INTO canonical (name) VALUES ('ok')");
+echo $pg . '|' . $dsn . '|' . $pdo->query('SELECT name FROM canonical')->fetchColumn();
+`, 'utf-8');
+	const database = resolve(out, 'storage', 'canonical.sqlite');
+	const probeOut = execFileSync('php', [probe, out], { encoding: 'utf-8' });
+	assert(probeOut === `pgsql:host=db.example.com;port=5433;dbname=app;sslmode=require|sqlite:${database}|ok`, `native PHP DB env mismatch: ${probeOut}`);
+	assert(existsSync(database), 'relative SQLite DATABASE_URL must resolve under the app root');
+
 	const front = readFileSync(resolve(out, 'index.php'), 'utf-8');
 	assert(front.includes('vesk/runtime/bootstrap.php'), 'front controller not wired');
 	assert(front.includes('vesk_handle_request(__DIR__)'), 'front controller not wired');
@@ -165,6 +191,49 @@ it('emits php package with front controller and runtime', async () => {
 	assert(report.supported.phpApiHandlers === true, 'php api support missing');
 	assert(report.supported.ssrNode === false, 'ssr should be unsupported');
 	assert(report.apiRoutes[0].nodeApiReference === true, 'api reference flag missing');
+	rmSync(root, { recursive: true, force: true });
+});
+
+it('generated PHP router matches static, dynamic and catch-all routes without regex', async () => {
+	let phpAvailable = true;
+	try { execFileSync('php', ['-v'], { stdio: 'ignore' }); } catch { phpAvailable = false; }
+	if (!phpAvailable) { console.log('    (skipped: php binary not available)'); return; }
+
+	const { root, buildOut, appDir, publicDir } = setupBuildOut();
+	const out = resolve(root, 'dist-php-router');
+	const manifest = makeManifest();
+	manifest.routes.push(
+		{ type: 'api', path: '/api/users/:id', pattern: '/api/users/:id', function: '/server/api/users.js', method: 'GET' },
+		{ type: 'api', path: '/api/files/*rest', pattern: '/api/files/*rest', function: '/server/api/files.js', method: 'GET' },
+	);
+	await emitPhpTarget(buildOut, manifest, { outDir: out, appDir, publicDir, target: 'php', basePath: '/' }, [], []);
+
+	const probe = resolve(out, 'router-probe.php');
+	writeFileSync(probe, [
+		'<?php',
+		"require __DIR__ . '/vesk/runtime/bootstrap.php';",
+		"$routes = require __DIR__ . '/vesk/manifest.php';",
+		'$cases = json_decode($argv[1], true);',
+		'$out = [];',
+		'foreach ($cases as $path) {',
+		'  $hit = null;',
+		'  foreach ($routes as $r) {',
+		'    $m = vesk_match_route($r, $path);',
+		"    if ($m !== null) { $hit = ['path' => $r['path'], 'params' => $m]; break; }",
+		'  }',
+		'  $out[$path] = $hit;',
+		'}',
+		'echo json_encode($out);',
+		'',
+	].join('\n'), 'utf-8');
+
+	const paths = ['/api/hello', '/api/users/42', '/api/users/42/extra', '/api/files/a/b/c.txt'];
+	const raw = execFileSync('php', [probe, JSON.stringify(paths)], { encoding: 'utf-8' });
+	const result = JSON.parse(raw) as Record<string, { path: string; params: Record<string, string> } | null>;
+	assert(result['/api/hello']?.path === '/api/hello', 'static api route did not match');
+	assert(result['/api/users/42']?.params.id === '42', 'dynamic :id route did not capture its param');
+	assert(result['/api/users/42/extra'] === null, 'an extra segment must not match a :param route');
+	assert(result['/api/files/a/b/c.txt']?.params.rest === 'a/b/c.txt', 'catch-all *rest did not capture the tail');
 	rmSync(root, { recursive: true, force: true });
 });
 
@@ -193,6 +262,48 @@ it('bundles JS-only Node sidecar handlers into the PHP deployment', async () => 
 	const bundled = readFileSync(resolve(out, 'vesk', 'node-api-reference', 'qr.js'), 'utf-8');
 	assert(bundled.includes('FAKE_QR_BUNDLED'), 'sidecar dependency was not bundled');
 	assert(!/from\s+["']fake-qr["']/.test(bundled), 'sidecar still imports the missing package');
+	rmSync(root, { recursive: true, force: true });
+});
+
+it('writes plugin PHP files, extensions and import maps for --target php', async () => {
+	const { root, buildOut, appDir, publicDir } = setupBuildOut();
+	mkdirSync(resolve(appDir, 'api', 'orm'), { recursive: true });
+	writeFileSync(resolve(appDir, 'api', 'orm', 'route.ts'), [
+		"import { VeskResponse } from '@vesk/runtime/server';",
+		"import { ping } from 'fake-orm';",
+		'export function GET() { return VeskResponse.json({ ok: ping() }); }',
+	].join('\n'), 'utf-8');
+
+	const out = resolve(root, 'dist-php-plugin');
+	const manifest = makeManifest();
+	manifest.routes.push({ type: 'api', path: '/api/orm', pattern: '/api/orm', function: '/server/api/orm.js', method: 'GET' });
+	await emitPhpTarget(buildOut, manifest, {
+		outDir: out,
+		appDir,
+		publicDir,
+		target: 'php',
+		basePath: '/',
+		phpRuntime: {
+			modules: { 'fake-orm': { named: { ping: '\\FakeOrm\\ping' } } },
+			files: { 'vesk/fake/runtime.php': "<?php namespace FakeOrm; function ping() { return 'pong'; }\n" },
+			extensions: ['vesk/fake/runtime.php'],
+		},
+	}, [
+		{ path: '/', html: resolve(buildOut, 'prerendered', 'index.html'), static: false },
+	], [
+		{ path: 'hello', fullPath: '/hello', isDynamic: false, isCatchAll: false, filePath: resolve(appDir, 'api', 'hello', 'route.ts'), children: [] },
+		{ path: 'orm', fullPath: '/orm', isDynamic: false, isCatchAll: false, filePath: resolve(appDir, 'api', 'orm', 'route.ts'), children: [] },
+	]);
+
+	assert(existsSync(resolve(out, 'vesk', 'fake', 'runtime.php')), 'plugin file missing');
+	const handler = readFileSync(resolve(out, 'vesk', 'api', 'orm.php'), 'utf-8');
+	assert(handler.includes('\\FakeOrm\\ping'), 'plugin bare import was not mapped');
+	const config = readFileSync(resolve(out, 'vesk', 'config.php'), 'utf-8');
+	assert(config.includes("'extensions' =>"), 'extensions config missing');
+	assert(config.includes('vesk/fake/runtime.php'), 'extension path missing');
+	const front = readFileSync(resolve(out, 'index.php'), 'utf-8');
+	assert(front.includes("['extensions']"), 'front controller does not load extensions');
+	assert(front.includes('require_once $__veskFile'), 'extension not required');
 	rmSync(root, { recursive: true, force: true });
 });
 

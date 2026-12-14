@@ -2,6 +2,77 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**SlintORM PHP runtime parity (2026-12-13):**
+
+- [x] **Native SlintORM runtime parity for API routes.** `slintorm-php`
+      QueryBuilder/Model now cover `whereRaw`/`orWhereRaw`, between/like/ILike,
+      joins, group/having, distinct, `whereColumnsIn`, variadic `select`/`exclude`,
+      hints/`dryRun`, pagination, preloads (incl. nested reattachment),
+      soft deletes/`withTrashed`, `upsert`/`firstOrCreate`/`updateOrCreate`,
+      `findOrCreate`/`firstOrInit`/`findInBatches`/`restore`, `updateMany`/
+      `deleteMany`/`truncate`, aggregates/`countDistinct`, `whereRelated`/
+      `relatedTo`, `withOne`/`withMany`, `afterFind`/`removeExcluded`,
+      transactions, and a `{sql, params}` `toSql()` shape. Also field
+      annotations (`@hash` PBKDF2/legacy Balloon verify, `@encrypt` AES-256-GCM
+      with AAD + `auto`, `@secret`, `@mask` presets, `@omitdb`/`@omitjson`,
+      `@json`, `@random`), validation (`model.validate`/`check`, `Validator`,
+      `ValidationError`), `cache`/`clearCache`/`stream`, `morphTo`/`morphMany`,
+      `useDb`/`addDatabase`/`getDatabase`/`removeDatabase`/`execOn`, and nested
+      PostgREST embeds.
+- [x] **Transports.** PostgREST (select/insert/update/delete/count/relations),
+      proxy `{sql, params}`, and direct `ext-mongodb` transport with clear
+      missing-extension errors; Mongo/PostgREST reject raw SQL/joins loudly.
+- [x] **Vesk PHP emitter parity.** Nested closures capture outer variables,
+      object-literal options pass to plugin methods, plugin instance methods win
+      over array helpers, and `Date` (+ accessors/JSON serialization) and `fetch`
+      (curl-backed `FetchResponse`) compile natively.
+- [x] Tests: `slintorm-php` plugin 3, runtime 2, parity 5, full-route API 1
+      (real Vesk PHP build + `php -S`, full DB ops in route); Vesk php-api
+      emitter 18, compiler 10, runtime 2; deploy targets 6; config 39; root
+      `npm run typecheck` clean.
+
+**PHP shared-hosting productionization (2026-12-13):**
+
+- [x] **Move `slintorm-php` into the SlintORM repo at `php/`.** Package metadata,
+      README/LICENSE/lockfile, sibling-checkout test paths and root scripts now
+      live in `/root/slint`.
+- [x] **Publish/CI plumbing.** Root CI has a PHP 8.2/8.3 job that builds Vesk and
+      SlintORM, then runs the PHP suites; publish workflow verifies the PHP
+      package and publishes `slintorm-php` with an `slintorm-php-vX`
+      tag/version commit.
+- [x] **`create-vesk --template shared-php`.** Adds a SQLite/SlintORM starter
+      with models, `defineModel()` registration, API CRUD route, Tailwind page,
+      PHP build/migrate/start/deploy scripts, `dist-php` config, and deployment
+      docs. Default remains `starter`.
+- [x] **`vesk deploy --skip-build`.** Lets the shared template build, create the
+      SQLite database, then package the existing `dist-php/` without rebuilding.
+- [x] **PHP SQLite defaults from `slintorm.config.js`.** The plugin emits a
+      bootstrap `DATABASE_URL=sqlite:...` default when SQLite is configured,
+      while explicit host environment variables still win.
+- [x] **Canonical database env.** PHP runtime, Vesk PHP emitter, `create-vesk`
+      shared template and docs use `DATABASE_URL` plus optional `DB_DRIVER`;
+      legacy `VESK_*` / `SLINTORM_*` names remain deprecated aliases. URL-style
+      MySQL/PostgreSQL/SQLite values normalize to PDO DSNs.
+- [x] **Generated-app PHP CRUD e2e.** `slintorm-php` generates the shared
+      template, symlinks local packages, builds/migrates through Vesk, starts
+      PHP, and verifies GET/POST/invalid/home over SQLite.
+- [x] **SQLite is not web-served by default.** The shared template stores
+      `storage/database.sqlite`; PHP `.htaccess` denies `.sqlite`/`.sqlite3`/`.db`
+      files, the docs include the Nginx deny rule, and absolute build-machine
+      SQLite paths are no longer baked into the PHP output.
+- [x] **Docs.** Added the Vesk “PHP Shared Hosting” page, refreshed root and
+      `docu/` deployment target docs, CLI flags, and the SlintORM README.
+- [x] Tests: `slintorm-php` plugin 5, runtime 5, parity 5, full-route API 1,
+      generated-template e2e 1; `create-vesk` 18/18; deploy targets 7; PHP
+      `tsc --noEmit` clean.
+- [ ] **First npm publish.** Run the publish workflow so generated apps can
+      install `slintorm-php` from the registry instead of local symlinks.
+- [ ] **Template version sync.** Decide whether `scripts/release.mjs` should
+      track/patch `slintorm-php` in the shared template instead of leaving
+      `^0.1.0` hardcoded.
+- [ ] **MongoDB/ext parity.** `ext-mongodb` is not installed in this
+      environment; the native Mongo transport remains unverified end to end.
+
 **PHP dynamic SSR + hydration (2026-12-10):**
 
 - [x] **Dynamic routes render natively on PHP.** `@vesk/php-api` now compiles the
@@ -2284,7 +2355,15 @@ green, `npm run typecheck` clean, `tests/hydration-test.mjs` 284/284 against tes
 - [x] **Example verification harnesses (audit round 2) — 90 green assertions total**: (a) `/tmp` compile smoke 44/44 — every `.vsk` snippet through parse→IR→SSR→client; (b) round-2 additions 7/7 (top-level defineAction Form, string-action Form, getting-started page, real error.vsk/not-found.vsk shapes, `{#client}`-gated ConnectionBadge, useFetch reactive reads); (c) runtime behavior 39/39 — VeskResponse chain/cookies/signCookie/webhook 401/cors preflight/withValidation 400/isr stale+tags/componentIsr/network shape/loading-indicator force+throttle+hideDelay/headless pure/md utils+policies/Experiment determinism/ArticleSchema/bindValue guard/matchRoute params.
 - [x] **Audit fixes folded into docs**: defineAction must be module **top-level** (compiler rewrites; execute stripped client-side) — forms page corrected to match test-app; network APIs are client-barrel-only → island examples gate behind `{#client}` (server barrel lacks getNetworkState/watchNetwork); error.vsk props aligned with real app file (`error` may arrive stringified); ISR page exports documented as adapter-build-scanned (adapter/src/index.ts regex-scan → manifest → platform-handler caching); `loadingClear()` wording fixed (clears timers only); markdown warnings clarified as passthrough-only; components guide expanded (events, refs/DOM, composition, async children) with verified snippets.
 
+### Focus: repo-wide regex elimination + guard test (2026-12-13)
+- [x] **Every production regex used for source-text analysis is gone** outside the esbuild plugin API. Converted: `docs/src/{artifacts,docs-html}.ts` (`trimTrailingSlashes`), `php-api/src/ssr.ts` (`trimTrailingNewlines`), `plugin-pwa/src/index.ts` (`^#`), `adapters/vite/src/index.ts` (include/exclude defaults), `agentic/src/{config,dev-api,providers/openai,tools/vesk}.ts` (char scanners for provider/env/tool-name/identifier/whitespace/path separators), new `agentic/src/tools/html-text.ts` (+ wired into `tools/web.ts`/`tools/browser.ts`), and the generated PHP router in `adapter/src/deploy-targets.ts` (segment matcher `vesk_match_route`, `vesk_collapse_slashes`, `vesk_safe_name` — no `preg_replace` route/normalization).
+- [x] **PHP router verified executable** — new `deploy-targets.test.ts` case emits a manifest with `/api/users/:id` + `/api/files/*rest`, runs it through real `php` (`bootstrap.php`+`manifest.php`), asserts static match, `:id` capture, no extra-segment match, `*rest` tail. `deploy-targets` 7/7.
+- [x] **Guard test `packages/compiler/src/regex-free.test.ts`** — walks `packages/**/src` (1820 files), parses with the TypeScript AST, flags regex literals + `new RegExp()`/`RegExp()`. Only exception: esbuild `onResolve`/`onLoad` filters, allowed only for a `filter:` property or the `builtins`/`qrStubPattern` declarations feeding one, and only in `client-bundle.ts`, `platform-handler.ts`, `server-only-plugin.ts`, `bundle-cli.ts`. Result: 12 allowed (all esbuild filters), 0 unexpected. Prevents regressions.
+- [x] **Verification (unit):** `npm run typecheck` clean (all 9 packages); `php-api` compiler 10 / emitter 18 / runtime 2 / ssr 7; agentic config 19 / dev-api 29 / permissions 125 / checkpoints 59 / loop 58; docs intelligence green; plugin-pwa + plugin-tailwind (11) green.
+- [x] **Verification (live/browser, after `node scripts/refresh-testapp-deps.mjs` re-pinned test-app to fresh tarballs):** `tests/hydration-test.mjs` **606/606** (test-app on :3010); `tests/api-parity-test.mjs` **29/29 dev + 29/29 prod**; `panel-e2e` **11/11**; `hmr` **39/39**; adapter `hydration` **28/28**; `code-split` **16/16** (both self-hosted and against `scripts/e2e-setup.js` prod/dev servers). Note: api-parity's 2 failures seen against `vesk dev` are CLI-dev-server-only; the adapter E2E server is the correct target and is green in both dev and prod. Full `scripts/test.js` (~1 h here) skipped per environment note.
+
 ## Session status
+- **Latest (repo-wide regex elimination):** see the 2026-12-13 focus section above — production source is regex-free except the 12 API-mandated esbuild filters, now locked by `regex-free.test.ts`; PHP router rewritten to segment matching and verified with real PHP; typecheck + targeted suites green.
 - **Latest (agentic no-defaults + devtool console streaming):** agentic chat no longer ships hardcoded model defaults — `DEFAULT_CONFIG.model`, `defaultAgenticModel()`, and the adapter inline fallback all return `''`; a missing model now yields "no model configured — open Settings → Agentic and pick a model" instead of hit-or-miss guesses. Devtool Log tab mirrors server-side `console.*` over the HMR WS (logs config: `false` / per-level), dot pulses while compiling and stays steady when connected, theme matches vesk-doc oklch. Settings→Vesk Config toggle survives function-call configs via `__veskRaw`. Verified: config.test 19, hmr-client.test 338, dev-api.test 37, agentic suite green, typecheck clean.
 - **Latest (SSR imports + hash routing):** full suite `node scripts/test.js` → 67 files / **2431 / 0 failed** (with CHROMIUM_PATH to the cached headless Chrome), `tests/hydration-test.mjs` 281/281, runtime router 69 (9 hash-mode), module-imports 34, `npm run typecheck` clean. Browser E2E (code-split 12, hmr 39, hydration 28, panel 11) now run green in this env.
 - Compiler test files run individually via `npx tsx packages/compiler/src/<file>.test.ts` (rebuild first: `npx tsx packages/cli/src/build-packages.ts`).

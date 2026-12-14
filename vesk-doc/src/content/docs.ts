@@ -33,6 +33,7 @@ import { pages as routingPages } from "./docs-routing";
 import { pages as serverApisPages } from "./docs-server-apis";
 import { pages as configPluginPages } from "./docs-config-plugin";
 import { pages as apiRoutesPages } from "./docs-api-routes";
+import { pages as phpHostingPages } from "./docs-php-hosting";
 import { pages as veskDocsPages } from "./docs-vesk-docs";
 import { pages as cliPages } from "./docs-cli";
 import { pages as nativePages } from "./docs-native";
@@ -1953,6 +1954,7 @@ update([]);            // clear the list`,
         items: [
           "Detection order: explicit `--platform` override, then well-known CI env (e.g. DENO_DEPLOYMENT_ID → deno), then `node`.",
           "Node: `vesk start` serves the `.vesk/` build with startProdServer (default port 3000).",
+          "PHP: `vesk build --target php` emits `dist-php/` for shared hosting with no Node at request time. See PHP Shared Hosting.",
         ],
       },
       { kind: "h2", text: "SSR rendering" },
@@ -2138,6 +2140,7 @@ const extendedPages: DocPage[] = [
   ...serverApisPages,
   ...configPluginPages,
   ...apiRoutesPages,
+  ...phpHostingPages,
   ...veskDocsPages,
   ...cliPages,
   ...nativePages,
@@ -2201,6 +2204,7 @@ const docSlugOrder = [
   "reactive-core",
   "reconcile",
   "deployment",
+  "php-hosting",
   "native",
   "native-getting-started",
   "native-routing",

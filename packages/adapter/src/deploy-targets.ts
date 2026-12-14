@@ -24,6 +24,12 @@ export interface DeployTargetOptions {
     security?: Record<string, string>;
     pluginLocals?: Record<string, unknown>;
     pluginHeaders?: Record<string, string>;
+    /** Plugin-provided PHP import map for API compilation. */
+    modules?: Record<string, { default?: string; named?: Record<string, string>; namespace?: Record<string, string> }>;
+    /** Deployment-relative files emitted by PHP plugins. */
+    files?: Record<string, string>;
+    /** Deployment-relative PHP files loaded before request dispatch. */
+    extensions?: string[];
   };
 }
 
@@ -173,6 +179,12 @@ export function emitStaticTarget(
 ): string {
   const distDir = resolve(opts.outDir);
   cleanDir(distDir);
+  for (const [rel, content] of Object.entries(opts.phpRuntime?.files || {})) {
+    const target = resolve(distDir, rel);
+    const prefix = distDir.endsWith('/') ? distDir : distDir + '/';
+    if (!target.startsWith(prefix)) throw new Error(`vesk build: PHP plugin file escapes deploy dir: ${rel}`);
+    writeText(target, content);
+  }
 
   const basePath = normBasePath(opts.basePath);
   const assetPrefix = `${basePath}/assets`;
@@ -286,28 +298,13 @@ function phpNameSafe(value: string): string {
   return out || 'param';
 }
 
-function escapePhpRegexLiteral(value: string): string {
-  let out = '';
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i]!;
-    if (ch === '\\' || ch === '.' || ch === '+' || ch === '*' || ch === '?' || ch === '^' || ch === '$' || ch === '{' || ch === '}' || ch === '(' || ch === ')' || ch === '|' || ch === '[' || ch === ']' || ch === '#' || ch === '/') {
-      out += '\\' + ch;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
-
-function phpRoutePattern(routePath: string): string {
+function phpRouteSegments(routePath: string): Array<{ kind: string; value: string }> {
   const parts = routePath.split('/').filter(Boolean);
-  if (parts.length === 0) return '^/$';
-  const re = parts.map((p) => {
-    if (p.startsWith('*')) return '(?P<' + phpNameSafe(p.slice(1)) + '>.+)';
-    if (p.startsWith(':')) return '(?P<' + phpNameSafe(p.slice(1)) + '>[^/]+)';
-    return escapePhpRegexLiteral(p);
-  }).join('/');
-  return '^/' + re + '/?$';
+  return parts.map((p) => {
+    if (p.startsWith('*')) return { kind: 'wildcard', value: phpNameSafe(p.slice(1)) };
+    if (p.startsWith(':')) return { kind: 'param', value: phpNameSafe(p.slice(1)) };
+    return { kind: 'static', value: p };
+  });
 }
 
 export async function emitPhpTarget(
@@ -320,6 +317,12 @@ export async function emitPhpTarget(
 ): Promise<string> {
   const distDir = resolve(opts.outDir);
   cleanDir(distDir);
+  for (const [rel, content] of Object.entries(opts.phpRuntime?.files || {})) {
+    const target = resolve(distDir, rel);
+    const prefix = distDir.endsWith('/') ? distDir : distDir + '/';
+    if (!target.startsWith(prefix)) throw new Error(`vesk build: PHP plugin file escapes deploy dir: ${rel}`);
+    writeText(target, content);
+  }
 
   const basePath = normBasePath(opts.basePath);
   const minPhp = opts.php?.minimumVersion || '8.2';
@@ -454,7 +457,7 @@ export async function emitPhpTarget(
     if (apiCompileInputs.length > 0) {
       let compiled: ReturnType<typeof phpApi.compilePhpApi>;
       try {
-        compiled = phpApi.compilePhpApi(apiCompileInputs);
+        compiled = phpApi.compilePhpApi(apiCompileInputs, { modules: phpExtras?.modules });
       } catch (err) {
         throw new Error(`vesk build: PHP API compilation failed: ${(err as Error).message}`);
       }
@@ -569,7 +572,7 @@ return ${phpArray(Object.fromEntries(pageActionFiles))};
     type: r.type,
     function: r.function,
     dynamic: r.path.includes(':') || r.path.includes('*'),
-    regex: phpRoutePattern(r.path),
+    segments: phpRouteSegments(r.path),
     ...(r.type === 'ssr' && pageSsrFiles.has(r.path) ? { phpSsr: pageSsrFiles.get(r.path)! } : {}),
     ...(r.type === 'ssr' && pageSsrMiddleware.has(r.path) ? { phpSsrMiddleware: pageSsrMiddleware.get(r.path)! } : {}),
   }));
@@ -599,6 +602,7 @@ return [
   'pluginHeaders' => ${phpArray(phpExtras?.pluginHeaders || {})},
   'hasMiddleware' => ${phpExtras?.middleware ? 'true' : 'false'},
   'hasEvents' => ${phpExtras?.events ? 'true' : 'false'},
+  'extensions' => ${phpArray(phpExtras?.extensions || [])},
 ];
 `);
   writeText(resolve(distDir, 'vesk', 'routes.php'), `<?php
@@ -622,6 +626,12 @@ if (!is_file($bootstrap)) {
   exit;
 }
 require $bootstrap;
+$__veskCfg = require __DIR__ . '/vesk/config.php';
+foreach (($__veskCfg['extensions'] ?? []) as $__veskExt) {
+  if (!is_string($__veskExt) || $__veskExt === '') continue;
+  $__veskFile = __DIR__ . '/' . ltrim($__veskExt, '/');
+  if (is_file($__veskFile)) require_once $__veskFile;
+}
 vesk_handle_request(__DIR__);
 `);
 
@@ -640,6 +650,9 @@ vesk_handle_request(__DIR__);
     'RewriteRule ^ index.php [L]',
     '</IfModule>',
     '<FilesMatch "^(\\.env|.*\\.php\\.inc)$">',
+    '  Require all denied',
+    '</FilesMatch>',
+    '<FilesMatch "(?i)\\.(sqlite|sqlite3|db)$">',
     '  Require all denied',
     '</FilesMatch>',
     '<IfModule mod_headers.c>',
@@ -669,6 +682,9 @@ vesk_handle_request(__DIR__);
     'VESK_APP_ENV=production',
     'VESK_APP_DEBUG=false',
     'VESK_BASE_PATH=' + (basePath || '/'),
+    'DB_DRIVER=mysql',
+    'DATABASE_URL=mysql://vesk:vesk@127.0.0.1:3306/vesk',
+    '# Legacy database aliases (prefer DATABASE_URL):',
     'VESK_DB_DSN=mysql:host=127.0.0.1;dbname=vesk;charset=utf8mb4',
     'VESK_DB_USER=',
     'VESK_DB_PASS=',
@@ -898,6 +914,8 @@ Notes
 - public/ contains static assets. index.php is the front controller.
 - vesk/ and storage/ must not be publicly writable/exposed beyond what .htaccess allows.
 - If your host ignores .htaccess, configure equivalent rewrites so non-file requests go to index.php.
+- .env.example uses DATABASE_URL, optionally DB_DRIVER; legacy VESK_DB_DSN and VESK_DB_USER/VESK_DB_PASS remain supported.
+- SQLite stored inside dist/ is recreated on rebuild. Use DATABASE_URL=sqlite:/absolute/path outside dist/ for live data, or back up and restore it.
 - Dynamic SSR pages must be prerendered at build time for PHP hosting. Most API routes compile to native PHP. Routes that import JS-only packages are bundled into vesk/node-api-reference and run through Node per request; set VESK_NODE_BIN if 'node' is not on PATH.
 - For full server runtime support use: npx vesk build --target node
 
@@ -976,7 +994,7 @@ function vesk_request_path(array $cfg): string {
     if ($path === '' || $path === false) $path = '/';
   }
   $path = rawurldecode($path);
-  $path = preg_replace('#/+#', '/', $path) ?: '/';
+  $path = vesk_collapse_slashes($path);
   if ($path !== '/' && str_ends_with($path, '/')) $path = rtrim($path, '/');
   return $path === '' ? '/' : $path;
 }
@@ -1010,14 +1028,60 @@ function vesk_send_file(string $file, array $headers = []): void {
   readfile($file);
 }
 
-function vesk_match_route(string $pattern, string $path): ?array {
-  $ok = @preg_match('#' . $pattern . '#', $path, $m);
-  if ($ok !== 1) return null;
-  $params = [];
-  foreach ($m as $k => $v) {
-    if (is_string($k)) $params[$k] = $v;
+function vesk_collapse_slashes(string $path): string {
+  $out = '';
+  $prevSlash = false;
+  $len = strlen($path);
+  for ($i = 0; $i < $len; $i++) {
+    $ch = $path[$i];
+    if ($ch === '/') {
+      if (!$prevSlash) $out .= '/';
+      $prevSlash = true;
+    } else {
+      $out .= $ch;
+      $prevSlash = false;
+    }
   }
-  return $params;
+  return $out === '' ? '/' : $out;
+}
+
+function vesk_safe_name(string $value): string {
+  $out = '';
+  $len = strlen($value);
+  for ($i = 0; $i < $len; $i++) {
+    $ch = $value[$i];
+    $ord = ord($ch);
+    $alnum = ($ord >= 48 && $ord <= 57) || ($ord >= 65 && $ord <= 90) || ($ord >= 97 && $ord <= 122);
+    $out .= ($alnum || $ch === '_' || $ch === '-') ? $ch : '_';
+  }
+  return $out;
+}
+
+function vesk_match_route(array $route, string $path): ?array {
+  $segments = is_array($route['segments'] ?? null) ? $route['segments'] : [];
+  $trimmed = trim($path, '/');
+  $pathParts = $trimmed === '' ? [] : explode('/', $trimmed);
+  $params = [];
+  $i = 0;
+  foreach ($segments as $segment) {
+    if (!is_array($segment)) return null;
+    $kind = (string)($segment['kind'] ?? 'static');
+    $value = (string)($segment['value'] ?? '');
+    if ($kind === 'wildcard') {
+      $rest = implode('/', array_slice($pathParts, $i));
+      if ($rest === '') return null;
+      $params[$value] = $rest;
+      return $params;
+    }
+    if (!array_key_exists($i, $pathParts)) return null;
+    if ($kind === 'param') {
+      $params[$value] = $pathParts[$i];
+    } elseif ($pathParts[$i] !== $value) {
+      return null;
+    }
+    $i += 1;
+  }
+  return count($pathParts) === $i ? $params : null;
 }
 
 function vesk_load_routes(string $root): array {
@@ -1075,11 +1139,81 @@ function vesk_csrf_check(array $cfg, array $headers): bool {
   return $token !== '' && $session !== '' && hash_equals($session, $token);
 }
 
+function vesk_database_url(array $cfg): string {
+  $root = (string)($cfg['_root'] ?? '');
+  $url = (string)(vesk_env($root, 'DATABASE_URL', '') ?? '');
+  if ($url !== '') return $url;
+  return (string)(vesk_env($root, 'VESK_DB_DSN', '') ?? '');
+}
+
+function vesk_url_credentials(string $url): array {
+  if (!str_contains($url, '://')) return ['', ''];
+  $parts = parse_url($url);
+  if ($parts === false) return ['', ''];
+  $user = isset($parts['user']) ? rawurldecode((string)$parts['user']) : '';
+  $pass = isset($parts['pass']) ? rawurldecode((string)$parts['pass']) : '';
+  return [$user, $pass];
+}
+
+function vesk_database_dsn(string $url, array $cfg): string {
+  $lower = strtolower($url);
+  if (str_starts_with($lower, 'sqlite:')) {
+    $path = substr($url, 7);
+    if (str_starts_with($path, '///')) $path = substr($path, 2);
+    elseif (str_starts_with($path, '//')) $path = substr($path, 2);
+    if ($path === '' || $path === ':memory:') return 'sqlite:' . ($path === '' ? 'database.sqlite' : $path);
+    $root = (string)($cfg['_root'] ?? '');
+    $absolute = str_starts_with($path, '/') || str_starts_with($path, '\\\\')
+      || (strlen($path) > 2 && ctype_alpha($path[0]) && $path[1] === ':');
+    if (!$absolute && $root !== '') $path = rtrim($root, '/\\\\') . '/' . $path;
+    return 'sqlite:' . $path;
+  }
+  if (!str_contains($url, '://')) return $url;
+  $root = (string)($cfg['_root'] ?? '');
+  $driver = strtolower(trim((string)(vesk_env($root, 'DB_DRIVER', '') ?? '')));
+  if ($driver === 'pgsql' || $driver === 'postgresql') $driver = 'postgres';
+  if ($driver === 'mariadb') $driver = 'mysql';
+  $parts = parse_url($url);
+  if ($parts === false) return $url;
+  $scheme = strtolower((string)($parts['scheme'] ?? ''));
+  if ($driver === '') {
+    if ($scheme === 'postgres' || $scheme === 'postgresql' || $scheme === 'pgsql') $driver = 'postgres';
+    elseif ($scheme === 'mysql' || $scheme === 'mariadb') $driver = 'mysql';
+  }
+  if ($driver !== 'postgres' && $driver !== 'mysql') return $url;
+  $query = [];
+  parse_str((string)($parts['query'] ?? ''), $query);
+  $host = (string)($parts['host'] ?? '');
+  $port = isset($parts['port']) ? (string)$parts['port'] : '';
+  $name = ltrim(rawurldecode((string)($parts['path'] ?? '')), '/');
+  $segments = [];
+  if ($driver === 'postgres') {
+    if ($host !== '') $segments[] = 'host=' . $host;
+    if ($port !== '') $segments[] = 'port=' . $port;
+    if ($name !== '') $segments[] = 'dbname=' . $name;
+    foreach (['sslmode', 'connect_timeout', 'application_name', 'options', 'service'] as $key) {
+      if (isset($query[$key]) && is_scalar($query[$key])) $segments[] = $key . '=' . (string)$query[$key];
+    }
+    return 'pgsql:' . implode(';', $segments);
+  }
+  if ($host !== '') $segments[] = 'host=' . $host;
+  if ($port !== '') $segments[] = 'port=' . $port;
+  if ($name !== '') $segments[] = 'dbname=' . $name;
+  $charset = isset($query['charset']) && is_scalar($query['charset']) ? (string)$query['charset'] : 'utf8mb4';
+  if ($charset !== '') $segments[] = 'charset=' . $charset;
+  return 'mysql:' . implode(';', $segments);
+}
+
 function vesk_db(array $cfg): ?PDO {
-  $dsn = vesk_env((string)($cfg['_root'] ?? ''), 'VESK_DB_DSN');
-  if (!$dsn) return null;
-  $user = vesk_env((string)($cfg['_root'] ?? ''), 'VESK_DB_USER', '') ?? '';
-  $pass = vesk_env((string)($cfg['_root'] ?? ''), 'VESK_DB_PASS', '') ?? '';
+  $url = vesk_database_url($cfg);
+  if (!$url) return null;
+  $dsn = vesk_database_dsn($url, $cfg);
+  [$urlUser, $urlPass] = vesk_url_credentials($url);
+  $root = (string)($cfg['_root'] ?? '');
+  $user = (string)(vesk_env($root, 'VESK_DB_USER', '') ?? '');
+  $pass = (string)(vesk_env($root, 'VESK_DB_PASS', '') ?? '');
+  if ($user === '') $user = $urlUser;
+  if ($pass === '') $pass = $urlPass;
   return new PDO($dsn, $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -1118,7 +1252,7 @@ function vesk_normalize_path(string $path): string {
   if ($q !== false) $path = substr($path, 0, $q);
   $path = '/' . ltrim($path, '/');
   $path = rawurldecode($path);
-  $path = preg_replace('#/+#', '/', $path) ?: '/';
+  $path = vesk_collapse_slashes($path);
   if ($path !== '/' && str_ends_with($path, '/')) $path = rtrim($path, '/');
   return $path === '' ? '/' : $path;
 }
@@ -1255,8 +1389,8 @@ function vesk_handle_request(string $root): void {
     $routePath = (string)($route['path'] ?? $path);
     if (str_starts_with($routePath, '/api')) $routePath = substr($routePath, 4);
     $nameSource = trim($routePath, '/');
-    $apiName = preg_replace('#[^a-zA-Z0-9_\\-]#', '_', $nameSource);
-    if (!is_string($apiName) || $apiName === '') $apiName = 'index';
+    $apiName = vesk_safe_name($nameSource);
+    if ($apiName === '') $apiName = 'index';
     $handler = $root . '/vesk/api/' . $apiName . '.php';
     if (!is_file($handler)) {
       return \\Vesk\\Rt\\VeskResponse::json([
@@ -1295,7 +1429,7 @@ function vesk_handle_request(string $root): void {
     $params = [];
     foreach ((array)($routes['routes'] ?? []) as $route) {
       if (!is_array($route) || ($route['type'] ?? '') !== 'api') continue;
-      $m = vesk_match_route((string)($route['regex'] ?? ''), $path);
+      $m = vesk_match_route($route, $path);
       if ($m === null) continue;
       $match = $route;
       $params = $m;
@@ -1305,8 +1439,8 @@ function vesk_handle_request(string $root): void {
     $routePath = (string)($match['path'] ?? $path);
     if (str_starts_with($routePath, '/api')) $routePath = substr($routePath, 4);
     $nameSource = trim($routePath, '/');
-    $apiName = preg_replace('#[^a-zA-Z0-9_\\-]#', '_', $nameSource);
-    if (!is_string($apiName) || $apiName === '') $apiName = 'index';
+    $apiName = vesk_safe_name($nameSource);
+    if ($apiName === '') $apiName = 'index';
     $req->params = $params;
     $req->locals = $ctx->locals;
     $mwFile = $root . '/vesk/middleware/' . $apiName . '.php';
@@ -1424,7 +1558,7 @@ function vesk_handle_request(string $root): void {
     if ($api instanceof \\Vesk\\Rt\\VeskResponse) return $api;
     foreach ((array)($routes['routes'] ?? []) as $route) {
       if (!is_array($route) || ($route['type'] ?? '') !== 'ssr') continue;
-      $m = vesk_match_route((string)($route['regex'] ?? ''), $path);
+      $m = vesk_match_route($route, $path);
       if ($m === null) continue;
       if (!empty($route['phpSsr'])) {
         $ssrFile = $root . '/' . ltrim((string)$route['phpSsr'], '/');
@@ -1557,7 +1691,7 @@ function vesk_handle_request_legacy(string $root): void {
     $params = [];
     foreach ((array)($routes['routes'] ?? []) as $route) {
       if (!is_array($route) || ($route['type'] ?? '') !== 'api') continue;
-      $m = vesk_match_route((string)($route['regex'] ?? ''), $path);
+      $m = vesk_match_route($route, $path);
       if ($m === null) continue;
       $apiRoute = $route;
       $params = $m;
@@ -1568,7 +1702,8 @@ function vesk_handle_request_legacy(string $root): void {
     $nameSource = trim($routePath, '/');
     // Mirrors phpHandlerName() in @vesk/php-api so the file written at build
     // time is the one looked up here.
-    $apiName = preg_replace('#[^a-zA-Z0-9_\\-]#', '_', $nameSource) ?: 'index';
+    $apiName = vesk_safe_name($nameSource);
+    if ($apiName === '') $apiName = 'index';
     $handler = $root . '/vesk/api/' . $apiName . '.php';
     if (!is_file($handler)) {
       vesk_json([
@@ -1651,7 +1786,7 @@ function vesk_handle_request_legacy(string $root): void {
   // SSR route manifest match (prerendered or unsupported dynamic)
   foreach ((array)($routes['routes'] ?? []) as $route) {
     if (!is_array($route) || ($route['type'] ?? '') !== 'ssr') continue;
-    $params = vesk_match_route((string)($route['regex'] ?? ''), $path);
+    $params = vesk_match_route($route, $path);
     if ($params === null) continue;
     // If prerendered exists we would have served it above; dynamic SSR cannot be executed in PHP.
     $isDynamic = !empty($route['dynamic']);

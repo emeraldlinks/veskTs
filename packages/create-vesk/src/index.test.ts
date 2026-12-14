@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -166,6 +166,95 @@ check('generated scaffold avoids known TypeScript literal and catch pitfalls', (
   assert.ok(!statements.includes('switch (score)'));
   assert.ok(statements.includes('String(obj[key as keyof typeof obj])'));
   assert.ok(statements.includes('(e as Error).message'));
+});
+
+const shared = join(temp, 'shared');
+const sharedResult = spawnSync(process.execPath, [script, shared, '--template', 'shared-php'], {
+  cwd: temp,
+  encoding: 'utf8',
+});
+assert.equal(sharedResult.status, 0, sharedResult.stderr || sharedResult.stdout);
+
+const sharedPackage = readFileSync(join(shared, 'package.json'), 'utf8');
+const sharedConfig = readFileSync(join(shared, 'vesk.config.ts'), 'utf8');
+const sharedAgents = readFileSync(join(shared, 'AGENTS.md'), 'utf8');
+const sharedReadme = readFileSync(join(shared, 'README.md'), 'utf8');
+const models = readFileSync(join(shared, 'src', 'models.ts'), 'utf8');
+const route = readFileSync(join(shared, 'app', 'api', 'users', 'route.ts'), 'utf8');
+const phpDb = readFileSync(join(shared, 'scripts', 'php-db.mjs'), 'utf8');
+const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
+const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
+
+check('shared-php template emits SlintORM and PHP scripts', () => {
+  for (const snippet of [
+    '"slintorm":',
+    '"slintorm-php":',
+    '"build:php"',
+    '"start:php"',
+    '"deploy:php"',
+    '--target php',
+    'scripts/php-db.mjs',
+  ]) {
+    assert.ok(sharedPackage.includes(snippet), `missing ${snippet} from package.json`);
+  }
+  assert.ok(!sharedPackage.includes('@vesk/docs'), 'shared template should stay lean');
+});
+
+check('shared-php config wires the PHP target and SlintORM plugin', () => {
+  assert.ok(sharedConfig.includes("output: 'dist-php'"));
+  assert.ok(sharedConfig.includes("minimumVersion: '8.2'"));
+  assert.ok(sharedConfig.includes('slintormPhp()'));
+});
+
+check('shared-php model and API use canonical SlintORM access', () => {
+  assert.ok(models.includes('interface User'));
+  assert.ok(models.includes('// @auto'));
+  assert.ok(models.includes('// @softDelete'));
+  assert.ok(route.includes("import ORMManager from 'slintorm'"));
+  assert.ok(route.includes('new ORMManager<Models>()'));
+  assert.ok(route.includes('orm.DB.User.getAll()'));
+  assert.ok(route.includes('orm.DB.User.insert('));
+  assert.ok(route.includes('await req.json<CreateUser>()'));
+});
+
+check('shared-php build creates a SQLite database in dist-php', () => {
+  assert.ok(phpDb.includes("resolve('dist-php')"));
+  assert.ok(phpDb.includes("resolve(dist, 'storage')"));
+  assert.ok(phpDb.includes('process.env.DATABASE_URL'));
+  assert.ok(phpDb.includes('process.env.DB_DRIVER'));
+  assert.ok(!phpDb.includes('SLINTORM_DB'), 'template must not use the old SLINTORM_DB alias');
+  assert.ok(existsSync(join(shared, 'storage', '.gitkeep')));
+  assert.ok(phpDb.includes('await orm.migrate()'));
+});
+
+check('shared-php database config uses DATABASE_URL and DB_DRIVER', () => {
+  assert.ok(sharedSlintormConfig.includes('process.env.DATABASE_URL'));
+  assert.ok(sharedSlintormConfig.includes('process.env.DB_DRIVER'));
+  assert.ok(sharedSlintormConfig.includes("url.startsWith('sqlite:')"));
+  assert.ok(sharedEnv.includes('DATABASE_URL=sqlite:storage/database.sqlite'));
+  assert.ok(sharedEnv.includes('# DB_DRIVER=sqlite'));
+  assert.ok(sharedEnv.includes('Legacy aliases'));
+});
+
+check('shared-php docs and AGENTS cover deployment and request-time PHP', () => {
+  assert.ok(sharedReadme.includes('public_html'));
+  assert.ok(sharedReadme.includes('try_files $uri $uri/ /index.php?$query_string;'));
+  assert.ok(sharedReadme.includes('DATABASE_URL'));
+  assert.ok(sharedReadme.includes('DB_DRIVER'));
+  assert.ok(sharedAgents.includes('Vesk shared PHP + SlintORM contract'));
+  assert.ok(sharedAgents.includes('NEVER import Node built-ins into app code that runs in PHP'));
+  assert.ok(sharedAgents.includes('dist-php/.htaccess'));
+  assert.ok(sharedAgents.includes('DATABASE_URL'));
+  assert.ok(sharedAgents.includes('npm run build:php'));
+});
+
+check('unknown templates fail before creating files', () => {
+  const bad = spawnSync(process.execPath, [script, 'bad-template', '--template', 'nope'], {
+    cwd: temp,
+    encoding: 'utf8',
+  });
+  assert.notEqual(bad.status, 0);
+  assert.ok((bad.stderr + bad.stdout).includes('unknown template'));
 });
 
 rmSync(temp, { recursive: true, force: true });

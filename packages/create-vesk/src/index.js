@@ -1,15 +1,59 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join, basename, resolve } from 'path'
-import { argv, cwd, exit } from 'process'
+import { argv, cwd, exit, stdin, stdout } from 'process'
+import { createInterface } from 'readline/promises'
 
-const args = argv.slice(2)
-const projectName = args[0]
+const rawArgs = argv.slice(2)
+const positional = []
+let templateArg = ''
 
-if (!projectName || projectName.startsWith('-')) {
-	console.error('Usage: npx create-vesk@latest <project-name>')
-	exit(1)
+for (let i = 0; i < rawArgs.length; i++) {
+	const arg = rawArgs[i]
+	if (arg === '--template') {
+		templateArg = rawArgs[++i] || ''
+	} else if (arg.startsWith('--template=')) {
+		templateArg = arg.slice('--template='.length)
+	} else if (arg === '--help' || arg === '-h') {
+		templateArg = 'help'
+	} else if (!arg.startsWith('-')) {
+		positional.push(arg)
+	}
 }
+
+const projectName = positional[0]
+
+if (!projectName || templateArg === 'help') {
+	console.error('Usage: npx create-vesk@latest <project-name> [--template <starter|shared-php>]')
+	exit(projectName ? 0 : 1)
+}
+
+const TEMPLATES = ['starter', 'shared-php']
+
+async function chooseTemplate() {
+	if (templateArg) {
+		if (!TEMPLATES.includes(templateArg)) {
+			console.error(`Error: unknown template "${templateArg}". Choose starter or shared-php.`)
+			exit(1)
+		}
+		return templateArg
+	}
+
+	if (!stdin.isTTY || !stdout.isTTY) return 'starter'
+
+	const rl = createInterface({ input: stdin, output: stdout })
+	try {
+		const answer = (await rl.question('\n  Choose a template:\n    1. starter (default)\n    2. shared-php — PHP shared hosting + SlintORM + SQLite\n\n  Template [1]: ')).trim()
+		if (!answer || answer === '1' || answer.toLowerCase() === 'starter') return 'starter'
+		if (answer === '2' || answer.toLowerCase() === 'shared-php') return 'shared-php'
+		console.error(`Error: unknown template "${answer}".`)
+		exit(1)
+	} finally {
+		rl.close()
+	}
+}
+
+const template = await chooseTemplate()
 
 const targetDir = resolve(cwd(), projectName)
 
@@ -21,6 +65,7 @@ if (existsSync(targetDir)) {
 const pkgName = basename(projectName)
 const appDirPath = join(targetDir, 'app')
 
+function scaffoldStarter() {
 const dirs = [
 	appDirPath,
 	join(appDirPath, 'about'),
@@ -789,11 +834,524 @@ writeFileSync(join(targetDir, 'AGENTS.md'), [
 	"Keep this file authoritative for AI agents working in this repository.",
 	"",
 ].join('\n'))
+}
+
+function scaffoldSharedPhp() {
+	const dirs = [
+		appDirPath,
+		join(appDirPath, 'api', 'users'),
+		join(targetDir, 'src'),
+		join(targetDir, 'scripts'),
+		join(targetDir, 'public'),
+	]
+	for (const d of dirs) mkdirSync(d, { recursive: true })
+
+	writeFileSync(join(targetDir, 'package.json'), JSON.stringify({
+		name: pkgName,
+		private: true,
+		type: 'module',
+		scripts: {
+			dev: 'vesk dev',
+			build: 'vesk build',
+			start: 'vesk start',
+			typecheck: 'tsc --noEmit',
+			'db:generate': 'slintorm generate',
+			'db:migrate': 'slintorm migrate',
+			'db:setup': 'npm run db:generate && npm run db:migrate',
+			'build:php': 'npm run db:generate && vesk build --target php && node scripts/php-db.mjs',
+			'start:php': 'vesk start --target php',
+			'deploy:php': 'npm run build:php && vesk deploy --target php --zip --skip-build',
+		},
+		dependencies: {
+			'@vesk/compiler': '^0.10.0',
+			'@vesk/runtime': '^0.10.0',
+			'@vesk/types': '^0.10.0',
+			'@vesk/vesk-cli': '^0.10.0',
+			'@vesk/adapter': '^0.10.0',
+			'@vesk/plugin-tailwind': '^0.10.0',
+			slintorm: '^1.10.2',
+			'slintorm-php': '^0.1.0',
+		},
+		devDependencies: {
+			tailwindcss: '^4.0.0',
+			typescript: '^5.8.0',
+		},
+	}, null, 2) + '\n')
+
+	writeFileSync(join(targetDir, 'vesk.config.ts'), [
+		`import { defineConfig, preset } from '@vesk/compiler'`,
+		`import tailwindcss from '@vesk/plugin-tailwind'`,
+		`import { slintormPhp } from 'slintorm-php'`,
+		``,
+		`export default defineConfig({`,
+		`\tappDir: './app',`,
+		`\toutDir: '.vesk',`,
+		`\tpublicDir: './public',`,
+		`\tsecurity: preset('production', { trustProxy: true }),`,
+		`\tlogs: true,`,
+		`\tdeployment: {`,
+		`\t\ttarget: 'php',`,
+		`\t\toutput: 'dist-php',`,
+		`\t\tphp: { minimumVersion: '8.2' },`,
+		`\t},`,
+		`\tplugins: [`,
+		`\t\ttailwindcss({ entry: 'app/global.css', appDir: 'app' }),`,
+		`\t\tslintormPhp(),`,
+		`\t],`,
+		`});`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'tsconfig.json'), JSON.stringify({
+		compilerOptions: {
+			target: 'ES2022',
+			module: 'ESNext',
+			moduleResolution: 'bundler',
+			allowJs: true,
+			checkJs: true,
+			noEmit: true,
+			strict: true,
+			esModuleInterop: true,
+			skipLibCheck: true,
+			forceConsistentCasingInFileNames: true,
+			resolveJsonModule: true,
+			jsx: 'preserve',
+			jsxImportSource: '@vesk/compiler',
+			lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+			paths: {
+				'@/*': ['./*'],
+				'@app/*': ['./app/*'],
+			},
+		},
+		include: ['**/*.vsk', '**/*.js', '**/*.ts'],
+		exclude: ['node_modules', '.vesk', 'dist-php'],
+	}, null, 2) + '\n')
+
+	writeFileSync(join(targetDir, 'slintorm.config.js'), [
+		`const url = process.env.DATABASE_URL || 'sqlite:./storage/database.sqlite';`,
+		`const scheme = url.includes(':') ? url.slice(0, url.indexOf(':')).toLowerCase() : '';`,
+		`const driver = process.env.DB_DRIVER || ({`,
+		`\tpostgres: 'postgres',`,
+		`\tpostgresql: 'postgres',`,
+		`\tpgsql: 'postgres',`,
+		`\tmysql: 'mysql',`,
+		`\tmariadb: 'mysql',`,
+		`\tsqlite: 'sqlite',`,
+		`\tmongodb: 'mongodb',`,
+		`\t'http': 'postgrest',`,
+		`\t'https': 'postgrest',`,
+		`})[scheme] || 'sqlite';`,
+		`const databaseUrl = driver === 'sqlite' && url.startsWith('sqlite:') ? url.slice('sqlite:'.length) : url;`,
+		``,
+		`export default {`,
+		`\tdriver,`,
+		`\tdatabaseUrl,`,
+		`\tdir: './src',`,
+		`\tlogs: false,`,
+		`};`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'scripts', 'php-db.mjs'), [
+		`import { mkdirSync } from 'node:fs';`,
+		`import { resolve } from 'node:path';`,
+		`import ORMManager from 'slintorm';`,
+		``,
+		`const dist = resolve('dist-php');`,
+		`const storage = resolve(dist, 'storage');`,
+		`const url = process.env.DATABASE_URL || 'sqlite:./storage/database.sqlite';`,
+		`const scheme = url.includes(':') ? url.slice(0, url.indexOf(':')).toLowerCase() : '';`,
+		`const driver = process.env.DB_DRIVER || ({`,
+		`\tpostgres: 'postgres',`,
+		`\tpostgresql: 'postgres',`,
+		`\tpgsql: 'postgres',`,
+		`\tmysql: 'mysql',`,
+		`\tmariadb: 'mysql',`,
+		`\tsqlite: 'sqlite',`,
+		`\tmongodb: 'mongodb',`,
+		`\t'http': 'postgrest',`,
+		`\t'https': 'postgrest',`,
+		`})[scheme] || 'sqlite';`,
+		`let databaseUrl = url;`,
+		`if (driver === 'sqlite') {`,
+		`\tmkdirSync(storage, { recursive: true });`,
+		`\tlet path = url.startsWith('sqlite:') ? url.slice('sqlite:'.length) : url;`,
+		`\tif (path.startsWith('///')) path = path.slice(2);`,
+		`\telse if (path.startsWith('//')) path = path.slice(2);`,
+		`\tdatabaseUrl = path === ':memory:' || path.startsWith('/') ? path : resolve(dist, path);`,
+		`}`,
+		`const orm = new ORMManager({ driver, databaseUrl, dir: './src', logs: false });`,
+		`await orm.migrate();`,
+		`console.log(\`PHP database ready (\${driver}): \${databaseUrl}\`);`,
+		'',
+	].join('\n'))
+
+	mkdirSync(join(targetDir, 'storage'), { recursive: true })
+	writeFileSync(join(targetDir, 'storage', '.gitkeep'), '')
+
+	writeFileSync(join(targetDir, 'src', 'models.ts'), [
+		`/** Application users */`,
+		`export interface User {`,
+		`\t// @auto`,
+		`\tid?: number;`,
+		`\t// @length:120;not null`,
+		`\tname: string;`,
+		`\t// @unique;nullable;length:180`,
+		`\temail?: string;`,
+		`\t// @json;nullable`,
+		`\tpreferences?: Record<string, unknown>;`,
+		`\t// @softDelete`,
+		`\tdeletedAt?: string;`,
+		`\tcreatedAt?: string;`,
+		`\tupdatedAt?: string;`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'src', 'register.ts'), [
+		`import ORMManager from 'slintorm';`,
+		`import { User } from './models';`,
+		``,
+		`// SlintORM's schema generator reads defineModel() calls from source.`,
+		`// Runtime managers resolve the generated schema automatically.`,
+		`export function registerModels(orm: ORMManager) {`,
+		`\treturn orm.defineModel<User>('users', 'User');`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(appDirPath, 'global.css'), [
+		`@import 'tailwindcss';`,
+		``,
+		`@layer base {`,
+		`\tbody { @apply bg-slate-50 text-slate-900; }`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(appDirPath, 'layout.vsk'), [
+		`import type { Component } from '@vesk/types';`,
+		`import { NavLink } from '@vesk/runtime/router';`,
+		``,
+		`interface LayoutProps { children?: Component }`,
+		``,
+		`component Layout(props: LayoutProps) {`,
+		`\t<nav class="flex gap-6 px-6 py-4 border-b border-slate-200 bg-white">`,
+		`\t\t<NavLink href="/" class="text-slate-600 hover:text-slate-950 font-medium no-underline">Home</NavLink>`,
+		`\t\t<a href="/api/users" class="text-slate-600 hover:text-slate-950 font-medium no-underline">Users API</a>`,
+		`\t</nav>`,
+		`\t<main class="max-w-3xl mx-auto px-4 py-10">{props.children}</main>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(appDirPath, 'page.vsk'), [
+		`interface User {`,
+		`\tid: number;`,
+		`\tname: string;`,
+		`\temail?: string;`,
+		`}`,
+		``,
+		`component Home {`,
+		`\t<Head>`,
+		`\t\t<title>${pkgName} — Shared PHP + SlintORM</title>`,
+		`\t</Head>`,
+		`\tconst users = useFetch<User[]>('/api/users', { key: 'users' });`,
+		`\t<h1 class="text-3xl font-bold mb-2">Shared hosting, no Node at runtime</h1>`,
+		`\t<p class="text-slate-600 mb-8">`,
+		`\t\tThis page, its API routes and SlintORM queries run natively in PHP.`,
+		`\t\tThe default database is SQLite; change the environment for MySQL or PostgreSQL.`,
+		`\t</p>`,
+		`\t<section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">`,
+		`\t\t<div class="flex items-center justify-between mb-4">`,
+		`\t\t\t<h2 class="text-xl font-semibold">Users</h2>`,
+		`\t\t\t<button onClick={() => users.refresh()} class="text-sm text-blue-600">Refresh</button>`,
+		`\t\t</div>`,
+		`\t\tif (users.loading) {`,
+		`\t\t\t<p class="text-slate-500">Loading users…</p>`,
+		`\t\t} else if (users.error) {`,
+		`\t\t\t<p class="text-red-600">Could not load users. Run <code>npm run db:setup</code>.</p>`,
+		`\t\t} else if (!users.data || users.data.length === 0) {`,
+		`\t\t\t<p class="text-slate-500">No users yet. POST to <code>/api/users</code> to add one.</p>`,
+		`\t\t} else {`,
+		`\t\t\t<ul class="divide-y divide-slate-100">`,
+		`\t\t\t\tfor (const user of users.data) {`,
+		`\t\t\t\t\t<li class="py-3">`,
+		`\t\t\t\t\t\t<span class="font-medium">{user.name}</span>`,
+		`\t\t\t\t\t\tif (user.email) {`,
+		`\t\t\t\t\t\t\t<span class="text-slate-400 ml-2">{user.email}</span>`,
+		`\t\t\t\t\t\t}`,
+		`\t\t\t\t\t</li>`,
+		`\t\t\t\t}`,
+		`\t\t\t</ul>`,
+		`\t\t}`,
+		`\t</section>`,
+		`\t<div class="mt-6 text-sm text-slate-500">`,
+		`\t\t<p>Quick start: <code>npm run db:setup</code>, then <code>npm run dev</code>.</p>`,
+		`\t\t<p>PHP build: <code>npm run build:php</code> → <code>dist-php/</code>.</p>`,
+		`\t</div>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(appDirPath, 'api', 'users', 'route.ts'), [
+		`import type { VeskRequest } from '@vesk/types';`,
+		`import { VeskResponse } from '@vesk/runtime/server';`,
+		`import ORMManager from 'slintorm';`,
+		`import type { User } from '../../../src/models';`,
+		``,
+		`interface Models { [name: string]: object; User: User }`,
+		``,
+		`interface CreateUser {`,
+		`\tname: string;`,
+		`\temail?: string;`,
+		`\tpreferences?: Record<string, unknown>;`,
+		`}`,
+		``,
+		`export async function GET() {`,
+		`\tconst orm = new ORMManager<Models>();`,
+		`\tconst users = await orm.DB.User.getAll();`,
+		`\treturn VeskResponse.json(users);`,
+		`}`,
+		``,
+		`export async function POST(req: VeskRequest) {`,
+		`\tconst input = await req.json<CreateUser>();`,
+		`\tif (!input || typeof input.name !== 'string' || input.name.trim() === '') {`,
+		`\t\treturn VeskResponse.json({ error: 'name is required' }, { status: 400 });`,
+		`\t}`,
+		`\tconst orm = new ORMManager<Models>();`,
+		`\tconst user = await orm.DB.User.insert({`,
+		`\t\tname: input.name.trim(),`,
+		`\t\temail: input.email?.trim() || undefined,`,
+		`\t\tpreferences: input.preferences,`,
+		`\t});`,
+		`\treturn VeskResponse.json(user, { status: 201 });`,
+		`}`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'public', 'favicon.svg'), [
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0f172a"/><text x="16" y="22" text-anchor="middle" fill="white" font-size="16" font-family="monospace" font-weight="bold">P</text></svg>`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, '.env.example'), [
+		`# Copy to .env.local for local overrides, or configure these in your host panel.`,
+		``,
+		`# Canonical database configuration. Use an absolute SQLite path for a`,
+		`# database that must survive redeploys outside dist-php/.`,
+		`DATABASE_URL=sqlite:storage/database.sqlite`,
+		`# DB_DRIVER=sqlite`,
+		``,
+		`# MySQL / MariaDB`,
+		`# DATABASE_URL=mysql://app:secret@localhost:3306/app`,
+		``,
+		`# PostgreSQL`,
+		`# DATABASE_URL=postgres://app:secret@localhost:5432/app`,
+		``,
+		`# MongoDB / PostgREST`,
+		`# DATABASE_URL=mongodb://localhost:27017/app`,
+		`# DATABASE_URL=https://project.supabase.co/rest/v1`,
+		``,
+		`# Legacy aliases (still read, prefer DATABASE_URL):`,
+		`# VESK_DB_DSN=mysql:host=localhost;dbname=app;charset=utf8mb4`,
+		`# VESK_DB_USER=app`,
+		`# VESK_DB_PASS=secret`,
+		`# VESK_SQLITE_PATH=storage/database.sqlite`,
+		``,
+		`# Required for @encrypt / @secret fields in production.`,
+		`# SLINTORM_ENCRYPTION_KEY=change-me`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, '.gitignore'), [
+		`node_modules/`,
+		`dist/`,
+		`dist-php/`,
+		`.vesk/`,
+		`.vsk-cache/`,
+		`*.log`,
+		`*.sqlite`,
+		`*.sqlite3`,
+		`*.db`,
+		`*.zip`,
+		`.DS_Store`,
+		`.env`,
+		`.env.local`,
+		`.env.*.local`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'README.md'), [
+		`# ${pkgName}`,
+		'',
+		`A Vesk app preconfigured for PHP shared hosting, with SlintORM and SQLite.`,
+		'',
+		`## Quick start`,
+		'',
+		'```bash',
+		`npm install`,
+		`npm run db:setup`,
+		`npm run dev`,
+		'```',
+		'',
+		`Open http://localhost:3000. The default database is \`storage/database.sqlite\`.`,
+		'',
+		`## PHP build`,
+		'',
+		'```bash',
+		`npm run build:php      # dist-php/ + dist-php/storage/database.sqlite`,
+		`npm run start:php      # run the PHP build locally`,
+		`npm run deploy:php     # vesk-php-deploy.zip`,
+		'```',
+		'',
+		`Upload the **contents of \`dist-php/\`** to \`public_html/\` or another document`,
+		`root. Keep \`.htaccess\`; on nginx use:`,
+		'',
+		'```nginx',
+		`try_files $uri $uri/ /index.php?$query_string;`,
+		`location ~* \\.(sqlite|sqlite3|db)$ { deny all; }`,
+		'```',
+		'',
+		`PHP 8.2+ and \`pdo_sqlite\` are required. Node is only used for the build and`,
+		`migrations; the deployed app runs entirely in PHP.`,
+		'',
+		`## SQLite and migrations`,
+		'',
+		`Models live in \`src/models.ts\` and are plain TypeScript interfaces with comment`,
+		`annotations. \`npm run db:generate\` writes \`src/schema/generated.json\`, and`,
+		`\`npm run db:migrate\` applies the schema.`,
+		'',
+		`\`npm run build:php\` also creates a fresh \`dist-php/storage/database.sqlite\``,
+		`with the current schema. The generated \`.htaccess\` denies direct access to`,
+		`database files. For production data, back up the file before redeploying or`,
+		`point \`DATABASE_URL\` at an absolute writable path outside the release`,
+		`directory, e.g. \`DATABASE_URL=sqlite:/var/lib/my-app/database.sqlite\`.`,
+		'',
+		`## Environment`,
+		'',
+		`Use \`DATABASE_URL\` as the canonical setting; \`DB_DRIVER\` is optional and only`,
+		`needed when the URL scheme is ambiguous. The PHP runtime also reads legacy`,
+		`\`VESK_DB_DSN\`, \`VESK_SQLITE_PATH\`, \`SLINTORM_SQLITE_PATH\`, \`VESK_DB_USER\`,`,
+		`\`VESK_DB_PASS\`, \`VESK_MONGO_URI\`, \`VESK_MONGO_DB\`, \`VESK_POSTGREST_URL\``,
+		`and \`SLINTORM_ENCRYPTION_KEY\`.`,
+		'',
+		`Set secrets in the hosting panel or a non-public \`.env\`; never commit them.`,
+		'',
+		`## API`,
+		'',
+		`- \`GET /api/users\` — list users`,
+		`- \`POST /api/users\` — create \`{ "name": "...", "email": "..." }\``,
+		'',
+		`The route uses \`new ORMManager<Models>()\` with the generated schema on PHP`,
+		`and the local \`slintorm.config.js\` on Node.`,
+		'',
+		`## Agents`,
+		'',
+		`Read \`AGENTS.md\` before editing. It contains the Vesk and shared-hosting`,
+		`contract for this project.`,
+		'',
+	].join('\n'))
+
+	writeFileSync(join(targetDir, 'AGENTS.md'), [
+		`# AGENTS.md — Vesk shared PHP + SlintORM contract`,
+		'',
+		`> STOP. This is Vesk, not React or Next.js. Read before editing; this file wins.`,
+		``,
+		`## BLOCKING RULES`,
+		'',
+		`- NEVER use React/Next/Vue/Solid idioms, hooks, packages, or mental models.`,
+		`- ALWAYS use \`.vsk\`, \`component\`, Vesk runtime APIs, and file-based routes.`,
+		`- REJECT: \`useState\`, \`useEffect\`, \`useMemo\`, \`useRef\`, \`useContext\`, \`React.FC\`,`,
+		`  \`'use client'\`, \`getServerSideProps\`, imports from \`react\` or \`next\`.`,
+		`- REJECT: \`const [x, setX] = track(...)\`, \`setX(...)\`, \`batch()\`, \`req.form()\`.`,
+		`- REQUIRED: \`const &[x] = track(initial)\`; assign \`x = value\` or \`x++\`.`,
+		`- NEVER import Node built-ins into app code that runs in PHP.`,
+		`- NEVER put secrets in \`app/\`, \`public/\`, or committed \`.env\` files.`,
+		`- VERIFY: \`npx vesk typecheck\`, \`npm run build:php\`, and the API smoke test.`,
+		``,
+		`## SHARED PHP CONTRACT`,
+		'',
+		`- Runtime target is PHP 8.2+; Node is build/migration tooling only.`,
+		`- Deployment output is \`dist-php/\`; upload its contents to the document root.`,
+		`- Keep \`dist-php/.htaccess\` for Apache/cPanel. Nginx needs`,
+		`  \`try_files $uri $uri/ /index.php?$query_string;\`.`,
+		`- Default database is SQLite at \`storage/database.sqlite\` relative to the`,
+		`  deployed root. Use \`DATABASE_URL=sqlite:/absolute/path\` for persistent`,
+		`  production data; \`DB_DRIVER\` is optional. The directory must be writable`,
+		`  and blocked from direct web access by \`.htaccess\`/nginx.`,
+		`- MySQL/PostgreSQL/MongoDB/PostgREST use \`DATABASE_URL\`; legacy`,
+		`  \`VESK_DB_DSN\`, \`VESK_DB_USER\` and \`VESK_DB_PASS\` remain supported.`,
+		`- Keep \`slintorm.config.js\`, \`src/models.ts\` and \`src/schema/generated.json\``,
+		`  in sync. Run \`npm run db:generate\` after changing models.`,
+		`- The PHP build must not require Node at request time. Do not add process, fs,`,
+		`  path, or other Node-only imports to routes/pages meant for PHP.`,
+		`- API routes use \`VeskRequest\`/\`VeskResponse\`; dynamic \`params\` is awaited.`,
+		`- ORM access uses \`new ORMManager<Models>()\` and \`orm.DB.Model\`; it`,
+		`  resolves the generated schema on PHP and \`slintorm.config.js\` on Node.`,
+		`- Keep encryption material in host environment variables, never source.`,
+		``,
+		`## COMPONENTS AND REACTIVITY`,
+		'',
+		`- Both statement mode (bare JSX + \`if\`/\`for\`/\`while\`/\`switch\`/\`try\`) and`,
+		`  expression mode (\`return <jsx>\`) are supported. Test body changes in both.`,
+		`- \`track()\` with \`&[...]\` is the only state primitive; there is no setter pair.`,
+		`- Use \`useFetch()\` for SSR data, not \`useEffect\` fetch loops.`,
+		`- Use \`Link\`/\`NavLink\`/\`useNavigate()\` for SPA navigation.`,
+		`- Islands use \`client\`; \`{#client}\` is SSR-stripped and \`{#server}\` is`,
+		`  client-stripped. Event handlers are SSR-omitted.`,
+		``,
+		`## COMMANDS`,
+		'',
+		'```bash',
+		`npm install`,
+		`npm run db:setup     # generate schema + local SQLite`,
+		`npm run dev          # Node dev server`,
+		`npm run typecheck`,
+		`npm run build:php    # dist-php + dist-php/storage/database.sqlite`,
+		`npm run start:php    # serve the PHP build locally`,
+		`npm run deploy:php   # zip dist-php`,
+		'```',
+		'',
+		`## FILES`,
+		'',
+		'```',
+		`app/page.vsk              home page; fetches /api/users`,
+		`app/layout.vsk            root layout`,
+		`app/api/users/route.ts    GET/POST users through SlintORM`,
+		`src/models.ts             annotated SlintORM models`,
+		`slintorm.config.js        local Node SQLite config`,
+		`scripts/php-db.mjs        creates dist-php/storage/database.sqlite`,
+		`vesk.config.ts            PHP deployment + SlintORM plugin`,
+		'```',
+		'',
+		`## COMPLETION GATE`,
+		'',
+		`- [ ] No rejected React/Next pattern remains.`,
+		`- [ ] \`npm run typecheck\` passes.`,
+		`- [ ] \`npm run build:php\` passes.`,
+		`- [ ] API changes were tested against SQLite through PHP.`,
+		'',
+		`Keep this file authoritative for AI agents working in this repository.`,
+		'',
+	].join('\n'))
+}
+
+if (template === 'shared-php') {
+	scaffoldSharedPhp()
+} else {
+	scaffoldStarter()
+}
 
 console.log('')
-console.log(`  ${pkgName} created successfully!`)
+console.log(`  ${pkgName} created successfully (${template})!`)
 console.log('')
 console.log(`  cd ${projectName}`)
 console.log('  npm install')
-console.log('  npm run dev')
+if (template === 'shared-php') {
+	console.log('  npm run db:setup')
+	console.log('  npm run dev')
+} else {
+	console.log('  npm run dev')
+}
 console.log('')

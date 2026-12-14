@@ -8,8 +8,9 @@ adapter, and runtime. Scaffolding is separate: `npx create-vesk@latest <project-
 | Command | Flags | Behavior |
 | --- | --- | --- |
 | `vesk dev` | `-p <port>` / `--port <port>` (default 3000) | HMR dev server (`startDevServer`) on `app/` in cwd. Exits with a create-vesk hint when `app/` is missing |
-| `vesk build` | `--platform <name>` `--target <node\|edge>` `--seo` `--strict` `--skip-split` | Builds `app/` into `.vesk/` via `@vesk/adapter/build()`. Platform auto-detected from CI env when `--platform` omitted; defaults to `node`. `--strict` makes SEO errors fail the build; `--skip-split` disables route code splitting |
-| `vesk start` | `-p <port>` / `--port <port>` (default 3000) | Production server (`startProdServer`) serving `.vesk/` |
+| `vesk build` | `--platform <name>` `--target <node\|edge\|static\|php>` `--seo` `--strict` `--skip-split` | Builds `app/` into `.vesk/` via `@vesk/adapter/build()`, or emits a static/PHP package when `--target static\|php`. Platform auto-detected from CI env when `--platform` omitted; defaults to `node`. `--strict` makes SEO errors fail the build; `--skip-split` disables route code splitting |
+| `vesk start` | `-p <port>` / `--port <port>` (default 3000); `--target php` | Production server (`startProdServer`) serving `.vesk/`, or PHP's built-in server for a `dist-php/` build |
+| `vesk deploy` | `--target <static\|php>` `--zip` `--out <file>` `--skip-build` | Builds then packages the selected deployment target. `--skip-build` packages the existing output directory |
 | `vesk typecheck` | `--no-strict` | Typechecks `.vsk`/`.ts` in `app/` via tsc-in-.vsk (`typecheckProject`); strict by default; exits non-zero on errors |
 | `vesk seo` | `--strict` | Runs `runSeoAudit(appDir)`; exits non-zero when `--strict` and errors exist |
 | `vesk --help` / `-h` | | Prints usage; exits 0 with `--help`, 1 with no args |

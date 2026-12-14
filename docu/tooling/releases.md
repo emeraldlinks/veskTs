@@ -100,7 +100,7 @@ Point it at any build output: `npm run budget -- path/to/.vesk`.
 | | supported |
 |---|---|
 | Node | 20, 22, 24 (ESM only) |
-| Deploy targets | Node, Vercel (Node + edge), Netlify, Cloudflare Workers, Deno, AWS |
+| Deploy targets | Node, Vercel (Node + edge), Netlify, Cloudflare Workers, Deno, AWS, static, PHP shared hosting |
 | Bundler | esbuild (native, with a WASM fallback on CPUs the native binary cannot run) |
 | Package managers | npm, pnpm, yarn |
 
