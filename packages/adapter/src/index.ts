@@ -748,27 +748,6 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
       const phpModules: NonNullable<PhpPluginOutput['modules']> = {};
       const phpFiles: Record<string, string> = {};
       const phpExtensions: string[] = [];
-      for (const plugin of pluginsPipelines) {
-        const contribution = plugin.php;
-        if (!contribution) continue;
-        let output: PhpPluginOutput;
-        try {
-          output = typeof contribution === 'function'
-            ? await contribution({
-                projectRoot,
-                appDir,
-                publicDir,
-                distDir: resolve(String(deployOpts.outDir)),
-                config: (options?.config || {}) as PhpPluginContext['config'],
-              })
-            : contribution;
-        } catch (err) {
-          throw new Error(`vesk build: PHP plugin "${plugin.name}" failed: ${(err as Error).message}`);
-        }
-        if (output.modules) Object.assign(phpModules, output.modules);
-        if (output.files) Object.assign(phpFiles, output.files);
-        for (const ext of output.extensions || []) if (!phpExtensions.includes(ext)) phpExtensions.push(ext);
-      }
       if (Object.keys(phpModules).length > 0) phpRuntime.modules = phpModules;
       if (Object.keys(phpFiles).length > 0) phpRuntime.files = phpFiles;
       if (phpExtensions.length > 0) phpRuntime.extensions = phpExtensions;
@@ -808,6 +787,26 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
           for (const [key, factory] of Object.entries(provides)) {
             try { pluginLocals[key] = typeof factory === 'function' ? factory() : factory; } catch { /* ignore */ }
           }
+        }
+        const contribution = plugin.php;
+        if (contribution) {
+          let output: PhpPluginOutput;
+          try {
+            output = typeof contribution === 'function'
+              ? await contribution({
+                  projectRoot,
+                  appDir,
+                  publicDir,
+                  distDir: resolve(String(deployOpts.outDir)),
+                  config: (options?.config || {}) as PhpPluginContext['config'],
+                })
+              : contribution;
+          } catch (err) {
+            throw new Error(`vesk build: PHP plugin "${plugin.name}" failed: ${(err as Error).message}`);
+          }
+          if (output.modules) Object.assign(phpModules, output.modules);
+          if (output.files) Object.assign(phpFiles, output.files);
+          for (const ext of output.extensions || []) if (!phpExtensions.includes(ext)) phpExtensions.push(ext);
         }
         const hook = (plugin as { onRequest?: (ctx: unknown) => unknown }).onRequest;
         if (typeof hook === 'function') {
