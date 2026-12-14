@@ -748,9 +748,6 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
       const phpModules: NonNullable<PhpPluginOutput['modules']> = {};
       const phpFiles: Record<string, string> = {};
       const phpExtensions: string[] = [];
-      if (Object.keys(phpModules).length > 0) phpRuntime.modules = phpModules;
-      if (Object.keys(phpFiles).length > 0) phpRuntime.files = phpFiles;
-      if (phpExtensions.length > 0) phpRuntime.extensions = phpExtensions;
       if (mwChain.length > 0) {
         phpRuntime.middleware = {
           file: mwChain[0].sourcePath,
@@ -822,6 +819,9 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
           try { await hook(ctx); } catch { /* build-time recorder is best-effort */ }
         }
       }
+      if (Object.keys(phpModules).length > 0) phpRuntime.modules = phpModules;
+      if (Object.keys(phpFiles).length > 0) phpRuntime.files = phpFiles;
+      if (phpExtensions.length > 0) phpRuntime.extensions = phpExtensions;
       if (Object.keys(pluginLocals).length > 0) phpRuntime.pluginLocals = pluginLocals;
       if (Object.keys(pluginHeaders).length > 0) phpRuntime.pluginHeaders = pluginHeaders;
       const phpOut = await emitPhpTarget(outDir, manifest, { ...deployOpts, phpRuntime } as typeof deployOpts, prerenderedRoutes, apiRoutes, phpPageRoutes);

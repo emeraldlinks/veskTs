@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { emitStaticTarget, emitPhpTarget } from '@vesk/adapter/src/deploy-targets';
+import { build } from '@vesk/adapter/src/index';
 import type { Manifest } from '@vesk/adapter/src/types';
 
 let passed = 0;
@@ -304,6 +305,44 @@ it('writes plugin PHP files, extensions and import maps for --target php', async
 	const front = readFileSync(resolve(out, 'index.php'), 'utf-8');
 	assert(front.includes("['extensions']"), 'front controller does not load extensions');
 	assert(front.includes('require_once $__veskFile'), 'extension not required');
+	rmSync(root, { recursive: true, force: true });
+});
+
+it('applies plugin PHP modules, files and extensions during build --target php', async () => {
+	const root = mkdtempSync(join(tmpdir(), 'vesk-php-plugin-build-'));
+	const appDir = resolve(root, 'app');
+	const out = resolve(root, 'dist-php-build');
+	const pluginDir = resolve(root, 'node_modules', 'fake-php');
+	mkdirSync(pluginDir, { recursive: true });
+	writeFileSync(resolve(pluginDir, 'package.json'), JSON.stringify({ name: 'fake-php', version: '1.0.0', main: 'index.js' }), 'utf-8');
+	writeFileSync(resolve(pluginDir, 'index.js'), 'export default {};\n', 'utf-8');
+	mkdirSync(resolve(appDir, 'api', 'orm'), { recursive: true });
+	writeFileSync(resolve(appDir, 'page.vsk'), 'component Home() {\n  <h1>Home</h1>\n}\n', 'utf-8');
+	writeFileSync(resolve(appDir, 'api', 'orm', 'route.ts'), [
+		"import { VeskResponse } from '@vesk/runtime/server';",
+		"import { ping } from 'fake-orm';",
+		'export function GET() { return VeskResponse.json({ ok: ping() }); }',
+	].join('\n'), 'utf-8');
+
+	await build(appDir, {
+		outDir: out,
+		target: 'php',
+		plugins: [{
+			name: 'fake-php',
+			php: {
+				modules: { 'fake-orm': { named: { ping: '\\FakeOrm\\ping' } } },
+				files: { 'vesk/fake/runtime.php': "<?php namespace FakeOrm; function ping() { return 'pong'; }\n" },
+				extensions: ['vesk/fake/runtime.php'],
+			},
+		}],
+	});
+
+	const phpOut = resolve(out, 'dist-php');
+	assert(existsSync(resolve(phpOut, 'vesk', 'fake', 'runtime.php')), 'build did not copy the plugin PHP file');
+	const handler = readFileSync(resolve(phpOut, 'vesk', 'api', 'orm.php'), 'utf-8');
+	assert(handler.includes('\\FakeOrm\\ping'), 'build did not apply the plugin PHP module map');
+	const config = readFileSync(resolve(phpOut, 'vesk', 'config.php'), 'utf-8');
+	assert(config.includes('vesk/fake/runtime.php'), 'build did not record the plugin PHP extension');
 	rmSync(root, { recursive: true, force: true });
 });
 
