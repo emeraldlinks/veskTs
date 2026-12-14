@@ -221,6 +221,10 @@ export function definePlugin<P extends VeskPlugin>(plugin: P): P {
   if (typeof (plugin as Record<string, unknown>).name !== 'string' || !(plugin as Record<string, unknown>).name) {
     throw new Error('[vesk] definePlugin() requires a `name` property.');
   }
+  const php = (plugin as Record<string, unknown>).php;
+  if (php !== undefined && (php === null || (typeof php !== 'object' && typeof php !== 'function') || Array.isArray(php))) {
+    throw new Error('[vesk] definePlugin() `php` must be an object or a function.');
+  }
   return plugin;
 }
 
@@ -365,11 +369,13 @@ export function validateConfig(config: VeskConfig): VeskConfig {
       typeof plugin.onStop === 'function' ||
       typeof plugin.onHead === 'function' ||
       typeof plugin.onHtml === 'function' ||
+      typeof plugin.php === 'object' ||
+      typeof plugin.php === 'function' ||
       (plugin.provides && typeof plugin.provides === 'object' && Object.keys(plugin.provides).length > 0);
     if (!hasKnownHook) {
       throw new Error(
         `[vesk] Plugin "${plugin.name}" implements none of the recognized ` +
-        'hooks (onCSS, onFileWatch, onTransformJS, onBuildStart, onBuildEnd, onRequest, onStart, onStop, onHead, onHtml) ' +
+        'hooks (onCSS, onFileWatch, onTransformJS, onBuildStart, onBuildEnd, onRequest, onStart, onStop, onHead, onHtml, php) ' +
         'or provides — it will never be called. Check the plugin package version, or see ' +
         '/docu/cli/plugin-api.md for the current hook contract.'
       );

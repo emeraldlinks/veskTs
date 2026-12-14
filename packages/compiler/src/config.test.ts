@@ -200,6 +200,28 @@ describe('definePlugin()', () => {
 		expect(typeof p.onHtml).toBe('function');
 	});
 
+	it('accepts a static php contribution', () => {
+		const p = definePlugin({
+			name: 'orm',
+			php: { files: { 'vesk/orm/runtime.php': '<?php' }, extensions: ['vesk/orm/runtime.php'] },
+		});
+		expect(typeof p.php).toBe('object');
+	});
+
+	it('accepts an async php factory', () => {
+		const p = definePlugin({
+			name: 'orm',
+			php: async () => ({ modules: { orm: 'Slintorm' } }),
+		});
+		expect(typeof p.php).toBe('function');
+	});
+
+	it('rejects a non-object php contribution', () => {
+		let threw = false;
+		try { definePlugin({ name: 'orm', php: 'yes' as never }); } catch { threw = true; }
+		expect(threw).toBe(true);
+	});
+
 });
 
 describe('md config (raw-HTML policy)', () => {
