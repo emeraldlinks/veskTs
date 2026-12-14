@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.10.4 — 2026-12-14
+
+_No breaking changes._
+
+### Fixes
+
+- **adapter:** use token labels in dts export parsing
+
+### Chores
+
+- land pending worktree fixes
+
 ## 0.10.3 — 2026-12-14
 
 _No breaking changes._
