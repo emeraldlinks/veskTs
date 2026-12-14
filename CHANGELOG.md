@@ -2,6 +2,23 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.10.1 — 2026-12-14
+
+_No breaking changes._
+
+### Features
+
+- **php:** canonical database env and shared-hosting docs
+
+### Fixes
+
+- **php-api:** keep PHP warnings out of runtime test stdout
+- **php:** ship plugin module mappings with the PHP emitter
+
+### Chores
+
+- **docs:** pin vesk-doc to the 0.10.0 package tarballs
+
 ## 0.10.0 — 2026-12-11
 
 _No breaking changes._
