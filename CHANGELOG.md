@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.10.3 — 2026-12-14
+
+_No breaking changes._
+
+### Fixes
+
+- **php:** apply plugin modules after collecting them
+
 ## 0.10.2 — 2026-12-14
 
 _No breaking changes._
