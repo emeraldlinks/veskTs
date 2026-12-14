@@ -18,8 +18,9 @@
  * without network access, so the stacks degrade to system fonts gracefully.
  */
 
-export interface DefaultPageOptions {
-	/** HTTP status shown and set by the caller (404 / 500). */
+import { escapeHtml } from './text-utils.js';
+
+export interface DefaultPageOptions {	/** HTTP status shown and set by the caller (404 / 500). */
 	status?: number;
 	/** Document `<title>`. */
 	title?: string;
@@ -38,12 +39,7 @@ export interface DefaultPageOptions {
 }
 
 export function escapeDefaultPageHtml(value: unknown): string {
-	return String(value ?? '')
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;');
+	return escapeHtml(String(value ?? ''), true);
 }
 
 /**

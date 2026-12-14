@@ -1,9 +1,10 @@
 /**
  * Shareable HMR source-text helpers factored out of `hmr.ts` so the .vsk hot
  * path can be reused (and benchmarked) independently of the WebSocket server.
- * Adapter text processing is tooling, not compiler syntax analysis — regex is
- * permitted here.
+ * Component assignments are located through the AST, never a text scan.
  */
+import { parseGeneratedJs } from '@vesk/compiler/src/parser';
+import { escapeJsTemplate } from './text-utils.js';
 
 export interface ComponentAssignment {
   name: string;
@@ -11,33 +12,22 @@ export interface ComponentAssignment {
 }
 
 export function extractComponentAssignments(code: string): ComponentAssignment[] {
+  const ast = parseGeneratedJs(code);
+  if (!ast) return [];
   const assignments: ComponentAssignment[] = [];
-  const startRegex = /__components\["(\w+)"\]\s*=\s*/;
-  const lines = code.split('\n');
-  let i = 0;
-  while (i < lines.length) {
-    const m = lines[i].match(startRegex);
-    if (m) {
-      const name = m[1];
-      const startIdx = i;
-      let braceDepth = 0;
-      for (let j = 0; j < lines[i].length; j++) {
-        if (lines[i][j] === '{') braceDepth++;
-        if (lines[i][j] === '}') braceDepth--;
-      }
-      i++;
-      while (i < lines.length && braceDepth > 0) {
-        for (let j = 0; j < lines[i].length; j++) {
-          if (lines[i][j] === '{') braceDepth++;
-          if (lines[i][j] === '}') braceDepth--;
-        }
-        i++;
-      }
-      const fullAssignment = lines.slice(startIdx, i).join('\n');
-      assignments.push({ name, raw: fullAssignment });
-    } else {
-      i++;
-    }
+  for (const raw of ast.body) {
+    const node = raw as unknown as Record<string, unknown>;
+    if (node.type !== 'ExpressionStatement') continue;
+    const expr = node.expression as Record<string, unknown> | undefined;
+    if (!expr || expr.type !== 'AssignmentExpression' || expr.operator !== '=') continue;
+    const left = expr.left as Record<string, unknown> | undefined;
+    if (!left || left.type !== 'MemberExpression') continue;
+    const object = left.object as Record<string, unknown> | undefined;
+    const property = left.property as Record<string, unknown> | undefined;
+    if (!object || object.type !== 'Identifier' || object.name !== '__components') continue;
+    if (!property || property.type !== 'Literal' || typeof property.value !== 'string') continue;
+    if (typeof node.start !== 'number' || typeof node.end !== 'number') continue;
+    assignments.push({ name: property.value, raw: code.slice(node.start, node.end) });
   }
   return assignments;
 }
@@ -51,5 +41,5 @@ export function extractSourceDir(filename: string): string | null {
 }
 
 export function escapeSource(src: string): string {
-  return src.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+  return escapeJsTemplate(src);
 }

@@ -80,12 +80,42 @@ function eqIgnoreCase(a: string, b: string): boolean {
   return String(a || '').toLowerCase() === String(b || '').toLowerCase();
 }
 
+function containsWhitespace(value: string): boolean {
+  for (const ch of value) {
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f' || ch === '\v') return true;
+  }
+  return false;
+}
+
+function hasDoublePathSeparator(value: string): boolean {
+  let previousSeparator = false;
+  for (const ch of value) {
+    const separator = ch === '/' || ch === '\\';
+    if (separator && previousSeparator) return true;
+    previousSeparator = separator;
+  }
+  return false;
+}
+
+function isIdentifier(value: string): boolean {
+  if (!value) return false;
+  const first = value[0];
+  const firstOk = (first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z') || first === '_' || first === '$';
+  if (!firstOk) return false;
+  for (let i = 1; i < value.length; i += 1) {
+    const ch = value[i];
+    const ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '$';
+    if (!ok) return false;
+  }
+  return true;
+}
+
 function validatePackageSpec(pkg: string): string | null {
   if (typeof pkg !== 'string' || pkg.trim().length === 0) return 'package spec is empty';
   if (pkg !== pkg.trim()) return 'package spec must not have leading/trailing whitespace';
-  if (/\s/.test(pkg)) return 'package spec must not contain spaces';
+  if (containsWhitespace(pkg)) return 'package spec must not contain spaces';
   if (pkg.includes('..')) return 'package spec must not contain ".."';
-  if (/[\/\\][\/\\]/.test(pkg)) return 'invalid package spec';
+  if (hasDoublePathSeparator(pkg)) return 'invalid package spec';
   return null;
 }
 
@@ -135,7 +165,7 @@ function findMatchingBrace(src: string, openIdx: number): number {
 
 function applySimpleConfigToggle(source: string, key: string, value: unknown): string | null {
   if (typeof key !== 'string' || !key) return null;
-  if (/^[a-zA-Z_$][\w$]*$/.test(key) === false) return null;
+  if (!isIdentifier(key)) return null;
   const marker = 'defineConfig(';
   const idx = source.indexOf(marker);
   if (idx === -1) return null;
@@ -183,14 +213,14 @@ function applySimpleConfigToggle(source: string, key: string, value: unknown): s
   if (existingStart !== -1 && existingEnd !== -1) {
     const before = inner.slice(0, existingStart);
     const after = inner.slice(existingEnd);
-    const keyPart = /^[a-zA-Z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+    const keyPart = isIdentifier(key) ? key : JSON.stringify(key);
     const newInner = before + `${keyPart}: ${serialized}` + after;
     return source.slice(0, openBrace + 1) + newInner + source.slice(end);
   }
   // Insert new key
   const trimmedInner = inner.trim();
   const prefix = trimmedInner ? ', ' : ' ';
-  const keyPart = /^[a-zA-Z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+  const keyPart = isIdentifier(key) ? key : JSON.stringify(key);
   const insertion = `${prefix}${keyPart}: ${serialized} `;
   return source.slice(0, end) + insertion + source.slice(end);
 }
@@ -411,7 +441,7 @@ export function createVeskTools(deps: VeskToolsDeps): Tool[] {
           }
           if (typeof a.key === 'string' && a.key) {
             const key = a.key;
-            if (/^[a-zA-Z_$][\w$]*$/.test(key) === false) return jsonError('invalid config key');
+            if (!isIdentifier(key)) return jsonError('invalid config key');
             const info = findConfigFile(projectDir);
             if (!info.path) return jsonError('no vesk.config file to edit');
             if (!info.isTs) return jsonError('single-key toggle edits only apply to vesk.config.ts (use source editor for .js)');

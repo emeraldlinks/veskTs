@@ -1,0 +1,12 @@
+[
+  {
+    "routePath": "/broken",
+    "filePath": "/root/vesk/test-app/app/broken/page.vsk",
+    "message": "`window` is not available in the PHP runtime."
+  },
+  {
+    "routePath": "/dataerror",
+    "filePath": "/root/vesk/test-app/app/dataerror/page.vsk",
+    "message": "`window` is not available in the PHP runtime."
+  }
+]

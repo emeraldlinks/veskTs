@@ -277,7 +277,7 @@ function cloneValue<T>(value: T, seen?: Map<unknown, unknown>): T {
 		return d as unknown as T;
 	}
 	if (value instanceof RegExp) {
-		const r = new RegExp(value.source, value.flags);
+		const r = structuredClone(value);
 		seen.set(value, r);
 		return r as unknown as T;
 	}

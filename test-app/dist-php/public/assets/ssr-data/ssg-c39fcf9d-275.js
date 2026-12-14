@@ -1,0 +1,1 @@
+globalThis.__vsk_ssr_data = {"/api/posts?limit=1":[{"id":1,"title":"Hello Vesk","slug":"hello-vesk","excerpt":"First post powered by Vesk — a compiler-first reactive UI framework for the post-VDOM web.","author":"Vesk Team","tags":["intro","compiler"],"date":"2026-07-01"}]};

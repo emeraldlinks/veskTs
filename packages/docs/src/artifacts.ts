@@ -71,10 +71,16 @@ export function resolveDocsConfig(config: VeskConfig | undefined, environment: I
   };
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 export function formatDocsUrl(baseUrl: string, docsPath: string | null): string | null {
   if (!docsPath) return null;
   const path = docsPath.startsWith('/') ? docsPath : `/${docsPath}`;
-  return `${baseUrl.replace(/\/+$/, '')}${path}`;
+  return `${trimTrailingSlashes(baseUrl)}${path}`;
 }
 
 function relativeArtifactPath(urlPath: string): string {
@@ -111,7 +117,7 @@ export function buildIntelligenceArtifacts(options: WriteArtifactsOptions): Inte
   const openApiJsonPath = docs?.openApiJsonPath && !publicFileExists(options.publicDir, docs.openApiJsonPath) ? docs.openApiJsonPath : null;
   const openApiYamlPath = docs?.openApiYamlPath && !publicFileExists(options.publicDir, docs.openApiYamlPath) ? docs.openApiYamlPath : null;
   const requestedDocsPath = docs && docs.docsPath && !routeExists(options.appPaths, docs.docsPath) && !publicFileExists(options.publicDir, docs.docsPath) && !publicFileExists(options.publicDir, `${docs.docsPath}/index.html`) ? docs.docsPath : null;
-  const requestedAssetsPath = requestedDocsPath ? `${requestedDocsPath.replace(/\/+$/, '')}/swagger-ui` : null;
+  const requestedAssetsPath = requestedDocsPath ? `${trimTrailingSlashes(requestedDocsPath)}/swagger-ui` : null;
   const generatedAssets = requestedAssetsPath
     ? readSwaggerUiAssets().map((asset) => ({
         path: `${requestedAssetsPath}/${asset.file}`,
@@ -128,7 +134,7 @@ export function buildIntelligenceArtifacts(options: WriteArtifactsOptions): Inte
         openApiJsonPath,
         openApiYamlPath,
         playground: docs.playground,
-        swaggerAssetsPath: `${docsPath.replace(/\/+$/, '')}/swagger-ui`,
+        swaggerAssetsPath: `${trimTrailingSlashes(docsPath)}/swagger-ui`,
         securitySchemes: docs.securitySchemes,
         security: docs.security,
         auth: docs.auth,

@@ -1,4 +1,5 @@
 import type { Tool } from '../loop.js';
+import { collapseWhitespace, stripElement, stripTags } from './html-text.js';
 
 export function createWebTools(): Tool[] {
   return [
@@ -34,13 +35,13 @@ export function createWebTools(): Tool[] {
             const href = hrefIdx !== -1 && hrefEnd !== -1 ? html.slice(hrefIdx + 6, hrefEnd) : '';
             const titleStart = html.indexOf('>', aIdx) + 1;
             const titleEnd = html.indexOf('</a>', titleStart);
-            const title = titleStart !== -1 && titleEnd !== -1 ? html.slice(titleStart, titleEnd).replace(/<[^>]*>/g, '').trim() : '';
+            const title = titleStart !== -1 && titleEnd !== -1 ? stripTags(html.slice(titleStart, titleEnd)).trim() : '';
             const snippetIdx = html.indexOf('class="result__snippet"', titleEnd);
             let snippet = '';
             if (snippetIdx !== -1) {
               const sStart = html.indexOf('>', snippetIdx) + 1;
               const sEnd = html.indexOf('</', sStart);
-              snippet = sStart !== -1 && sEnd !== -1 ? html.slice(sStart, sEnd).replace(/<[^>]*>/g, '').trim().slice(0, 300) : '';
+              snippet = sStart !== -1 && sEnd !== -1 ? stripTags(html.slice(sStart, sEnd)).trim().slice(0, 300) : '';
             }
             if (title && href) results.push({ title, url: href, snippet });
             pos = titleEnd + 1;
@@ -90,7 +91,8 @@ export function createWebTools(): Tool[] {
           }
           const html = await res.text();
           // Strip tags naively
-          let text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+          const stripped = stripTags(stripElement(stripElement(html, 'script'), 'style'), ' ');
+          const text = collapseWhitespace(stripped).trim();
           return text.slice(0, maxChars);
         } catch (e) {
           return JSON.stringify({ error: e instanceof Error ? e.message : String(e) });

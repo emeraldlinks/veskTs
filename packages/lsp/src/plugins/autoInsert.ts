@@ -45,6 +45,15 @@ const VOID_ELEMENTS = new Set([
 const MAX_SCAN_CHARS = 2000;
 const MAX_SCAN_LINES = 12;
 
+function isWhitespace(c: string | undefined): boolean {
+  return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f';
+}
+
+function isIdentChar(c: string | undefined): boolean {
+  if (!c) return false;
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '$';
+}
+
 /**
  * Walk backwards from the character before `offset` to find the `<` that
  * opens the tag whose `>` was just typed. Returns the index of `<`, or -1.
@@ -125,13 +134,13 @@ function isJsxExpressionStart(text: string, tagOpen: number): boolean {
     'return', 'typeof', 'case', 'do', 'else', 'yield', 'await', 'default', 'throw', 'in', 'of',
   ]);
   let i = tagOpen - 1;
-  while (i >= 0 && /\s/.test(text[i])) i--;
+  while (i >= 0 && isWhitespace(text[i])) i--;
   if (i < 0) {
     return true;
   }
-  if (/[A-Za-z0-9_$]/.test(text[i])) {
+  if (isIdentChar(text[i])) {
     let j = i;
-    while (j >= 0 && /[A-Za-z0-9_$]/.test(text[j])) j--;
+    while (j >= 0 && isIdentChar(text[j])) j--;
     const word = text.slice(j + 1, i + 1);
     return KEYWORDS.has(word);
   }
@@ -179,7 +188,7 @@ export function createAutoInsertPlugin(): LanguageServicePlugin {
           // Tolerate small mapping drift: skip whitespace back to what must be
           // the typed '>'.
           let caret = Math.min(mappedCaret ?? document.offsetAt(position), text.length);
-          while (caret > 0 && /\s/.test(text[caret - 1])) {
+          while (caret > 0 && isWhitespace(text[caret - 1])) {
             caret--;
           }
           if (caret < 1 || text[caret - 1] !== '>') {
@@ -196,11 +205,17 @@ export function createAutoInsertPlugin(): LanguageServicePlugin {
             return null;
           }
 
-          const tagNameMatch = text.slice(tagOpen + 1).match(/^[a-zA-Z][\w$-]*/);
-          if (!tagNameMatch) {
+          let nameEnd = tagOpen + 1;
+          const first = text[nameEnd];
+          if (!first || !((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z'))) {
             return null;
           }
-          const tagName = tagNameMatch[0];
+          while (nameEnd < text.length) {
+            const c = text[nameEnd];
+            if (!isIdentChar(c) && c !== '-') break;
+            nameEnd++;
+          }
+          const tagName = text.slice(tagOpen + 1, nameEnd);
           if (VOID_ELEMENTS.has(tagName)) {
             return null;
           }
@@ -208,9 +223,9 @@ export function createAutoInsertPlugin(): LanguageServicePlugin {
           // Component (uppercase) tags close only at JSX expression starts:
           // generic arguments (`foo<Card>(x)`), comparisons (`a < Card`) and
           // generic-arrow signatures (`<T,>(…)`) must not be touched.
-          if (/^[A-Z]/.test(tagName)) {
+          if (tagName[0] >= 'A' && tagName[0] <= 'Z') {
             let j = caret - 2;
-            while (j > tagOpen && /\s/.test(text[j])) j--;
+            while (j > tagOpen && isWhitespace(text[j])) j--;
             if (text[j] === ',') {
               return null; // `<T,>` type-parameter list
             }

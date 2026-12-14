@@ -35,8 +35,38 @@ function sanitizeProvider(provider: string): string {
   // keep lower-case, replace path separators and disallowed chars
   const p = provider.trim().toLowerCase();
   if (!p) return 'default';
-  // replace any slash/backslash or .. and non-alnum except - _ .
-  return p.replace(/[\/\\]+/g, '_').replace(/[^a-z0-9_.-]/g, '_') || 'default';
+  let out = '';
+  let lastSeparator = false;
+  for (const ch of p) {
+    if (ch === '/' || ch === '\\') {
+      if (!lastSeparator) out += '_';
+      lastSeparator = true;
+      continue;
+    }
+    lastSeparator = false;
+    if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '.' || ch === '-') {
+      out += ch;
+    } else {
+      out += '_';
+    }
+  }
+  return out || 'default';
+}
+function upperEnvKey(value: string): string {
+  let out = '';
+  for (const ch of value.toUpperCase()) {
+    out += (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ? ch : '_';
+  }
+  return out;
+}
+function isProviderNameToken(value: string): boolean {
+  if (!value) return false;
+  for (const ch of value) {
+    const lower = ch.toLowerCase();
+    const ok = (lower >= 'a' && lower <= 'z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '.' || ch === '-';
+    if (!ok) return false;
+  }
+  return true;
 }
 function normalizeProvider(provider: string): string {
   return provider.trim().toLowerCase();
@@ -56,7 +86,7 @@ function providerKeyPath(projectDir: string, provider: string): string {
 export function providerDotenvVar(provider: string): string {
   const prov = sanitizeProvider(provider);
   // opencode-go -> VK_OPENCODE_GO_KEY
-  return `VK_${prov.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_KEY`;
+  return `VK_${upperEnvKey(prov)}_KEY`;
 }
 export function dotenvPath(projectDir: string): string {
   return resolve(projectDir, '.env.local');
@@ -89,6 +119,15 @@ export function readDotenvValue(projectDir: string, key: string, def: string | n
   }
 }
 
+function isSafeEnvValue(value: string): boolean {
+  if (!value) return false;
+  for (const ch of value) {
+    const alnum = (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');
+    if (!alnum && ch !== '_' && ch !== '@' && ch !== '.' && ch !== '/' && ch !== ':' && ch !== '+' && ch !== '-') return false;
+  }
+  return true;
+}
+
 /**
  * Set a `KEY=VALUE` line in the project `.env.local`, creating the file if
  * missing, updating in place if present. Also mirrors into `process.env` so
@@ -97,7 +136,7 @@ export function readDotenvValue(projectDir: string, key: string, def: string | n
 export function writeDotenvValue(projectDir: string, key: string, value: string): boolean {
   const p = dotenvPath(projectDir);
   const pad = value && !value.startsWith('#');
-  const newLine = `${key}=${pad && /^[A-Za-z0-9_@./:+-]+$/.test(value) ? value : JSON.stringify(value)}`;
+  const newLine = `${key}=${pad && isSafeEnvValue(value) ? value : JSON.stringify(value)}`;
   try {
     let out = '';
     let replaced = false;
@@ -299,7 +338,7 @@ export function hasApiKey(projectDirOrProvider: string, providerMaybe?: string):
     if (isProviderName && !looksLikePath) {
       projectDir = process.cwd();
       provider = arg;
-    } else if (!looksLikePath && /^[a-z0-9_.-]+$/i.test(arg) && arg.length < 30 && !existsSync(resolve(arg, '.vesk'))) {
+    } else if (!looksLikePath && isProviderNameToken(arg) && arg.length < 30 && !existsSync(resolve(arg, '.vesk'))) {
       // ambiguous short string without path separators — treat as provider if it's in supported list or single word
       // but to avoid false positive for projectDir like "/tmp/foo", we check existsSync for .vesk fallback above.
       // If it doesn't look like a path and is known provider, already handled; otherwise treat as projectDir without provider
@@ -342,7 +381,7 @@ export function listApiKeys(projectDir: string): Record<string, boolean> {
         if (eq === -1) continue;
         const k = trimmed.slice(0, eq).trim();
         if (!k.startsWith('VK_') || !k.endsWith('_KEY')) continue;
-        const prov = k.slice(3, -4).toLowerCase().replace(/_/g, '-');
+        const prov = k.slice(3, -4).toLowerCase().split('_').join('-');
         if (prov) seen.add(prov);
       }
     }
@@ -351,7 +390,7 @@ export function listApiKeys(projectDir: string): Record<string, boolean> {
   try {
     for (const k of Object.keys(process.env)) {
       if (k.startsWith('VK_') && k.endsWith('_KEY')) {
-        const prov = k.slice(3, -4).toLowerCase().replace(/_/g, '-');
+        const prov = k.slice(3, -4).toLowerCase().split('_').join('-');
         if (prov) seen.add(prov);
       }
     }

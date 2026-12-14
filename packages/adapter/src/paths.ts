@@ -80,7 +80,9 @@ function splitAuthority(authority: string): { hostname: string; port: string } {
 }
 
 function isLoopback(hostname: string): boolean {
-  const h = hostname.replace(/^\[|\]$/g, '');
+  const h = hostname.startsWith('[') && hostname.endsWith(']')
+    ? hostname.slice(1, -1)
+    : hostname;
   return h === 'localhost' || h === '127.0.0.1' || h === '::1';
 }
 

@@ -33,8 +33,14 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 function assetUrl(base: string, file: string): string {
-  return `${base.replace(/\/+$/, '')}/${file}`;
+  return `${trimTrailingSlashes(base)}/${file}`;
 }
 
 export function generateDocsHtml(intelligence: ProjectIntelligence, options: DocsHtmlOptions): string {
@@ -46,7 +52,7 @@ export function generateDocsHtml(intelligence: ProjectIntelligence, options: Doc
     security: options.security,
     auth: options.auth,
   });
-  const assetBase = options.swaggerAssetsPath ?? `${options.docsPath.replace(/\/+$/, '')}/swagger-ui`;
+  const assetBase = options.swaggerAssetsPath ?? `${trimTrailingSlashes(options.docsPath)}/swagger-ui`;
   const credentials = options.auth?.credentials ?? 'same-origin';
   const persistAuthorization = options.auth?.persistAuthorization !== false;
   const session = resolveDocsSessionAuth(options.auth);

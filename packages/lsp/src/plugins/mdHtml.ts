@@ -228,7 +228,7 @@ export function createMdHtmlPlugin(): LanguageServicePlugin {
 					// Hovering an `<Md` usage in .vsk → explain the policy.
 					if (uri.endsWith('.vsk')) {
 						const mdIdx = text.lastIndexOf('<Md', offset);
-						if (mdIdx !== -1 && offset <= mdIdx + 4 && offset - mdIdx >= 0 && offset - mdIdx < 40 && /^\s*$/.test(text.slice(mdIdx + 3, offset))) {
+						if (mdIdx !== -1 && offset <= mdIdx + 4 && offset - mdIdx >= 0 && offset - mdIdx < 40 && text.slice(mdIdx + 3, offset).trim() === '') {
 							const policy = detectPolicy();
 							const what = policy === 'escape'
 								? 'Raw HTML inside Markdown is **escaped** by default (renders as visible text).'

@@ -1,0 +1,21 @@
+Options -Indexes -MultiViews
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+# Serve existing files from public/
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+RewriteRule ^(.+)$ public/$1 [L]
+# Front controller
+RewriteRule ^ index.php [L]
+</IfModule>
+<FilesMatch "^(\.env|.*\.php\.inc)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

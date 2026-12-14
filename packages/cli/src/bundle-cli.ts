@@ -25,7 +25,7 @@ export async function bundleCli(): Promise<void> {
       build.onResolve({ filter: /\.js$/ }, args => {
         const absPath = resolve(dirname(args.importer), args.path);
         if (!absPath.includes('/packages/compiler/') && !absPath.includes('/packages/adapter/')) return;
-        const tsPath = absPath.replace(/\.js$/, '.ts');
+        const tsPath = absPath.endsWith('.js') ? absPath.slice(0, -'.js'.length) + '.ts' : absPath;
         if (existsSync(tsPath)) {
           return { path: tsPath };
         }

@@ -94,17 +94,45 @@ export interface PluginRecord {
 
 export function escapeHtml(s: string): string {
 	if (!s) return '';
-	return String(s)
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;');
+	const value = String(s);
+	let out = '';
+	for (let i = 0; i < value.length; i++) {
+		const c = value[i];
+		if (c === '&') out += '&amp;';
+		else if (c === '<') out += '&lt;';
+		else if (c === '>') out += '&gt;';
+		else if (c === '"') out += '&quot;';
+		else out += c;
+	}
+	return out;
 }
 
 export function padNum(n: string | number, len: number): string {
 	let str = String(n);
 	while (str.length < len) str = ' ' + str;
 	return str;
+}
+
+function isSpaceChar(c: string | undefined): boolean {
+	return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f';
+}
+
+function firstWord(value: string): string {
+	let i = 0;
+	while (i < value.length && isSpaceChar(value[i])) i++;
+	const start = i;
+	while (i < value.length && !isSpaceChar(value[i])) i++;
+	return value.slice(start, i);
+}
+
+function slugChars(value: string): string {
+	const lower = value.toLowerCase();
+	let out = '';
+	for (let i = 0; i < lower.length; i++) {
+		const c = lower[i];
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '-') out += c;
+	}
+	return out;
 }
 
 /**
@@ -2471,7 +2499,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 			const mdTagsEl = target.closest('[data-cfg-md-tags]') as HTMLInputElement | null;
 			if (mdTagsEl) {
 				const raw = mdTagsEl.value || '';
-				const tags = raw.split(',').map(function (s) { return s.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''); }).filter(Boolean);
+				const tags = raw.split(',').map(function (s) { return slugChars(s.trim()); }).filter(Boolean);
 				const curMd2 = (cfgState && cfgState.config && cfgState.config.md) ? cfgState.config.md as VeskMdConfig : {};
 				const htmlMode2 = typeof curMd2.html === 'string' ? curMd2.html : 'escape';
 				postVeskConfigKey('md', { html: htmlMode2, allowTags: tags });
@@ -3548,7 +3576,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 		const prompt = (text || '').trim();
 		if (!prompt) return;
 		if (prompt.charAt(0) === '/') {
-			const cmd = prompt.split(/\s+/)[0];
+			const cmd = firstWord(prompt);
 			if (AGENTIC_SLASH_COMMANDS.indexOf(cmd) !== -1) {
 				handleAgenticSlash(cmd, prompt);
 				return;
@@ -3642,7 +3670,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 		// above stay local).
 		if (!isAgenticAvailable()) return;
 		if (normalizedCmd === '/provider') {
-			const arg = full.slice(cmd.length).trim().split(/\s+/)[0] || '';
+			const arg = firstWord(full.slice(cmd.length).trim()) || '';
 			if (!arg || AGENTIC_PROVIDERS.indexOf(arg) === -1) {
 				agenticMessages.push({ role: 'system', content: 'usage: /provider <' + AGENTIC_PROVIDERS.join('|') + '>  — current: ' + ui.agenticProvider, ts: Date.now() });
 				renderPanel();
@@ -3681,7 +3709,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 				return;
 			}
 			// set model
-			const modelName = arg.split(/\s+/)[0];
+			const modelName = firstWord(arg);
 			changePref('agenticModel', modelName);
 			if (typeof fetch !== 'undefined') fetch('/__vesk/agent/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: modelName }) }).catch(function () {});
 			agenticMessages.push({ role: 'system', content: 'model → ' + modelName, ts: Date.now() });
@@ -3692,7 +3720,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 			return;
 		}
 		if (normalizedCmd === '/mode') {
-			const arg = full.slice(cmd.length).trim().split(/\s+/)[0] || '';
+			const arg = firstWord(full.slice(cmd.length).trim()) || '';
 			if (!arg || AGENTIC_MODES.indexOf(arg as AgenticMode) === -1) {
 				agenticMessages.push({ role: 'system', content: 'usage: /mode <' + AGENTIC_MODES.join('|') + '>  — current: ' + ui.agenticMode, ts: Date.now() });
 				renderPanel();
@@ -3752,7 +3780,7 @@ export function createDevClient(opts?: DevClientOptions): { dispose(): void } {
 			return;
 		}
 		if (normalizedCmd === '/tool') {
-			const name = full.slice(cmd.length).trim().split(/\s+/)[0] || '';
+			const name = firstWord(full.slice(cmd.length).trim()) || '';
 			if (!name) { agenticMessages.push({ role: 'system', content: 'usage: /tool <name> — try /tools to list', ts: Date.now() }); renderPanel(); return; }
 			if (typeof fetch !== 'undefined') {
 				fetch('/__vesk/agent/tools').then(function (r) { return r.json(); }).then(function (data: { tools?: Array<{ name: string; description: string }> }) {

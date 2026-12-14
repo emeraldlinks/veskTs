@@ -1,0 +1,410 @@
+{
+  "meta": {
+    "date": "2026-12-09T10:45:26.882Z",
+    "node": "v26.8.2",
+    "platform": "linux",
+    "arch": "arm64",
+    "cpu": "Cortex-A55",
+    "cpus": 8,
+    "memGB": 8
+  },
+  "note": "Latency/semantics measured with both servers up; throughput and browser measured per server with the other stopped to avoid CPU contention on small hosts.",
+  "http": {
+    "vesk": {
+      "/": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1874,
+        "bodyLength": 1874,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "860",
+          "content-encoding": "gzip",
+          "etag": "\"FupBR68AOddA+ZOt8UULAuJSDiA\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 12.092,
+        "avgMs": 28.813,
+        "p50Ms": 17.486,
+        "p95Ms": 39.975,
+        "p99Ms": 264.918
+      },
+      "/about": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1509,
+        "bodyLength": 1509,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "735",
+          "content-encoding": "gzip",
+          "etag": "\"vCT1Ox+84epuO4srDAK7SNu5JVw\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 11.534,
+        "avgMs": 37.882,
+        "p50Ms": 16.133,
+        "p95Ms": 181.021,
+        "p99Ms": 278.369
+      },
+      "/posts": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 4077,
+        "bodyLength": 4077,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "1262",
+          "content-encoding": "gzip",
+          "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 10.409,
+        "avgMs": 29.066,
+        "p50Ms": 14.786,
+        "p95Ms": 186.405,
+        "p99Ms": 203.945
+      },
+      "/statements": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2520,
+        "bodyLength": 2520,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "898",
+          "content-encoding": "gzip",
+          "etag": "\"iut3BeU1KZV3AxImGml9Es1BaOA\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 10.989,
+        "avgMs": 36.438,
+        "p50Ms": 15.582,
+        "p95Ms": 169.199,
+        "p99Ms": 353.543
+      }
+    },
+    "vanilla": {
+      "/": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1867,
+        "bodyLength": 1867,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 3.864,
+        "avgMs": 7.305,
+        "p50Ms": 5.498,
+        "p95Ms": 14.713,
+        "p99Ms": 46.47
+      },
+      "/about": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1564,
+        "bodyLength": 1564,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 4.084,
+        "avgMs": 5.785,
+        "p50Ms": 5.089,
+        "p95Ms": 8.306,
+        "p99Ms": 14.621
+      },
+      "/posts": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2767,
+        "bodyLength": 2767,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 3.228,
+        "avgMs": 4.994,
+        "p50Ms": 4.693,
+        "p95Ms": 6.864,
+        "p99Ms": 14.708
+      },
+      "/statements": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2133,
+        "bodyLength": 2133,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 4.079,
+        "avgMs": 5.727,
+        "p50Ms": 5.666,
+        "p95Ms": 7.177,
+        "p99Ms": 7.962
+      }
+    }
+  },
+  "semantics": {
+    "headApi": {
+      "method": "HEAD",
+      "status": 200,
+      "bytes": 0,
+      "bodyLength": 0,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "697",
+        "content-encoding": null,
+        "etag": null,
+        "vary": null,
+        "cache-control": null
+      },
+      "minMs": 14.303,
+      "avgMs": 99.714,
+      "p50Ms": 20,
+      "p95Ms": 419.238,
+      "p99Ms": 419.238
+    },
+    "headPosts": {
+      "status": 200,
+      "contentEncoding": "br",
+      "contentLength": "1097",
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 0
+    },
+    "conditional": {
+      "status": 304,
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 0
+    },
+    "gzip": {
+      "status": 200,
+      "contentEncoding": "gzip",
+      "contentLength": "1262",
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 1262
+    }
+  },
+  "throughput": {
+    "vesk": {
+      "c50": {
+        "concurrency": 50,
+        "durationMs": 5000,
+        "requests": 183,
+        "errors": 0,
+        "rps": 36.6,
+        "p50Ms": 654.094,
+        "p95Ms": 1013.336,
+        "p99Ms": 1038.559,
+        "avgMs": 605.674
+      },
+      "c100": {
+        "concurrency": 100,
+        "durationMs": 5000,
+        "requests": 308,
+        "errors": 0,
+        "rps": 61.6,
+        "p50Ms": 1052.357,
+        "p95Ms": 2402.695,
+        "p99Ms": 2418.338,
+        "avgMs": 1253.979
+      }
+    },
+    "vanilla": {
+      "c50": {
+        "concurrency": 50,
+        "durationMs": 5000,
+        "requests": 1136,
+        "errors": 0,
+        "rps": 227.2,
+        "p50Ms": 255.073,
+        "p95Ms": 341.562,
+        "p99Ms": 439.4,
+        "avgMs": 204.532
+      },
+      "c100": {
+        "concurrency": 100,
+        "durationMs": 5000,
+        "requests": 778,
+        "errors": 0,
+        "rps": 155.6,
+        "p50Ms": 365.291,
+        "p95Ms": 1045.338,
+        "p99Ms": 1114.218,
+        "avgMs": 412.814
+      }
+    }
+  },
+  "mem": {
+    "veskBefore": 152604672,
+    "veskAfterLoad": 182771712,
+    "vanBefore": 57290752,
+    "vanAfterLoad": 73101312
+  },
+  "browser": {
+    "vesk /posts": {
+      "label": "vesk /posts",
+      "url": "http://127.0.0.1:3310/posts",
+      "status": 200,
+      "wallMs": 4338.749,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 51.3,
+      "fcp": 880,
+      "domContentLoaded": 900.3,
+      "load": 1091.1,
+      "transferBytes": 56507,
+      "jsTransfer": 51919,
+      "jsFiles": [
+        {
+          "name": "ssg-d90d370c-734.js",
+          "bytes": 1036
+        },
+        {
+          "name": "client.8b77762685.js",
+          "bytes": 35724
+        },
+        {
+          "name": "page-index.f70128df06.js",
+          "bytes": 3845
+        },
+        {
+          "name": "page-posts.1750f41cc2.js",
+          "bytes": 4892
+        },
+        {
+          "name": "page-about.eabfc33849.js",
+          "bytes": 929
+        },
+        {
+          "name": "page-blog.a52cb673d3.js",
+          "bytes": 1574
+        },
+        {
+          "name": "page-statements.33ed96c2a3.js",
+          "bytes": 3919
+        }
+      ],
+      "resourceCount": 9
+    },
+    "vesk /": {
+      "label": "vesk /",
+      "url": "http://127.0.0.1:3310/",
+      "status": 200,
+      "wallMs": 5070.453,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 57.5,
+      "fcp": 1392,
+      "domContentLoaded": 1376.3,
+      "load": 1495.5,
+      "transferBytes": 55472,
+      "jsTransfer": 50883,
+      "jsFiles": [
+        {
+          "name": "client.8b77762685.js",
+          "bytes": 35724
+        },
+        {
+          "name": "page-index.f70128df06.js",
+          "bytes": 3845
+        },
+        {
+          "name": "page-about.eabfc33849.js",
+          "bytes": 929
+        },
+        {
+          "name": "page-blog.a52cb673d3.js",
+          "bytes": 1574
+        },
+        {
+          "name": "page-posts.1750f41cc2.js",
+          "bytes": 4892
+        },
+        {
+          "name": "page-statements.33ed96c2a3.js",
+          "bytes": 3919
+        }
+      ],
+      "resourceCount": 8
+    },
+    "vanilla /posts": {
+      "label": "vanilla /posts",
+      "url": "http://127.0.0.1:3311/posts",
+      "status": 200,
+      "wallMs": 3296.356,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 42.8,
+      "fcp": 932,
+      "domContentLoaded": 469.4,
+      "load": 473.2,
+      "transferBytes": 2492,
+      "jsTransfer": 0,
+      "jsFiles": [],
+      "resourceCount": 2
+    },
+    "vanilla /": {
+      "label": "vanilla /",
+      "url": "http://127.0.0.1:3311/",
+      "status": 200,
+      "wallMs": 3854.094,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 38.4,
+      "fcp": 1012,
+      "domContentLoaded": 541.6,
+      "load": 546.7,
+      "transferBytes": 1495,
+      "jsTransfer": 0,
+      "jsFiles": [],
+      "resourceCount": 1
+    }
+  },
+  "assets": {
+    "clientBytes": 143698,
+    "totalBytes": 258741,
+    "chunkCount": 6,
+    "largestChunk": {
+      "file": "page-posts.1750f41cc2.js",
+      "hash": "1750f41cc2",
+      "bytes": 36806,
+      "integrity": "sha384-eENHvs86A7id0R4co13K5yV1h8tOI2ZhFDCV9r1+KZaGw7XLB8pNJRVDizkEBgVo"
+    }
+  },
+  "startup": {
+    "samplesMs": [
+      4782.523,
+      5205.085,
+      4980.807
+    ],
+    "avgMs": 4989.472,
+    "p50Ms": 4980.807
+  },
+  "serverJsBytes": 960038
+}

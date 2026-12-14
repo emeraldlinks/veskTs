@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "middleware": false,
+  "routes": [
+    {
+      "path": "/about",
+      "type": "ssr",
+      "function": "server/functions/about.js"
+    },
+    {
+      "path": "/",
+      "type": "ssr",
+      "function": "server/functions/index.js"
+    }
+  ],
+  "prerendered": [
+    {
+      "path": "/",
+      "file": "prerendered/index.html"
+    },
+    {
+      "path": "/about",
+      "file": "prerendered/about.html"
+    }
+  ],
+  "static": {
+    "prefix": "/_vesk/static",
+    "dir": "static"
+  },
+  "intelligence": {
+    "projectFile": "intelligence/project.json",
+    "hash": "c83b174b6055610314b5683e4a846edbc7684e3e80e007e18557ec438ef9ac4b",
+    "docsPath": null,
+    "openapiPaths": [
+      "/openapi.json",
+      "/openapi.yaml"
+    ]
+  },
+  "buildId": "a5e1df1f42-480df6472f-6dc1bb3d96",
+  "veskVersion": "0.9.4",
+  "assets": {
+    "hashed": true,
+    "client": {
+      "file": "client.a5e1df1f42.js",
+      "url": "/_vesk/static/client.a5e1df1f42.js",
+      "hash": "a5e1df1f42",
+      "bytes": 142300,
+      "integrity": "sha384-5IT2NePC28a5tVJbqbHlyhDeTA3S4ulc9lcpalb94cUAkeGbORYFtvPxpLX29aEh"
+    },
+    "chunks": [
+      {
+        "file": "page-index.480df6472f.js",
+        "hash": "480df6472f",
+        "bytes": 7451,
+        "integrity": "sha384-E6wvytmtJiaDTsU18qmAxli9xnv2f9gPFO1/Qz4k0yx4Q6F3IQ2RyfCI8cnUFZHu"
+      },
+      {
+        "file": "page-about.6dc1bb3d96.js",
+        "hash": "6dc1bb3d96",
+        "bytes": 1408,
+        "integrity": "sha384-ilPJKRDmVF8hbRXqclP2/eqrCvZnqE+TbZL8jwrPkssWdDlNvz3fIZfD49vuQXuB"
+      }
+    ]
+  }
+}

@@ -20,8 +20,8 @@ export interface VeskViteOptions {
 }
 
 export default function vesk(options: VeskViteOptions = {}) {
-  const include = options.include ?? /\.vsk$/;
-  const exclude = options.exclude ?? /node_modules/;
+  const include = options.include;
+  const exclude = options.exclude;
 
   return {
     name: 'vite-plugin-vesk',
@@ -29,7 +29,9 @@ export default function vesk(options: VeskViteOptions = {}) {
 
     transform(code: string, id: string) {
       const [path] = id.split('?');
-      if (!include.test(path) || exclude.test(path)) return null;
+      const included = include ? include.test(path) : path.endsWith('.vsk');
+      const excluded = exclude ? exclude.test(path) : path.includes('node_modules');
+      if (!included || excluded) return null;
       if (!path.endsWith('.vsk')) return null;
 
       try {

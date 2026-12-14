@@ -12,7 +12,9 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import * as compilerConfig from '@vesk/compiler/src/config';
 import { defineConfig, definePlugin, preset, validateConfig } from '@vesk/compiler/src/config';
+import { parseGeneratedJs } from '@vesk/compiler/src/parser';
 import type { VeskConfig } from '@vesk/compiler/src/types';
 
 export async function loadVeskConfig(projectDir: string): Promise<VeskConfig | undefined> {
@@ -31,30 +33,45 @@ export async function loadVeskConfig(projectDir: string): Promise<VeskConfig | u
 
     const inject: Record<string, unknown> = { defineConfig, definePlugin, preset };
     const projectRequire = createRequire(join(projectDir, 'package.json'));
-    const importRe =
-      /import\s+(?:(?:\*\s*as\s+([\w$]+))|([\w$]+(?:\s*,\s*\{[^}]*\})?)|(\{[^}]*\}))\s+from\s+['"]([^'"]+)['"]\s*;?/g;
-    let m: RegExpExecArray | null;
-    while ((m = importRe.exec(js)) !== null) {
-      const nsName = m[1];
-      const defPart = m[2];
-      const namedPart = m[3];
-      const specifier = m[4];
-      if (specifier === '@vesk/compiler') continue;
-      const mod = await import(pathToFileURL(projectRequire.resolve(specifier)).href);
-      if (nsName) {
-        inject[nsName] = mod;
-      } else if (defPart) {
-        const defaultName = defPart.split(',')[0].trim();
-        inject[defaultName] = (mod as { default?: unknown }).default ?? mod;
-        const open = defPart.indexOf('{');
-        if (open !== -1) {
-          for (const n of defPart.slice(open).matchAll(/(\w+)/g)) inject[n[1]] = (mod as Record<string, unknown>)[n[1]];
+    const ast = parseGeneratedJs(js);
+    if (ast) {
+      const ranges: Array<[number, number]> = [];
+      for (const raw of ast.body) {
+        const node = raw as unknown as Record<string, unknown>;
+        if (node.type !== 'ImportDeclaration') continue;
+        if (typeof node.start !== 'number' || typeof node.end !== 'number') continue;
+        const source = node.source as { value?: unknown } | undefined;
+        const specifier = typeof source?.value === 'string' ? source.value : '';
+        const specs = (node.specifiers as unknown as Record<string, unknown>[] | undefined) ?? [];
+        if (specs.length === 0) continue;
+        if (node.importKind !== 'type' && specs.some((s) => s.importKind !== 'type')) {
+          const mod = specifier === '@vesk/compiler'
+            ? compilerConfig as unknown as Record<string, unknown>
+            : await import(pathToFileURL(projectRequire.resolve(specifier)).href) as Record<string, unknown>;
+          for (const spec of specs) {
+            if (spec.importKind === 'type') continue;
+            const local = (spec.local as { name?: unknown } | undefined)?.name;
+            if (typeof local !== 'string') continue;
+            if (spec.type === 'ImportNamespaceSpecifier') {
+              inject[local] = mod;
+            } else if (spec.type === 'ImportDefaultSpecifier') {
+              inject[local] = mod.default ?? mod;
+            } else {
+              const imported = (spec.imported as { name?: unknown; value?: unknown } | undefined);
+              const name = typeof imported?.name === 'string' ? imported.name : imported?.value;
+              if (typeof name === 'string') inject[local] = mod[name];
+            }
+          }
         }
-      } else if (namedPart) {
-        for (const n of namedPart.matchAll(/(\w+)/g)) inject[n[1]] = (mod as Record<string, unknown>)[n[1]];
+        let cut = node.end;
+        if (js[cut] === ';') cut++;
+        if (js.startsWith('\r\n', cut)) cut += 2;
+        else if (js[cut] === '\n' || js[cut] === '\r') cut++;
+        ranges.push([node.start, cut]);
       }
+      ranges.sort((a, b) => b[0] - a[0]);
+      for (const [start, end] of ranges) js = js.slice(0, start) + js.slice(end);
     }
-    js = js.replace(importRe, '');
 
     const injectKeys = Object.keys(inject);
     js = `const {${injectKeys.join(',')}} = globalThis.__vesk_inject;\n` + js;

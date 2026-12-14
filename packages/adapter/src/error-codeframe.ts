@@ -39,7 +39,25 @@ export interface ErroredLocation {
   code?: string;
 }
 
-const LOCATION_RE = /\((\d+):(\d+)\)/;
+function parseEmbeddedLocation(message: string): { line: number; column: number } | null {
+  for (let i = 0; i < message.length; i++) {
+    if (message[i] !== '(') continue;
+    let j = i + 1;
+    const lineStart = j;
+    while (j < message.length && message[j] >= '0' && message[j] <= '9') j++;
+    if (j === lineStart || message[j] !== ':') continue;
+    const lineEnd = j;
+    j++;
+    const columnStart = j;
+    while (j < message.length && message[j] >= '0' && message[j] <= '9') j++;
+    if (j === columnStart || message[j] !== ')') continue;
+    const line = parseInt(message.slice(lineStart, lineEnd), 10);
+    const column = parseInt(message.slice(columnStart, j), 10);
+    if (!Number.isFinite(line) || !Number.isFinite(column)) return null;
+    return { line, column: column + 1 };
+  }
+  return null;
+}
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   if (typeof v === 'object' && v !== null) return v as Record<string, unknown>;
@@ -49,15 +67,6 @@ function asRecord(v: unknown): Record<string, unknown> | null {
 function asNumber(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return Math.trunc(v);
   return null;
-}
-
-function parseEmbeddedLocation(message: string): { line: number; column: number } | null {
-  const m = message.match(LOCATION_RE);
-  if (!m) return null;
-  const line = parseInt(m[1], 10);
-  const column = parseInt(m[2], 10);
-  if (!Number.isFinite(line) || !Number.isFinite(column)) return null;
-  return { line, column: column + 1 };
 }
 
 export function parseCompilerError(err: unknown, file: string, src?: string): ErroredLocation | null {

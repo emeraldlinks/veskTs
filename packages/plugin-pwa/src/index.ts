@@ -99,7 +99,8 @@ function pngChunk(type: string, data: Buffer): Buffer {
 }
 
 function hexToRgba(hex: string): [number, number, number, number] {
-  let h = hex.trim().replace(/^#/, '');
+  let h = hex.trim();
+  if (h.startsWith('#')) h = h.slice(1);
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
   if (h.length === 6) h += 'ff';
   const n = parseInt(h.slice(0, 8), 16);

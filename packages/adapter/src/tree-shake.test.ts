@@ -8,7 +8,7 @@
  * unused runtime modules are dropped, the bundle imports cleanly as ESM, and a
  * missing name falls back to the legacy concatenated runtime.
  */
-import { buildTreeShakenRuntime, runtimeExportNames, extractRuntimeImportNames, buildRuntimeCode } from '@vesk/adapter/src/client-bundle';
+import { buildTreeShakenRuntime, runtimeExportNames, extractRuntimeImportNames, runtimeImportsOf, buildRuntimeCode } from '@vesk/adapter/src/client-bundle';
 import { resolve, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { writeFileSync, rmSync, mkdtempSync } from 'fs';
@@ -58,7 +58,7 @@ async function main() {
   await assert(allRt.includes('function renderErrorPage'), 'imports not identifier-renamed by esbuild (ReferenceError: m is not defined regression)');
   const allRtAgain = await buildTreeShakenRuntime(runtimeDir, [...all]);
   await assert(allRtAgain === allRt, 'tree-shaken runtime is deterministic across builds');
-  for (const n of ['Form', 'Field', 'matchRoute', 'ensureChunk', 'reconcile']) {
+  for (const n of ['Form', 'Field', 'matchRoute', 'ensureChunk', 'reconcile', 'HttpError', 'TimeoutError', 'mutate']) {
     await assert(new RegExp(`export \\{[^}]*\\b${n}\\b[^}]*\\};`).test(allRt), `full set explicitly exports ${n}`);
   }
 
@@ -100,6 +100,20 @@ async function main() {
   // The legacy concat is retained as a last resort when esbuild itself fails.
   const legacy = buildRuntimeCode(runtimeDir);
   await assert(legacy.includes('// --- ripple-constants.js ---'), 'buildRuntimeCode concat is still available as the last resort');
+  const legacyDir = mkdtempSync(join(tmpdir(), 'vesk-runtime-source-'));
+  writeFileSync(join(legacyDir, 'hydrate.js'), [
+    "import { track } from '@vesk/runtime';",
+    "export const sample = `export { Fake } from './fake'; import { Nope } from '@vesk/runtime';`;",
+    'export function real() { return track; }',
+  ].join('\n'));
+  writeFileSync(join(legacyDir, 'index-client.js'), "export { sample, real } from './hydrate.js';\n");
+  const legacySource = buildRuntimeCode(legacyDir);
+  rmSync(legacyDir, { recursive: true });
+  await assert(!legacySource.includes("import { track }"), 'buildRuntimeCode strips real imports via AST');
+  await assert(legacySource.includes("export { Fake } from './fake'"), 'buildRuntimeCode preserves import-shaped text inside template literals');
+  await assert(legacySource.includes('function real()'), 'buildRuntimeCode demotes exported declarations');
+  await assert(legacySource.includes('export { sample };') && legacySource.includes('export { real };'),
+    'buildRuntimeCode re-exports names from index-client');
 
   console.log('\n=== Import-name collection ignores template-literal doc samples ===');
   const compiledHero = [
@@ -118,6 +132,32 @@ async function main() {
     'real imports collected (including as-alias base name)');
   await assert(!names.includes('VeskResponse') && !names.includes('cookies') && !names.includes('VeskRequest') && !names.includes('Fake'),
     'server-only / doc-sample imports inside template literals are ignored');
+
+  console.log('\n=== Shared-module runtime scan is AST-only ===');
+  // Regression: the shared-module pass used a regex over raw text, so a doc
+  // sample `import { HttpError } from '@vesk/runtime/src/resource'` inside a
+  // template literal became a client runtime request. The client barrel did
+  // not export HttpError, so /_vesk/runtime.js failed to evaluate and every
+  // page silently lost hydration.
+  const scanDir = mkdtempSync(join(tmpdir(), 'vesk-shared-scan-'));
+  const aPath = join(scanDir, 'a.ts');
+  const bPath = join(scanDir, 'b.ts');
+  writeFileSync(aPath, [
+    "import { track, type Cell } from '@vesk/runtime';",
+    "import { set as setCell } from '@vesk/runtime';",
+    "import { helper } from './b';",
+    "export { derived } from '@vesk/runtime';",
+    "export const sample = `import { HttpError } from '@vesk/runtime/src/resource';`;",
+    "void helper; void track; void setCell;",
+  ].join('\n'));
+  writeFileSync(bPath, "import { effect } from '@vesk/runtime';\nexport const helper = () => effect;\n");
+  const scanned = runtimeImportsOf(aPath);
+  rmSync(scanDir, { recursive: true });
+  await assert(scanned.includes('track') && scanned.includes('set') && scanned.includes('derived'),
+    'real imports and re-exports are collected');
+  await assert(scanned.includes('effect'), 'relative imports are followed transitively');
+  await assert(!scanned.includes('Cell') && !scanned.includes('HttpError'),
+    'type-only imports and template-literal doc samples are ignored');
 
   console.log(`\n=== Results: ${passed} passed, ${failed} failed, ${passed + failed} total ===`);
   process.exit(failed ? 1 : 0);

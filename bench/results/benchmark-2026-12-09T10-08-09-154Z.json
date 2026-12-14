@@ -1,0 +1,400 @@
+{
+  "meta": {
+    "date": "2026-12-09T10:01:14.712Z",
+    "node": "v26.8.2",
+    "platform": "linux",
+    "arch": "arm64",
+    "cpu": "Cortex-A55",
+    "cpus": 8,
+    "memGB": 8
+  },
+  "http": {
+    "vesk": {
+      "/": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1874,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "860",
+          "content-encoding": "gzip",
+          "etag": "\"FupBR68AOddA+ZOt8UULAuJSDiA\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 12.787,
+        "avgMs": 20.93,
+        "p50Ms": 18.222,
+        "p95Ms": 37.216,
+        "p99Ms": 57.613
+      },
+      "/about": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1509,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "735",
+          "content-encoding": "gzip",
+          "etag": "\"vCT1Ox+84epuO4srDAK7SNu5JVw\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 11.362,
+        "avgMs": 33.45,
+        "p50Ms": 15.779,
+        "p95Ms": 169.502,
+        "p99Ms": 251.659
+      },
+      "/posts": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 4077,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "1262",
+          "content-encoding": "gzip",
+          "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 11.069,
+        "avgMs": 32.524,
+        "p50Ms": 17.922,
+        "p95Ms": 198.578,
+        "p99Ms": 207.735
+      },
+      "/statements": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2520,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": "898",
+          "content-encoding": "gzip",
+          "etag": "\"iut3BeU1KZV3AxImGml9Es1BaOA\"",
+          "vary": "Accept-Encoding",
+          "cache-control": null
+        },
+        "minMs": 11.679,
+        "avgMs": 14.395,
+        "p50Ms": 13.433,
+        "p95Ms": 18.554,
+        "p99Ms": 30.785
+      }
+    },
+    "vanilla": {
+      "/": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1867,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 4.279,
+        "avgMs": 10.284,
+        "p50Ms": 5.725,
+        "p95Ms": 10.625,
+        "p99Ms": 165.54
+      },
+      "/about": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 1564,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 4.317,
+        "avgMs": 5.935,
+        "p50Ms": 5.703,
+        "p95Ms": 7.283,
+        "p99Ms": 12.62
+      },
+      "/posts": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2767,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 3.445,
+        "avgMs": 11.247,
+        "p50Ms": 5.123,
+        "p95Ms": 21.286,
+        "p99Ms": 163.801
+      },
+      "/statements": {
+        "method": "GET",
+        "status": 200,
+        "bytes": 2133,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": null,
+          "content-encoding": null,
+          "etag": null,
+          "vary": null,
+          "cache-control": "no-store"
+        },
+        "minMs": 4.009,
+        "avgMs": 5.489,
+        "p50Ms": 5.034,
+        "p95Ms": 7.874,
+        "p99Ms": 14.009
+      }
+    }
+  },
+  "semantics": {
+    "headApi": {
+      "method": "HEAD",
+      "status": 200,
+      "bytes": 0,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "697",
+        "content-encoding": null,
+        "etag": null,
+        "vary": null,
+        "cache-control": null
+      },
+      "minMs": 11.962,
+      "avgMs": 26.239,
+      "p50Ms": 18.987,
+      "p95Ms": 63.811,
+      "p99Ms": 63.811
+    },
+    "headPosts": {
+      "status": 200,
+      "contentEncoding": "br",
+      "contentLength": "1097",
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 0
+    },
+    "conditional": {
+      "status": 304,
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 0
+    },
+    "gzip": {
+      "status": 200,
+      "contentEncoding": "gzip",
+      "contentLength": "1262",
+      "vary": "Accept-Encoding",
+      "etag": "\"OJ6vdVylvy9woXvo2JZcejmhFAM\"",
+      "bodyLength": 1262
+    }
+  },
+  "throughput": {
+    "vesk": {
+      "c50": {
+        "concurrency": 50,
+        "durationMs": 5000,
+        "requests": 718,
+        "errors": 0,
+        "rps": 143.6,
+        "p50Ms": 339.167,
+        "p95Ms": 497.101,
+        "p99Ms": 921.559,
+        "avgMs": 351.687
+      },
+      "c100": {
+        "concurrency": 100,
+        "durationMs": 5000,
+        "requests": 257,
+        "errors": 0,
+        "rps": 51.4,
+        "p50Ms": 971.399,
+        "p95Ms": 1655.559,
+        "p99Ms": 1685.729,
+        "avgMs": 981.02
+      }
+    },
+    "vanilla": {
+      "c50": {
+        "concurrency": 50,
+        "durationMs": 5000,
+        "requests": 1297,
+        "errors": 0,
+        "rps": 259.4,
+        "p50Ms": 105.175,
+        "p95Ms": 384.628,
+        "p99Ms": 621.109,
+        "avgMs": 157.828
+      },
+      "c100": {
+        "concurrency": 100,
+        "durationMs": 5000,
+        "requests": 526,
+        "errors": 0,
+        "rps": 105.2,
+        "p50Ms": 338.776,
+        "p95Ms": 561.984,
+        "p99Ms": 577.66,
+        "avgMs": 361.593
+      }
+    }
+  },
+  "mem": {
+    "veskBefore": 199954432,
+    "vanBefore": 68186112,
+    "veskAfterLoad": 216174592,
+    "vanAfterLoad": 68218880
+  },
+  "browser": {
+    "vesk /posts": {
+      "label": "vesk /posts",
+      "url": "http://127.0.0.1:3310/posts",
+      "status": 200,
+      "wallMs": 6607.157,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 76,
+      "fcp": 1848,
+      "domContentLoaded": 1837.7,
+      "load": 2311.5,
+      "transferBytes": 56509,
+      "jsTransfer": 51919,
+      "jsFiles": [
+        {
+          "name": "ssg-d90d370c-734.js",
+          "bytes": 1036
+        },
+        {
+          "name": "client.8b77762685.js",
+          "bytes": 35724
+        },
+        {
+          "name": "page-index.f70128df06.js",
+          "bytes": 3845
+        },
+        {
+          "name": "page-posts.1750f41cc2.js",
+          "bytes": 4892
+        },
+        {
+          "name": "page-about.eabfc33849.js",
+          "bytes": 929
+        },
+        {
+          "name": "page-blog.a52cb673d3.js",
+          "bytes": 1574
+        },
+        {
+          "name": "page-statements.33ed96c2a3.js",
+          "bytes": 3919
+        }
+      ],
+      "resourceCount": 9
+    },
+    "vanilla /posts": {
+      "label": "vanilla /posts",
+      "url": "http://127.0.0.1:3311/posts",
+      "status": 200,
+      "wallMs": 2634.21,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 41.4,
+      "fcp": 424,
+      "domContentLoaded": 243,
+      "load": 248.3,
+      "transferBytes": 2492,
+      "jsTransfer": 0,
+      "jsFiles": [],
+      "resourceCount": 2
+    },
+    "vesk /": {
+      "label": "vesk /",
+      "url": "http://127.0.0.1:3310/",
+      "status": 200,
+      "wallMs": 4800.229,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 230.2,
+      "fcp": 1128,
+      "domContentLoaded": 1135.7,
+      "load": 1263.9,
+      "transferBytes": 55472,
+      "jsTransfer": 50883,
+      "jsFiles": [
+        {
+          "name": "client.8b77762685.js",
+          "bytes": 35724
+        },
+        {
+          "name": "page-index.f70128df06.js",
+          "bytes": 3845
+        },
+        {
+          "name": "page-about.eabfc33849.js",
+          "bytes": 929
+        },
+        {
+          "name": "page-blog.a52cb673d3.js",
+          "bytes": 1574
+        },
+        {
+          "name": "page-posts.1750f41cc2.js",
+          "bytes": 4892
+        },
+        {
+          "name": "page-statements.33ed96c2a3.js",
+          "bytes": 3919
+        }
+      ],
+      "resourceCount": 8
+    },
+    "vanilla /": {
+      "label": "vanilla /",
+      "url": "http://127.0.0.1:3311/",
+      "status": 200,
+      "wallMs": 2718.212,
+      "cls": 0,
+      "shifts": [],
+      "ttfb": 67.9,
+      "fcp": 488,
+      "domContentLoaded": 259.9,
+      "load": 265.8,
+      "transferBytes": 1495,
+      "jsTransfer": 0,
+      "jsFiles": [],
+      "resourceCount": 1
+    }
+  },
+  "assets": {
+    "clientBytes": 143698,
+    "totalBytes": 258741,
+    "chunkCount": 6,
+    "largestChunk": {
+      "file": "page-posts.1750f41cc2.js",
+      "hash": "1750f41cc2",
+      "bytes": 36806,
+      "integrity": "sha384-eENHvs86A7id0R4co13K5yV1h8tOI2ZhFDCV9r1+KZaGw7XLB8pNJRVDizkEBgVo"
+    }
+  },
+  "startup": {
+    "samplesMs": [
+      5825.513,
+      7806.387,
+      11124.044
+    ],
+    "avgMs": 8251.981,
+    "p50Ms": 7806.387
+  },
+  "serverJsBytes": 960038
+}

@@ -5,6 +5,7 @@ import type { HydrateWalker } from '@vesk/runtime/src/hydrate';
 import { auditLayoutSlots } from '@vesk/runtime/src/layout';
 import { matchRoute, flattenLayoutChain, buildTreeFromMap } from '@vesk/runtime/src/router-match';
 import type { RouteNode, RouteMatch } from '@vesk/runtime/src/router-match';
+import { collapseSlashes, escapeHtml } from './text-utils.js';
 import {
 	__isHydrating, setIsHydrating, _state, _scrollPositions,
 	_isPopStateNavigation, setIsPopStateNavigation, setCurrentRouter,
@@ -493,7 +494,7 @@ function defaultOfflineHtml(url: string): string {
 }
 
 function escapeOfflineUrl(url: string): string {
-	return String(url).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	return escapeHtml(String(url));
 }
 
 /**
@@ -2540,7 +2541,7 @@ export function buildRouteTree(definitions: RouteNode[]): RouteNode[] {
 				return {
 					...c,
 					path: cParts[cParts.length - 1] || '',
-					fullPath: ((def.path || '') + (c.path ? '/' + c.path : '')).replace(/\/+/g, '/'),
+					fullPath: collapseSlashes(((def.path || '') + (c.path ? '/' + c.path : ''))),
 					isDynamic: cParts.some(p => p.startsWith(':')),
 					isCatchAll: cParts.some(p => p === '*'),
 					isGroup: false,

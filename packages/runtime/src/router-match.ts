@@ -33,28 +33,55 @@ export interface RouteMatch {
 	pathname?: string;
 }
 
+interface CompiledPart {
+	kind: 'literal' | 'param' | 'catchall';
+	value?: string;
+	name?: string;
+}
+
 interface CompiledRoute {
-	regex: RegExp;
 	paramNames: string[];
+	parts: CompiledPart[];
+	match(pathname: string): Record<string, string> | null;
 }
 
 export function compileRoutePattern(fullPath: string): CompiledRoute {
 	const paramNames: string[] = [];
-	const parts = fullPath.split('/').filter(Boolean);
-	let regexStr = '^';
-	for (const part of parts) {
+	const parts: CompiledPart[] = [];
+	for (const part of fullPath.split('/').filter(Boolean)) {
 		if (part.startsWith(':')) {
 			const name = part.slice(1);
 			paramNames.push(name);
-			regexStr += '/([^/]+)';
+			parts.push({ kind: 'param', name });
 		} else if (part === '*') {
-			regexStr += '(?:/(.*))?';
+			parts.push({ kind: 'catchall' });
 		} else {
-			regexStr += '/' + part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+			parts.push({ kind: 'literal', value: part });
 		}
 	}
-	regexStr += '$';
-	return { regex: new RegExp(regexStr), paramNames };
+	return {
+		paramNames,
+		parts,
+		match(pathname: string): Record<string, string> | null {
+			const segments = pathname.split('/').filter(Boolean);
+			const params: Record<string, string> = {};
+			let si = 0;
+			for (let pi = 0; pi < parts.length; pi++) {
+				const part = parts[pi];
+				if (part.kind === 'catchall') {
+					return pi === parts.length - 1 ? params : null;
+				}
+				if (si >= segments.length) return null;
+				if (part.kind === 'param') {
+					params[part.name as string] = segments[si];
+				} else if (part.value !== segments[si]) {
+					return null;
+				}
+				si++;
+			}
+			return si === segments.length ? params : null;
+		},
+	};
 }
 
 export function collectLayouts(nodes: RouteNode[], pathParts: string[]): { layout: Function; node: RouteNode }[] {

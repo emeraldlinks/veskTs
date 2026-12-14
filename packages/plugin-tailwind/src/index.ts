@@ -6,23 +6,70 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs'
-import { resolve, join, dirname } from 'path'
+import { resolve, join, dirname, extname } from 'path'
+import { tokenizeCode } from '@vesk/compiler/src/tokens'
 
 interface GlobScanOptions {
   cwd?: string
   nodir?: boolean
 }
 
-const CLASS_RE = /class(?:\w+)?=["']([^"']*)["']/g
-const DYNAMIC_CLASS_RE = /class=\{([^}]*)\}/g
-const STRING_LITERAL_RE = /["'`]([^"'`]*)["'`]/g
+function splitClasses(value: string): string[] {
+  const out: string[] = []
+  let word = ''
+  for (let i = 0; i <= value.length; i++) {
+    const c = value[i]
+    if (i === value.length || c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f') {
+      if (word) out.push(word)
+      word = ''
+    } else {
+      word += c
+    }
+  }
+  return out
+}
+
+function addCandidates(target: Set<string>, value: string): void {
+  for (const cls of splitClasses(value)) {
+    if (cls && cls.length > 1 && !cls.startsWith('{') && !cls.startsWith('}')) {
+      target.add(cls)
+    }
+  }
+}
+
+function collectSourceCandidates(content: string, target: Set<string>): void {
+  const tokens = tokenizeCode(content)
+  if (!tokens) return
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (token.label !== 'jsxName' || !token.value.startsWith('class')) continue
+    if (tokens[i + 1]?.label !== '=') continue
+    let j = i + 2
+    if (tokens[j]?.label === 'string') {
+      addCandidates(target, tokens[j].value)
+      continue
+    }
+    if (tokens[j]?.label !== '{') continue
+    let depth = 1
+    j++
+    while (j < tokens.length && depth > 0) {
+      const current = tokens[j]
+      if (current.label === '{' || current.label === '${') depth++
+      else if (current.label === '}') depth--
+      else if (depth === 1 && (current.label === 'string' || current.label === 'template')) {
+        addCandidates(target, current.value)
+      }
+      j++
+    }
+  }
+}
+
+const SCAN_EXTENSIONS = new Set(['.vsk', '.js', '.ts', '.jsx', '.tsx'])
 
 export interface TailwindOptions {
   entry?: string
   appDir?: string
 }
-
-const SCAN_EXT = /\.(vsk|js|ts|jsx|tsx)$/
 
 function walkFiles(dir: string): string[] {
   const out: string[] = []
@@ -37,7 +84,7 @@ function walkFiles(dir: string): string[] {
     }
     if (st.isDirectory()) {
       out.push(...walkFiles(p))
-    } else if (SCAN_EXT.test(name)) {
+    } else if (SCAN_EXTENSIONS.has(extname(name))) {
       out.push(p)
     }
   }
@@ -50,27 +97,7 @@ export function scanCandidates(dir: string): string[] {
   if (!existsSync(base)) return []
   for (const file of walkFiles(base)) {
     try {
-      const content = readFileSync(file, 'utf-8')
-      let match
-      while ((match = CLASS_RE.exec(content)) !== null) {
-        const classes = match[1].split(/\s+/)
-        for (const cls of classes) {
-          if (cls && cls.length > 1 && !cls.startsWith('{') && !cls.startsWith('}')) {
-            candidates.add(cls)
-          }
-        }
-      }
-      while ((match = DYNAMIC_CLASS_RE.exec(content)) !== null) {
-        let literal
-        while ((literal = STRING_LITERAL_RE.exec(match[1])) !== null) {
-          const classes = literal[1].split(/\s+/)
-          for (const cls of classes) {
-            if (cls && cls.length > 1 && !cls.startsWith('{') && !cls.startsWith('}')) {
-              candidates.add(cls)
-            }
-          }
-        }
-      }
+      collectSourceCandidates(readFileSync(file, 'utf-8'), candidates)
     } catch {}
   }
   return [...candidates]
@@ -115,7 +142,51 @@ async function loadFallbackModule(id: string, base: string): Promise<{ module: u
   return { module: mod.default ?? mod, base: path.dirname(pkgPath) }
 }
 
-const TAILWIND_BLOCK = /^\s*@theme(?:\s+(inline|static|reference))?\s*\{|^\s*@layer\s+(base|components|utilities)\s*\{|^\s*@utility\s+\w+\s*\{/m
+function isSpaceChar(c: string | undefined): boolean {
+  return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f'
+}
+
+function isWordChar(c: string | undefined): boolean {
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_')
+}
+
+function wordAfter(text: string, start: number): { word: string; end: number } {
+  let i = start
+  while (isSpaceChar(text[i])) i++
+  const begin = i
+  while (isWordChar(text[i])) i++
+  return { word: text.slice(begin, i), end: i }
+}
+
+function isTailwindBlockStart(text: string): boolean {
+  const trimmed = text.trimStart()
+  if (trimmed.startsWith('@theme')) {
+    const first = wordAfter(trimmed, 6)
+    let i = first.end
+    if (first.word) {
+      if (first.word !== 'inline' && first.word !== 'static' && first.word !== 'reference') return false
+    } else {
+      i = 6
+    }
+    while (isSpaceChar(trimmed[i])) i++
+    return trimmed[i] === '{'
+  }
+  if (trimmed.startsWith('@layer')) {
+    const first = wordAfter(trimmed, 6)
+    if (first.word !== 'base' && first.word !== 'components' && first.word !== 'utilities') return false
+    let i = first.end
+    while (isSpaceChar(trimmed[i])) i++
+    return trimmed[i] === '{'
+  }
+  if (trimmed.startsWith('@utility')) {
+    const first = wordAfter(trimmed, 8)
+    if (!first.word) return false
+    let i = first.end
+    while (isSpaceChar(trimmed[i])) i++
+    return trimmed[i] === '{'
+  }
+  return false
+}
 
 /**
  * Scans a CSS block starting at `start` (an opening `{`) and returns the
@@ -166,7 +237,7 @@ function extractTailwindDirectives(css: string): { directives: string; userCSS: 
 
     const isImport = trimmed.startsWith('@import') && trimmed.includes('tailwindcss')
     const isSource = trimmed.startsWith('@source ')
-    const isBlockStart = TAILWIND_BLOCK.test(trimmed)
+    const isBlockStart = isTailwindBlockStart(trimmed)
 
     if (isImport || isSource) {
       tailwindChunks.push(line)
@@ -247,7 +318,7 @@ export default function tailwindcss(options: TailwindOptions = {}): TailwindPlug
       const baseDir = process.cwd()
       const entryPath = resolve(baseDir, entry)
       const resolvedFilePath = filePath ? resolve(baseDir, filePath) : ''
-      if (resolvedFilePath !== entryPath && !(filePath && filePath.endsWith(entry.replace(/^\.\//, '')))) {
+      if (resolvedFilePath !== entryPath && !(filePath && filePath.endsWith(entry.startsWith('./') ? entry.slice(2) : entry))) {
         return null
       }
 

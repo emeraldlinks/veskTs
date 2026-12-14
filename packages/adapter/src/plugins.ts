@@ -9,6 +9,8 @@ import { resolve, dirname, join, extname, basename } from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { resolveWithin } from '@vesk/adapter/src/paths';
+import { tokenizeCode, type CodeToken } from '@vesk/compiler/src/tokens';
+import { isWhitespace } from './text-utils';
 
 /**
  * Dev-side plugin ("module") manager for Vesk.
@@ -420,9 +422,15 @@ function validatePackageSpec(pkg: string): string | null {
     return 'package spec is empty';
   }
   if (pkg !== pkg.trim()) return 'package spec must not have leading/trailing whitespace';
-  if (/\s/.test(pkg)) return 'package spec must not contain spaces';
+  for (let i = 0; i < pkg.length; i++) {
+    if (isWhitespace(pkg[i])) return 'package spec must not contain spaces';
+  }
   if (pkg.includes('..')) return 'package spec must not contain ".."';
-  if (/[\/\\][\/\\]/.test(pkg)) return 'invalid package spec';
+  for (let i = 1; i < pkg.length; i++) {
+    const prev = pkg[i - 1];
+    const curr = pkg[i];
+    if ((prev === '/' || prev === '\\') && (curr === '/' || curr === '\\')) return 'invalid package spec';
+  }
   return null;
 }
 
@@ -434,7 +442,10 @@ function plausibleVeskPlugin(pkgJson: Record<string, unknown> | null): boolean {
   if (pkgJson.vesk === true) return true;
   // category field (e.g. "vesk-plugin" / "vk-plugin") — some registries use `category`
   const cat = (pkgJson as Record<string, unknown>).category;
-  if (typeof cat === 'string' && /^(vesk-plugin|vk-plugin)$/i.test(cat.trim())) return true;
+  if (typeof cat === 'string') {
+    const normalized = cat.trim().toLowerCase();
+    if (normalized === 'vesk-plugin' || normalized === 'vk-plugin') return true;
+  }
   const keywords = pkgJson.keywords;
   if (Array.isArray(keywords)) {
     for (const k of keywords) {
@@ -537,8 +548,13 @@ export async function uninstallPlugin(
     );
   }
   const state = readPluginState(veskDir);
+  let barePkg = pkg;
+  if (pkg.startsWith('@')) {
+    const slash = pkg.indexOf('/');
+    if (slash > 0) barePkg = pkg.slice(slash + 1);
+  }
   state.plugins = state.plugins.filter(
-    (p) => !eqIgnoreCase(p.package, pkg) && !eqIgnoreCase(p.package, pkg.replace(/^@[^/]+\//, '')),
+    (p) => !eqIgnoreCase(p.package, pkg) && !eqIgnoreCase(p.package, barePkg),
   );
   writePluginState(veskDir, state);
 }
@@ -696,7 +712,17 @@ function resolveDtsPath(probe: ResolvedPackage, pkgJson: Record<string, unknown>
   }
   const mainOrModule = str(pkgJson.main) ?? str(pkgJson.module);
   if (mainOrModule) {
-    candidates.push(mainOrModule.replace(/\.[A-Za-z0-9]+$/, '.d.ts'));
+    const dot = mainOrModule.lastIndexOf('.');
+    let replacement = mainOrModule;
+    if (dot !== -1 && dot < mainOrModule.length - 1) {
+      let extOk = true;
+      for (let i = dot + 1; i < mainOrModule.length; i++) {
+        const c = mainOrModule[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) { extOk = false; break; }
+      }
+      if (extOk) replacement = mainOrModule.slice(0, dot) + '.d.ts';
+    }
+    candidates.push(replacement);
     candidates.push(`${mainOrModule}.d.ts`);
   }
   candidates.push('index.d.ts');
@@ -708,273 +734,136 @@ function resolveDtsPath(probe: ResolvedPackage, pkgJson: Record<string, unknown>
   return null;
 }
 
-const IDENT_START = /[A-Za-z_$]/;
-const IDENT_PART = /[A-Za-z0-9_$]/;
+const DTS_MODIFIERS = new Set(['declare', 'abstract', 'async', 'readonly', 'global']);
 
-function isIdentStrict(t: string): boolean {
-  return typeof t === 'string' && t.length > 0 &&
-    IDENT_START.test(t[0]) && !t.includes('"') && !t.includes("'") && !t.includes('`');
+function dtsName(token: CodeToken | undefined): string | null {
+  if (!token) return null;
+  if (token.label !== 'name' && token.label !== 'string') return null;
+  const value = String(token.value ?? '');
+  if (!value) return null;
+  return value;
 }
 
-function normalizeName(t: string): string {
-  const s = String(t ?? '');
-  if (s.length >= 2 && (s[0] === '"' || s[0] === "'" || s[0] === '`') && s[s.length - 1] === s[0]) {
-    return s.slice(1, -1);
-  }
-  return s;
-}
-
-function skipStringLiteral(source: string, i: number): number {
-  const quote = source[i];
-  let j = i + 1;
-  while (j < source.length) {
-    if (source[j] === '\\') { j += 2; continue; }
-    if (source[j] === quote) return j + 1;
-    j++;
-  }
-  return source.length;
-}
-
-function isDotAccess(source: string, start: number): boolean {
-  if (start === 0) return false;
-  const prev = source[start - 1];
-  return prev === '.' || IDENT_PART.test(prev);
-}
-
-/** Scan to the end of one top-level statement (`;` at depth 0, or the closing
- * `}` of a bare declaration such as an interface with no trailing semi). */
-function findStatementEnd(source: string, i: number): number {
-  const len = source.length;
-  let depth = 0;
-  while (i < len) {
-    const c = source[i];
-    if (c === '/' && source[i + 1] === '/') {
-      const nl = source.indexOf('\n', i);
-      i = nl === -1 ? len : nl + 1;
-      continue;
-    }
-    if (c === '/' && source[i + 1] === '*') {
-      const end = source.indexOf('*/', i + 2);
-      i = end === -1 ? len : end + 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      i = skipStringLiteral(source, i);
-      continue;
-    }
-    if (c === '{' || c === '(' || c === '[') { depth++; i++; continue; }
-    if (c === '}' || c === ')' || c === ']') {
-      depth = Math.max(0, depth - 1);
-      if (depth === 0 && c !== ')' && c !== ']') {
-        const next = i + 1 < len ? source[i + 1] : '';
-        if (next !== '.' && next !== '(' && next !== '[' && next !== '<') return i + 1;
-      }
-      i++;
-      continue;
-    }
-    if (c === ';' && depth === 0) return i + 1;
-    i++;
-  }
-  return len;
-}
-
-function tokenizeStatement(rest: string): string[] {
-  const tokens: string[] = [];
-  let i = 0;
-  while (i < rest.length) {
-    const c = rest[i];
-    if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
-    if (c === '/' && rest[i + 1] === '/') {
-      const nl = rest.indexOf('\n', i);
-      i = nl === -1 ? rest.length : nl + 1;
-      continue;
-    }
-    if (c === '/' && rest[i + 1] === '*') {
-      const end = rest.indexOf('*/', i + 2);
-      i = end === -1 ? rest.length : end + 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      const quote = c;
-      let j = i + 1;
-      while (j < rest.length && rest[j] !== quote) {
-        if (rest[j] === '\\') j += 2; else j++;
-      }
-      tokens.push(rest.slice(i, Math.min(j + 1, rest.length)));
-      i = j + 1;
-      continue;
-    }
-    if (c === '.' && rest[i + 1] === '.' && rest[i + 2] === '.') { tokens.push('...'); i += 3; continue; }
-    if (IDENT_START.test(c)) {
-      const start = i;
-      while (i < rest.length && IDENT_PART.test(rest[i])) i++;
-      tokens.push(rest.slice(start, i));
-      continue;
-    }
-    tokens.push(c);
-    i++;
-  }
-  return tokens;
-}
-
-/** Names exported by a `export { ... }` / `export type { ... }` list. */
-function namesFromExportList(tokens: string[], startIdx: number): string[] {
+function dtsExportList(tokens: CodeToken[], start: number): string[] {
   const names: string[] = [];
-  const seen = new Set<string>();
-  const add = (n: string): void => {
-    const v = normalizeName(n);
-    if (v && !seen.has(v)) { seen.add(v); names.push(v); }
-  };
-  let i = startIdx;
-  while (i < tokens.length && tokens[i] !== '}') {
-    const cur = tokens[i];
-    const next = tokens[i + 1];
-    if (cur === ',' || cur === 'type') { i++; continue; }
-    if (next === 'as') { add(tokens[i + 2]); i += 3; continue; }
-    if (cur !== 'as' && cur !== '}') { add(cur); i += 1; continue; }
+  let i = start;
+  while (i < tokens.length && tokens[i].value !== '}') {
+    const token = tokens[i];
+    if (token.value === ',' || token.value === 'type') { i++; continue; }
+    if (tokens[i + 1]?.value === 'as') {
+      const exported = dtsName(tokens[i + 2]);
+      if (exported) names.push(exported);
+      i += 3;
+      continue;
+    }
+    const name = dtsName(token);
+    if (name) names.push(name);
     i++;
   }
   return names;
 }
 
-/** Binding names of a `const`/`let`/`var` export declaration. */
-function declNames(tokens: string[], startIdx: number): string[] {
+function dtsDeclarationNames(tokens: CodeToken[], start: number): string[] {
   const names: string[] = [];
-  const seen = new Set<string>();
-  const add = (n: string): void => {
-    const v = normalizeName(n);
-    if (v && !seen.has(v)) { seen.add(v); names.push(v); }
-  };
-  const isOpen = (t: string) => t === '{' || t === '(' || t === '[';
-  const isClose = (t: string) => t === '}' || t === ')' || t === ']';
-  const patternStack: string[] = [];
+  const isOpen = (v: string | undefined) => v === '{' || v === '(' || v === '[';
+  const isClose = (v: string | undefined) => v === '}' || v === ')' || v === ']';
   let depth = 0;
   let seenEquals = false;
   let inType = false;
-  for (let i = startIdx; i < tokens.length; i++) {
-    const tok = tokens[i];
-    if (tok === ';') break;
+  for (let i = start; i < tokens.length; i++) {
+    const token = tokens[i];
+    const value = token.value;
+    if (value === ';') break;
     if (inType) {
-      if (tok === '=' && depth === 0) { inType = false; seenEquals = true; }
-      else if (isOpen(tok)) depth++;
-      else if (isClose(tok)) depth = Math.max(0, depth - 1);
+      if (value === '=' && depth === 0) { inType = false; seenEquals = true; }
+      else if (isOpen(value)) depth++;
+      else if (isClose(value)) depth = Math.max(0, depth - 1);
       continue;
     }
-    if (isOpen(tok)) {
-      depth++;
-      if (!seenEquals) patternStack.push(tok);
-      continue;
-    }
-    if (isClose(tok)) {
-      depth = Math.max(0, depth - 1);
-      if (!seenEquals && patternStack.length) patternStack.pop();
-      continue;
-    }
-    if (depth === 0 && tok === ':' && !seenEquals) { inType = true; continue; }
-    if (depth === 0 && tok === '=') { seenEquals = true; continue; }
-    if (depth === 0 && tok === ',') { seenEquals = false; continue; }
-    if (tok === '...') {
-      if (!seenEquals && isIdentStrict(tokens[i + 1] as string)) add(tokens[i + 1] as string);
+    if (isOpen(value)) { depth++; continue; }
+    if (isClose(value)) { depth = Math.max(0, depth - 1); continue; }
+    if (depth === 0 && value === ':' && !seenEquals) { inType = true; continue; }
+    if (depth === 0 && value === '=') { seenEquals = true; continue; }
+    if (depth === 0 && value === ',') { seenEquals = false; continue; }
+    if (value === '...') {
+      const rest = dtsName(tokens[i + 1]);
+      if (!seenEquals && rest) names.push(rest);
       i++;
       continue;
     }
-    if (!seenEquals && isIdentStrict(tok)) add(tok);
+    if (!seenEquals) {
+      const name = dtsName(token);
+      if (name) names.push(name);
+    }
   }
   return names;
 }
 
-/** Names exported by one top-level `export ...` statement body (after the keyword). */
-function namesFromExportStatement(statementText: string): string[] {
-  const tokens = tokenizeStatement(statementText);
-  if (tokens.length === 0) return [];
-  let idx = 0;
-  const MODIFIERS = new Set(['declare', 'abstract', 'async', 'readonly', 'global']);
-  while (idx < tokens.length && MODIFIERS.has(tokens[idx])) idx++;
-  const kw = tokens[idx];
-  if (kw === '{') return namesFromExportList(tokens, idx + 1);
+function dtsExportStatement(tokens: CodeToken[], start: number): string[] {
+  let idx = start;
+  while (idx < tokens.length && DTS_MODIFIERS.has(String(tokens[idx].value))) idx++;
+  const kw = tokens[idx]?.value;
+  if (kw === '{') return dtsExportList(tokens, idx + 1);
   if (kw === '*') {
-    if (tokens[idx + 1] === 'as' && isIdentStrict(tokens[idx + 2] as string)) return [tokens[idx + 2] as string];
+    if (tokens[idx + 1]?.value === 'as') {
+      const name = dtsName(tokens[idx + 2]);
+      if (name) return [name];
+    }
     return [];
   }
-  if (kw === '=') return [];
+  if (kw === '=' || kw === 'import') return [];
   if (kw === 'as') {
-    const nsIdx = tokens.indexOf('namespace', idx + 1);
-    if (nsIdx !== -1 && isIdentStrict(tokens[nsIdx + 1] as string)) return [tokens[nsIdx + 1] as string];
+    if (tokens[idx + 1]?.value === 'namespace') {
+      const name = dtsName(tokens[idx + 2]);
+      if (name) return [name];
+    }
     return [];
   }
   if (kw === 'default') return ['default'];
-  if (kw === 'import') return [];
   if (kw === 'type') {
-    if (tokens[idx + 1] === '{') return namesFromExportList(tokens, idx + 2);
-    if (isIdentStrict(tokens[idx + 1] as string)) return [tokens[idx + 1] as string];
-    return [];
+    if (tokens[idx + 1]?.value === '{') return dtsExportList(tokens, idx + 2);
+    const name = dtsName(tokens[idx + 1]);
+    return name ? [name] : [];
   }
-  if (kw === 'var' || kw === 'let') return declNames(tokens, idx + 1);
+  if (kw === 'var' || kw === 'let') return dtsDeclarationNames(tokens, idx + 1);
   if (kw === 'const') {
-    if (tokens[idx + 1] === 'enum') {
-      if (isIdentStrict(tokens[idx + 2] as string)) return [tokens[idx + 2] as string];
-      return [];
+    if (tokens[idx + 1]?.value === 'enum') {
+      const name = dtsName(tokens[idx + 2]);
+      return name ? [name] : [];
     }
-    return declNames(tokens, idx + 1);
+    return dtsDeclarationNames(tokens, idx + 1);
   }
-  if (kw === 'function' || kw === 'class' || kw === 'interface' ||
-      kw === 'enum' || kw === 'namespace' || kw === 'module') {
+  if (kw === 'function' || kw === 'class' || kw === 'interface'
+    || kw === 'enum' || kw === 'namespace' || kw === 'module') {
     let nameIdx = idx + 1;
-    if (tokens[nameIdx] === '*') nameIdx++;
-    if (isIdentStrict(tokens[nameIdx] as string)) return [tokens[nameIdx] as string];
-    return [];
+    if (tokens[nameIdx]?.value === '*') nameIdx++;
+    const name = dtsName(tokens[nameIdx]);
+    return name ? [name] : [];
   }
   return [];
 }
 
 /**
  * Parse top-level `export ...` declarations from a `.d.ts` source into the
- * exported-name list (adapter text processing — no module execution). Wildcard
- * re-exports contribute nothing; `export { a as b }` yields `b`.
+ * exported-name list without executing the module. Tokenizer-based so ambient
+ * declarations (`export const VERSION: string;`) work even when acorn's module
+ * parser rejects them. Wildcard re-exports contribute nothing; `export { a as
+ * b }` yields `b`.
  */
 export function parseDtsExports(source: string): string[] {
+  const tokens = tokenizeCode(source);
+  if (!tokens) return [];
   const names: string[] = [];
   const seen = new Set<string>();
-  const add = (n: string): void => {
-    const v = normalizeName(n);
-    if (v && !seen.has(v)) { seen.add(v); names.push(v); }
-  };
-  const len = source.length;
-  let i = 0;
   let depth = 0;
-  while (i < len) {
-    const c = source[i];
-    if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
-    if (c === '/' && source[i + 1] === '/') {
-      const nl = source.indexOf('\n', i);
-      i = nl === -1 ? len : nl + 1;
-      continue;
+  for (let i = 0; i < tokens.length; i++) {
+    const value = tokens[i].value;
+    if (value === '{' || value === '(' || value === '[') { depth++; continue; }
+    if (value === '}' || value === ')' || value === ']') { depth = Math.max(0, depth - 1); continue; }
+    if (depth !== 0 || tokens[i].label !== 'export') continue;
+    for (const name of dtsExportStatement(tokens, i + 1)) {
+      if (name && !seen.has(name)) { seen.add(name); names.push(name); }
     }
-    if (c === '/' && source[i + 1] === '*') {
-      const end = source.indexOf('*/', i + 2);
-      i = end === -1 ? len : end + 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      i = skipStringLiteral(source, i);
-      continue;
-    }
-    if (c === '{' || c === '(' || c === '[') { depth++; i++; continue; }
-    if (c === '}' || c === ')' || c === ']') { depth = Math.max(0, depth - 1); i++; continue; }
-    if (IDENT_START.test(c)) {
-      const start = i;
-      while (i < len && IDENT_PART.test(source[i])) i++;
-      const word = source.slice(start, i);
-      if (depth === 0 && word === 'export' && !isDotAccess(source, start)) {
-        const stmtEnd = findStatementEnd(source, i);
-        const exported = namesFromExportStatement(source.slice(i, stmtEnd));
-        for (const n of exported) add(n);
-        i = stmtEnd;
-        continue;
-      }
-      continue;
-    }
-    i++;
   }
   return names;
 }

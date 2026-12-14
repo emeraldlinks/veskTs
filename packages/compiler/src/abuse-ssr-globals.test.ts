@@ -139,6 +139,16 @@ it('an early-return undefined guard keeps the rest of the body safe', () => {
 }`);
 });
 
+it('a typeof guard in a conditional alternate keeps the guarded branch safe', () => {
+  compile(`component App() {
+	const isDev =
+		typeof process !== 'undefined'
+			? process.env.NODE_ENV !== 'production'
+			: typeof document !== 'undefined' && !!document.querySelector('script[src$="/_vesk/hmr.js"]')
+	<p>{String(isDev)}</p>
+}`);
+});
+
 it('a local binding shadows a browser global name', () => {
   compile(`component App() {
 	const location = { pathname: '/x' }

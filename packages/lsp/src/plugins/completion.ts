@@ -42,8 +42,72 @@ const INTRINSIC_TAGS = [
   'Md',
 ];
 
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function isAsciiLetter(c: string | undefined): boolean {
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'));
+}
+
+function isWordChar(c: string | undefined): boolean {
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '$');
+}
+
+function lastWordPrefix(value: string): string {
+  let start = value.length;
+  while (start > 0 && isWordChar(value[start - 1])) start--;
+  return value.slice(start);
+}
+
+function isSpace(c: string | undefined): boolean {
+  return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f';
+}
+
+function runtimeImportNames(source: string): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < source.length) {
+    const found = source.indexOf('import', i);
+    if (found === -1) break;
+    const before = source[found - 1];
+    const after = source[found + 6];
+    if ((before && isWordChar(before)) || (after && isWordChar(after))) {
+      i = found + 6;
+      continue;
+    }
+    let p = found + 6;
+    while (isSpace(source[p])) p++;
+    if (source[p] !== '{') {
+      i = p;
+      continue;
+    }
+    p++;
+    const bodyStart = p;
+    while (p < source.length && source[p] !== '}') p++;
+    if (p >= source.length) break;
+    const body = source.slice(bodyStart, p);
+    p++;
+    while (isSpace(source[p])) p++;
+    if (!source.startsWith('from', p)) {
+      i = p;
+      continue;
+    }
+    p += 4;
+    while (isSpace(source[p])) p++;
+    const quote = source[p];
+    if (quote !== '"' && quote !== "'") {
+      i = p;
+      continue;
+    }
+    p++;
+    const moduleStart = p;
+    while (p < source.length && source[p] !== quote) p++;
+    if (source.slice(moduleStart, p) === '@vesk/runtime') {
+      for (const part of body.split(',')) {
+        const name = part.trim();
+        if (name) out.push(name);
+      }
+    }
+    i = p + 1;
+  }
+  return out;
 }
 
 /** Completion-relevant caret contexts inside a .vsk file. */
@@ -121,7 +185,7 @@ function classifyCompletionContext(text: string, offset: number): CompletionCont
         }
         if (ch === '<') {
           const nextChar = text[i + 1];
-          if (nextChar && /[A-Za-z]/.test(nextChar)) {
+          if (nextChar && isAsciiLetter(nextChar)) {
             state = enter('tag');
             break;
           }
@@ -150,7 +214,7 @@ function classifyCompletionContext(text: string, offset: number): CompletionCont
         if (ch === '<') {
           // malformed nesting — treat as a new tag start attempt
           const nextChar = text[i + 1];
-          if (nextChar && /[A-Za-z/>]/.test(nextChar)) {
+          if (nextChar && (isAsciiLetter(nextChar) || nextChar === '/' || nextChar === '>')) {
             state = enter('tag');
           }
         }
@@ -167,7 +231,7 @@ function classifyCompletionContext(text: string, offset: number): CompletionCont
         }
         if (ch === '<') {
           const nextChar = text[i + 1];
-          if (nextChar && /[A-Za-z]/.test(nextChar)) {
+          if (nextChar && isAsciiLetter(nextChar)) {
             state = enter('tag'); // JSX element inside a statement body / expression
           }
         }
@@ -189,12 +253,20 @@ function classifyCompletionContext(text: string, offset: number): CompletionCont
   let tagStart = offset - 1;
   while (tagStart >= start && text[tagStart] !== '<') tagStart--;
   const segment = text.slice(tagStart + 1, offset);
-  const nameMatch = segment.match(/^[A-Za-z][\w$.:-]*/);
-  if (!nameMatch) {
+  let nameEnd = 0;
+  if (isAsciiLetter(segment[0])) {
+    nameEnd = 1;
+    while (nameEnd < segment.length) {
+      const c = segment[nameEnd];
+      if (!isWordChar(c) && c !== '.' && c !== ':' && c !== '-') break;
+      nameEnd++;
+    }
+  }
+  if (nameEnd === 0) {
     // Caret directly after `<` — a tag-name position.
     return segment.length === 0 ? 'tag-open' : 'none';
   }
-  const afterName = segment.slice(nameMatch[0].length);
+  const afterName = segment.slice(nameEnd);
   return afterName.length > 0 ? 'attr' : 'tag-open';
 }
 
@@ -233,8 +305,8 @@ export function createCompletionPlugin(): LanguageServicePlugin {
           // Prefix-only word (matching the caret-at-end semantics of the old
           // heuristic LSP): a caret right after `<Card ` completes an empty
           // word, not the `title` that happens to start at the offset.
-          const lastWord = linePrefix.match(/[a-zA-Z_$][\w$]*$/)?.[0] || '';
-          const wordRegex = new RegExp(`^${escapeRegex(lastWord)}`);
+          const lastWord = lastWordPrefix(linePrefix);
+          const wordPrefix = lastWord;
 
           const contextKind = classifyCompletionContext(originalText, srcOffset);
 
@@ -243,12 +315,12 @@ export function createCompletionPlugin(): LanguageServicePlugin {
           );
 
           if (contextKind === 'attr') {
-            const items = buildAttributeItems(originalText, srcOffset, wordRegex);
+            const items = buildAttributeItems(originalText, srcOffset, wordPrefix);
             return items.length > 0 ? { isIncomplete: true, items } : undefined;
           }
 
           if (contextKind === 'expr') {
-            const items = buildExpressionItems(originalText, wordRegex);
+            const items = buildExpressionItems(originalText, wordPrefix);
             return items.length > 0 ? { isIncomplete: true, items } : undefined;
           }
 
@@ -256,7 +328,7 @@ export function createCompletionPlugin(): LanguageServicePlugin {
           if (contextKind === 'tag-open') {
             const items: any[] = [];
             for (const tag of HTML_ELEMENTS) {
-              if (!wordRegex.test(tag)) {
+              if (!tag.startsWith(wordPrefix)) {
                 continue;
               }
               items.push({
@@ -274,7 +346,7 @@ export function createCompletionPlugin(): LanguageServicePlugin {
               });
             }
             for (const tag of INTRINSIC_TAGS) {
-              if (wordRegex.test(tag)) {
+              if (tag.startsWith(wordPrefix)) {
                 items.push({
                   label: tag,
                   kind: CompletionItemKind.Class,
@@ -286,7 +358,7 @@ export function createCompletionPlugin(): LanguageServicePlugin {
             }
             const components = scanComponentUsages(originalText);
             for (const [name] of components) {
-              if (wordRegex.test(name)) {
+              if (name.startsWith(wordPrefix)) {
                 items.push({
                   label: name,
                   kind: CompletionItemKind.Class,
@@ -311,12 +383,12 @@ export function createCompletionPlugin(): LanguageServicePlugin {
   };
 }
 
-function buildAttributeItems(source: string, offset: number, wordRegex: RegExp): any[] {
+function buildAttributeItems(source: string, offset: number, wordPrefix: string): any[] {
   const items: any[] = [];
   const seen = new Set<string>();
 
   const push = (label: string, kind: CompletionItemKind, detail: string, docs?: string) => {
-    if (seen.has(label) || !wordRegex.test(label)) {
+    if (seen.has(label) || !label.startsWith(wordPrefix)) {
       return;
     }
     seen.add(label);
@@ -335,13 +407,43 @@ function buildAttributeItems(source: string, offset: number, wordRegex: RegExp):
   const tagStart = before.lastIndexOf('<');
   const tagEnd = source.indexOf('>', tagStart);
   const segment = source.slice(tagStart, tagEnd === -1 ? source.length : tagEnd);
-  const currentTagName = segment.match(/^<\s*([A-Za-z][\w$]*)/)?.[1] ?? null;
+  let tagNameStart = 0;
+  if (segment[tagNameStart] === '<') tagNameStart++;
+  while (tagNameStart < segment.length && (segment[tagNameStart] === ' ' || segment[tagNameStart] === '\t')) tagNameStart++;
+  let tagNameEnd = tagNameStart;
+  if (isAsciiLetter(segment[tagNameStart])) {
+    tagNameEnd++;
+    while (tagNameEnd < segment.length && isWordChar(segment[tagNameEnd])) tagNameEnd++;
+  }
+  const currentTagName = tagNameEnd > tagNameStart ? segment.slice(tagNameStart, tagNameEnd) : null;
 
   const usedNames = new Set<string>();
-  const usedPattern = /([\w$]+)\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g;
-  let usedMatch: RegExpExecArray | null;
-  while ((usedMatch = usedPattern.exec(segment)) !== null) {
-    usedNames.add(usedMatch[1]);
+  let scan = 0;
+  while (scan < segment.length) {
+    while (scan < segment.length && (segment[scan] === ' ' || segment[scan] === '\t' || segment[scan] === '\n' || segment[scan] === '\r')) scan++;
+    const nameStart = scan;
+    while (scan < segment.length && isWordChar(segment[scan])) scan++;
+    if (scan === nameStart) {
+      scan++;
+      continue;
+    }
+    const name = segment.slice(nameStart, scan);
+    while (scan < segment.length && (segment[scan] === ' ' || segment[scan] === '\t' || segment[scan] === '\n' || segment[scan] === '\r')) scan++;
+    if (segment[scan] !== '=') continue;
+    scan++;
+    while (scan < segment.length && (segment[scan] === ' ' || segment[scan] === '\t' || segment[scan] === '\n' || segment[scan] === '\r')) scan++;
+    const quote = segment[scan];
+    if (quote === '"' || quote === "'") {
+      scan++;
+      while (scan < segment.length && segment[scan] !== quote) scan++;
+      if (scan < segment.length) scan++;
+      usedNames.add(name);
+    } else if (quote === '{') {
+      scan++;
+      while (scan < segment.length && segment[scan] !== '}') scan++;
+      if (scan < segment.length) scan++;
+      usedNames.add(name);
+    }
   }
 
   // Inferred props: union of attribute names seen on usages of the current tag
@@ -388,12 +490,12 @@ function buildAttributeItems(source: string, offset: number, wordRegex: RegExp):
   return items;
 }
 
-function buildExpressionItems(source: string, wordRegex: RegExp): any[] {
+function buildExpressionItems(source: string, wordPrefix: string): any[] {
   const items: any[] = [];
   const seen = new Set<string>();
 
   const push = (label: string, kind: CompletionItemKind, detail: string) => {
-    if (seen.has(label) || !wordRegex.test(label)) {
+    if (seen.has(label) || !label.startsWith(wordPrefix)) {
       return;
     }
     seen.add(label);
@@ -405,15 +507,8 @@ function buildExpressionItems(source: string, wordRegex: RegExp): any[] {
   }
 
   // Runtime imports actually used in this file (`import { track } from '@vesk/runtime'`).
-  const importPattern = /import\s*\{([^}]*)\}\s*from\s*['"]@vesk\/runtime['"]/g;
-  let importMatch: RegExpExecArray | null;
-  while ((importMatch = importPattern.exec(source)) !== null) {
-    for (const name of importMatch[1].split(',')) {
-      const trimmed = name.trim();
-      if (trimmed) {
-        push(trimmed, CompletionItemKind.Function, 'Runtime function');
-      }
-    }
+  for (const name of runtimeImportNames(source)) {
+    push(name, CompletionItemKind.Function, 'Runtime function');
   }
 
   push('props', CompletionItemKind.Variable, 'Component parameter');

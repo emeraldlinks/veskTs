@@ -1,0 +1,1958 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vesk API",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "Bench"
+    },
+    {
+      "name": "Cookie Probe"
+    },
+    {
+      "name": "Docs Files"
+    },
+    {
+      "name": "Docs Form"
+    },
+    {
+      "name": "Docs Upload"
+    },
+    {
+      "name": "Echo"
+    },
+    {
+      "name": "Events"
+    },
+    {
+      "name": "Fail"
+    },
+    {
+      "name": "Hello"
+    },
+    {
+      "name": "Module Graph"
+    },
+    {
+      "name": "Mw Cookie"
+    },
+    {
+      "name": "Mw Redirect"
+    },
+    {
+      "name": "Mw Rewrite"
+    },
+    {
+      "name": "Mw Rewrite Target"
+    },
+    {
+      "name": "Mw Scope / Source"
+    },
+    {
+      "name": "Mw Scope / Target"
+    },
+    {
+      "name": "Parity"
+    },
+    {
+      "name": "Posts"
+    },
+    {
+      "name": "Previous Route"
+    },
+    {
+      "name": "Protected"
+    },
+    {
+      "name": "Qr"
+    },
+    {
+      "name": "Slint Probe"
+    }
+  ],
+  "paths": {
+    "/api/bench": {
+      "get": {
+        "operationId": "_bench_GET",
+        "tags": [
+          "Bench"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_b994ce112e"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cookie-probe": {
+      "get": {
+        "operationId": "_cookie-probe_GET",
+        "tags": [
+          "Cookie Probe"
+        ],
+        "parameters": [
+          {
+            "name": "session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "x-probe",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_e420ca7c2a"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs-files": {
+      "post": {
+        "operationId": "_docs-files_POST",
+        "tags": [
+          "Docs Files"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "avatar"
+                ]
+              },
+              "encoding": {
+                "avatar": {
+                  "contentType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "_docs-files_PUT",
+        "tags": [
+          "Docs Files"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 3
+                  }
+                },
+                "required": []
+              },
+              "encoding": {
+                "photos": {
+                  "contentType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs-form": {
+      "post": {
+        "operationId": "_docs-form_POST",
+        "tags": [
+          "Docs Form"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "subscribe": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_37a457383f"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs-upload": {
+      "post": {
+        "operationId": "_docs-upload_POST",
+        "tags": [
+          "Docs Upload"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "tags": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "avatar"
+                ],
+                "additionalProperties": false
+              },
+              "encoding": {
+                "avatar": {
+                  "contentType": "application/octet-stream"
+                },
+                "tags": {
+                  "style": "form",
+                  "explode": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_da7ea5344e"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/echo/{msg}": {
+      "get": {
+        "operationId": "_echo__msg_GET",
+        "tags": [
+          "Echo"
+        ],
+        "parameters": [
+          {
+            "name": "msg",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_ab14d09944"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "operationId": "_events_GET",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_bb72caeb36"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fail": {
+      "get": {
+        "operationId": "_fail_GET",
+        "tags": [
+          "Fail"
+        ],
+        "responses": {
+          "401": {
+            "description": "Response 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hello": {
+      "get": {
+        "operationId": "_hello_GET",
+        "tags": [
+          "Hello"
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_c2db50a954"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "_hello_POST",
+        "tags": [
+          "Hello"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_4293420ce2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/module-graph": {
+      "get": {
+        "operationId": "_module-graph_GET",
+        "tags": [
+          "Module Graph"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/mw-cookie": {
+      "get": {
+        "operationId": "_mw-cookie_GET",
+        "tags": [
+          "Mw Cookie"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_d3dcc2496d"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mw-redirect": {
+      "get": {
+        "operationId": "_mw-redirect_GET",
+        "tags": [
+          "Mw Redirect"
+        ],
+        "responses": {
+          "302": {
+            "description": "Response 302",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mw-rewrite": {
+      "get": {
+        "operationId": "_mw-rewrite_GET",
+        "tags": [
+          "Mw Rewrite"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mw-rewrite-target": {
+      "get": {
+        "operationId": "_mw-rewrite-target_GET",
+        "tags": [
+          "Mw Rewrite Target"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mw-scope/source": {
+      "get": {
+        "operationId": "_mw-scope_source_GET",
+        "tags": [
+          "Mw Scope / Source"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mw-scope/target": {
+      "get": {
+        "operationId": "_mw-scope_target_GET",
+        "tags": [
+          "Mw Scope / Target"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parity": {
+      "get": {
+        "operationId": "_parity_GET",
+        "tags": [
+          "Parity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_9f14f4b6c2"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Response 302",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "post": {
+        "operationId": "_parity_POST",
+        "tags": [
+          "Parity"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_690922aa93"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_7eccfaf3b9"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "_parity_PUT",
+        "tags": [
+          "Parity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_1218c791ad"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts": {
+      "get": {
+        "operationId": "_posts_GET",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "delay",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fail",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/rest_4f77308d29"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Response 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/previous-route": {
+      "get": {
+        "operationId": "_previous-route_GET",
+        "tags": [
+          "Previous Route"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_3eb1ac88c7"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/protected": {
+      "get": {
+        "operationId": "_protected_GET",
+        "tags": [
+          "Protected"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_bfbb323338"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authenticated but not authorized"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/qr": {
+      "get": {
+        "operationId": "_qr_GET",
+        "tags": [
+          "Qr"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slint-probe": {
+      "get": {
+        "operationId": "_slint-probe_GET",
+        "tags": [
+          "Slint Probe"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBody_8b91adf1ed"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "___44136fa355": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "__object_8721bb0f3c": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "__object_b7202ff2cf": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "__type_6b91219962": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "any_d6a7cd2a73": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "append_f792b9ab03": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "apply_34d9da14d3": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "arrayBuffer_0212f19527": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "bind_c6c9ff945d": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "blob_5394b281cf": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "bytes_a6079ba99a": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "call_c6c9ff945d": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "cancel_a864ae7543": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "clone_9140b9277c": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ContactFormBody_6059b13432": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "delete_4fb8929e72": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "entries_3c050327c3": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "forEach_47fa768ed6": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "formData_cbc3539bfe": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "Function_c803710302": {
+        "type": "object",
+        "properties": {
+          "apply": {
+            "$ref": "#/components/schemas/apply_34d9da14d3"
+          },
+          "call": {
+            "$ref": "#/components/schemas/call_c6c9ff945d"
+          },
+          "bind": {
+            "$ref": "#/components/schemas/bind_c6c9ff945d"
+          },
+          "toString": {
+            "$ref": "#/components/schemas/toString_cd8a51f4d4"
+          },
+          "prototype": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "length": {
+            "type": "number"
+          },
+          "arguments": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/Function_c803710302"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apply",
+          "call",
+          "bind",
+          "toString",
+          "prototype",
+          "length",
+          "arguments",
+          "caller",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "get_4e4287155c": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "getReader_4b7b83f3b3": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "getSetCookie_50dc8b3a9a": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "has_5a3fe9c9d1": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "Headers_194e9fe656": {
+        "type": "object",
+        "properties": {
+          "append": {
+            "$ref": "#/components/schemas/append_f792b9ab03"
+          },
+          "delete": {
+            "$ref": "#/components/schemas/delete_4fb8929e72"
+          },
+          "get": {
+            "$ref": "#/components/schemas/get_4e4287155c"
+          },
+          "getSetCookie": {
+            "$ref": "#/components/schemas/getSetCookie_50dc8b3a9a"
+          },
+          "has": {
+            "$ref": "#/components/schemas/has_5a3fe9c9d1"
+          },
+          "set": {
+            "$ref": "#/components/schemas/set_f792b9ab03"
+          },
+          "forEach": {
+            "$ref": "#/components/schemas/forEach_47fa768ed6"
+          },
+          "entries": {
+            "$ref": "#/components/schemas/entries_3c050327c3"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/keys_957460571b"
+          },
+          "values": {
+            "$ref": "#/components/schemas/values_957460571b"
+          }
+        },
+        "required": [
+          "append",
+          "delete",
+          "get",
+          "getSetCookie",
+          "has",
+          "set",
+          "forEach",
+          "entries",
+          "keys",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "json_bed6203309": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "keys_957460571b": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "pipeThrough_1705cae4a9": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "pipeTo_cb28ff81b0": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ReadableStream_8f225b01aa": {
+        "type": "object",
+        "properties": {
+          "locked": {
+            "type": "boolean"
+          },
+          "cancel": {
+            "$ref": "#/components/schemas/cancel_a864ae7543"
+          },
+          "getReader": {
+            "$ref": "#/components/schemas/getReader_4b7b83f3b3"
+          },
+          "pipeThrough": {
+            "$ref": "#/components/schemas/pipeThrough_1705cae4a9"
+          },
+          "pipeTo": {
+            "$ref": "#/components/schemas/pipeTo_cb28ff81b0"
+          },
+          "tee": {
+            "$ref": "#/components/schemas/tee_302b63bbb7"
+          }
+        },
+        "required": [
+          "locked",
+          "cancel",
+          "getReader",
+          "pipeThrough",
+          "pipeTo",
+          "tee"
+        ],
+        "additionalProperties": false
+      },
+      "Record_da57c00e8b": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "ResponseBody_0a8059f43b": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/__object_8721bb0f3c"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "avatar",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_1218c791ad": {
+        "type": "object",
+        "properties": {
+          "put": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "params": {
+            "$ref": "#/components/schemas/Record_da57c00e8b"
+          }
+        },
+        "required": [
+          "put",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_33dd2a92ab": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_37a457383f": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "subscribe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "name",
+          "email",
+          "message",
+          "subscribe"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_3dd3bdac47": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/__object_b7202ff2cf"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "photos"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_3eb1ac88c7": {
+        "type": "object",
+        "properties": {
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "x-vesk-previous-route"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "x-return-to"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "query"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "referer"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headers": {
+            "$ref": "#/components/schemas/__type_6b91219962"
+          }
+        },
+        "required": [
+          "previous",
+          "source",
+          "headers"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_4293420ce2": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "received",
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_63e36544e1": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_690922aa93": {
+        "type": "object",
+        "properties": {
+          "tooLarge": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tooLarge"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_7eccfaf3b9": {
+        "type": "object",
+        "properties": {
+          "echoed": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "signed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "echoed",
+          "signed"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_8008e636d2": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_8b91adf1ed": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "orm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "string"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "number"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "bigint"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "boolean"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "symbol"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "undefined"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "object"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "function"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "orm"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_9061383b8e": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "$ref": "#/components/schemas/Headers_194e9fe656"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "redirected": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "number"
+          },
+          "statusText": {
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "cors"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "default"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "opaque"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "opaqueredirect"
+                ]
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "clone": {
+            "$ref": "#/components/schemas/clone_9140b9277c"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadableStream_8f225b01aa"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodyUsed": {
+            "type": "boolean"
+          },
+          "arrayBuffer": {
+            "$ref": "#/components/schemas/arrayBuffer_0212f19527"
+          },
+          "blob": {
+            "$ref": "#/components/schemas/blob_5394b281cf"
+          },
+          "bytes": {
+            "$ref": "#/components/schemas/bytes_a6079ba99a"
+          },
+          "formData": {
+            "$ref": "#/components/schemas/formData_cbc3539bfe"
+          },
+          "json": {
+            "$ref": "#/components/schemas/json_bed6203309"
+          },
+          "text": {
+            "$ref": "#/components/schemas/text_289764bee9"
+          }
+        },
+        "required": [
+          "headers",
+          "ok",
+          "redirected",
+          "status",
+          "statusText",
+          "type",
+          "url",
+          "clone",
+          "body",
+          "bodyUsed",
+          "arrayBuffer",
+          "blob",
+          "bytes",
+          "formData",
+          "json",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_9f14f4b6c2": {
+        "type": "object",
+        "properties": {
+          "plain": {
+            "type": "string"
+          },
+          "notAResponse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plain",
+          "notAResponse"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_ab14d09944": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "method"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_b994ce112e": {
+        "type": "object",
+        "properties": {
+          "isVesk": {
+            "type": "boolean"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "query": {
+            "$ref": "#/components/schemas/Record_da57c00e8b"
+          },
+          "elapsed": {
+            "type": "number"
+          },
+          "ts": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "isVesk",
+          "ip",
+          "protocol",
+          "hostname",
+          "query",
+          "elapsed",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_bb72caeb36": {
+        "type": "object",
+        "properties": {
+          "booted": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "hits": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessionDirect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "booted",
+          "hits",
+          "session",
+          "sessionDirect"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_bfbb323338": {
+        "type": "object",
+        "properties": {
+          "secure": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pluginValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "secure",
+          "user",
+          "service",
+          "pluginValue"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_c2db50a954": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_d3dcc2496d": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_da7ea5344e": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/__object_8721bb0f3c"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "title",
+          "tags",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "ResponseBody_e420ca7c2a": {
+        "type": "object",
+        "properties": {
+          "get": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direct": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Function_c803710302"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headerMap": {
+            "type": "boolean"
+          },
+          "headerSize": {
+            "type": "number"
+          },
+          "headerAmbient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "get",
+          "direct",
+          "header",
+          "headerMap",
+          "headerSize",
+          "headerAmbient"
+        ],
+        "additionalProperties": false
+      },
+      "rest_4f77308d29": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "excerpt",
+          "author",
+          "tags",
+          "date"
+        ],
+        "additionalProperties": false
+      },
+      "set_f792b9ab03": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "tee_302b63bbb7": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "text_289764bee9": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "toString_cd8a51f4d4": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "unknown_b23a6a8439": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "UploadFormBody_96e4123cc9": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "format": "binary"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "avatar"
+        ],
+        "additionalProperties": false
+      },
+      "values_957460571b": {
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Session cookie set by the application login route."
+      }
+    }
+  }
+}

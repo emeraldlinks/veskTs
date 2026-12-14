@@ -1,0 +1,6884 @@
+{
+  "schemaVersion": 1,
+  "projectId": "5b56aac60f286d5e08bf9aca6df3e8a42829121ad4f5d784e822fa1f134213e9",
+  "sourceHash": "75ed407405cf087b581a41ccc663724d37782566d479896a2e3e0ef07db6bbea",
+  "generatorVersion": "vesk-docs@3",
+  "routes": [
+    {
+      "id": "_bench",
+      "path": "/bench",
+      "openApiPath": "/api/bench",
+      "sourceFile": "/root/vesk/test-app/app/api/bench/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/bench/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_bench_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Bench"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_b994ce112e"
+              },
+              "schemaRef": "ResponseBody_b994ce112e",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_b994ce112e"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/bench/route.ts",
+                  "line": 16,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/bench/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/bench/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_cookie-probe",
+      "path": "/cookie-probe",
+      "openApiPath": "/api/cookie-probe",
+      "sourceFile": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_cookie-probe_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Cookie Probe"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [
+            {
+              "name": "session",
+              "location": "cookie",
+              "required": false,
+              "description": null,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+                  "line": 6,
+                  "column": 10
+                },
+                "reason": "Referenced from the handler body"
+              }
+            },
+            {
+              "name": "x-probe",
+              "location": "header",
+              "required": false,
+              "description": null,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+                  "line": 8,
+                  "column": 13
+                },
+                "reason": "Referenced from the handler body"
+              }
+            }
+          ],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_e420ca7c2a"
+              },
+              "schemaRef": "ResponseBody_e420ca7c2a",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_e420ca7c2a"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+                  "line": 5,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_docs-files",
+      "path": "/docs-files",
+      "openApiPath": "/api/docs-files",
+      "sourceFile": "/root/vesk/test-app/app/api/docs-files/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_docs-files_POST",
+          "method": "POST",
+          "handler": "POST",
+          "tags": [
+            "Docs Files"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "multipart/form-data",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "required": [
+                "avatar"
+              ]
+            },
+            "schemaRef": null,
+            "inline": true,
+            "encoding": {
+              "avatar": {
+                "contentType": "application/octet-stream"
+              }
+            },
+            "provenance": {
+              "certainty": "explicit",
+              "value": {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "avatar"
+                ]
+              },
+              "source": {
+                "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+                "line": 4,
+                "column": 23
+              }
+            }
+          },
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+              },
+              "schemaRef": "ResponseBody_9061383b8e",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+                  "line": 5,
+                  "column": 34
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        },
+        {
+          "id": "_docs-files_PUT",
+          "method": "PUT",
+          "handler": "PUT",
+          "tags": [
+            "Docs Files"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "multipart/form-data",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "photos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "maxItems": 3
+                }
+              },
+              "required": []
+            },
+            "schemaRef": null,
+            "inline": true,
+            "encoding": {
+              "photos": {
+                "contentType": "application/octet-stream"
+              }
+            },
+            "provenance": {
+              "certainty": "explicit",
+              "value": {
+                "type": "object",
+                "properties": {
+                  "photos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 3
+                  }
+                },
+                "required": []
+              },
+              "source": {
+                "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+                "line": 14,
+                "column": 23
+              }
+            }
+          },
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+              },
+              "schemaRef": "ResponseBody_9061383b8e",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+                  "line": 15,
+                  "column": 34
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+              "line": 13,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_docs-form",
+      "path": "/docs-form",
+      "openApiPath": "/api/docs-form",
+      "sourceFile": "/root/vesk/test-app/app/api/docs-form/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_docs-form_POST",
+          "method": "POST",
+          "handler": "POST",
+          "tags": [
+            "Docs Form"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "application/x-www-form-urlencoded",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "subscribe": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "email"
+              ],
+              "additionalProperties": false
+            },
+            "schemaRef": "ContactFormBody_6059b13432",
+            "inline": true,
+            "provenance": {
+              "certainty": "explicit",
+              "value": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "subscribe": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              "source": {
+                "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+                "line": 11,
+                "column": 21
+              }
+            }
+          },
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_37a457383f"
+              },
+              "schemaRef": "ResponseBody_37a457383f",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_37a457383f"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+                  "line": 12,
+                  "column": 2
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+              "line": 10,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_docs-upload",
+      "path": "/docs-upload",
+      "openApiPath": "/api/docs-upload",
+      "sourceFile": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_docs-upload_POST",
+          "method": "POST",
+          "handler": "POST",
+          "tags": [
+            "Docs Upload"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "multipart/form-data",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "avatar": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "tags": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "avatar"
+              ],
+              "additionalProperties": false
+            },
+            "schemaRef": "UploadFormBody_96e4123cc9",
+            "inline": true,
+            "encoding": {
+              "avatar": {
+                "contentType": "application/octet-stream"
+              },
+              "tags": {
+                "style": "form",
+                "explode": true
+              }
+            },
+            "provenance": {
+              "certainty": "explicit",
+              "value": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "tags": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "avatar"
+                ],
+                "additionalProperties": false
+              },
+              "source": {
+                "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+                "line": 10,
+                "column": 21
+              }
+            }
+          },
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_da7ea5344e"
+              },
+              "schemaRef": "ResponseBody_da7ea5344e",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_da7ea5344e"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+                  "line": 13,
+                  "column": 2
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+              "line": 9,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_echo__msg",
+      "path": "/echo/:msg",
+      "openApiPath": "/api/echo/{msg}",
+      "sourceFile": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+        "line": 3,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_echo__msg_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Echo"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [
+            {
+              "name": "msg",
+              "location": "path",
+              "required": true,
+              "description": null,
+              "schema": {
+                "type": "string"
+              },
+              "provenance": {
+                "certainty": "explicit",
+                "value": {
+                  "type": "string"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+                  "line": 3,
+                  "column": 1
+                }
+              }
+            }
+          ],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_ab14d09944"
+              },
+              "schemaRef": "ResponseBody_ab14d09944",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_ab14d09944"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+                  "line": 5,
+                  "column": 2
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+          "line": 3,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_events",
+      "path": "/events",
+      "openApiPath": "/api/events",
+      "sourceFile": "/root/vesk/test-app/app/api/events/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/events/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_events_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Events"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_bb72caeb36"
+              },
+              "schemaRef": "ResponseBody_bb72caeb36",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_bb72caeb36"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/events/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/events/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/events/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_fail",
+      "path": "/fail",
+      "openApiPath": "/api/fail",
+      "sourceFile": "/root/vesk/test-app/app/api/fail/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/fail/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_fail_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Fail"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 401,
+              "description": "Response 401",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+              },
+              "schemaRef": "ResponseBody_33dd2a92ab",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/fail/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/fail/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/fail/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_hello",
+      "path": "/hello",
+      "openApiPath": "/api/hello",
+      "sourceFile": "/root/vesk/test-app/app/api/hello/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/hello/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_hello_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Hello"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 201,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [
+                {
+                  "name": "session",
+                  "options": {
+                    "httpOnly": true,
+                    "secure": true,
+                    "path": "/",
+                    "maxAge": 3600
+                  },
+                  "provenance": {
+                    "certainty": "inferred",
+                    "value": {
+                      "httpOnly": true,
+                      "secure": true,
+                      "path": "/",
+                      "maxAge": 3600
+                    },
+                    "source": {
+                      "file": "/root/vesk/test-app/app/api/hello/route.ts",
+                      "line": 4,
+                      "column": 3
+                    },
+                    "reason": "Cookie options only; value omitted"
+                  }
+                }
+              ],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_c2db50a954"
+              },
+              "schemaRef": "ResponseBody_c2db50a954",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_c2db50a954"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/hello/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/hello/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        },
+        {
+          "id": "_hello_POST",
+          "method": "POST",
+          "handler": "POST",
+          "tags": [
+            "Hello"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "application/json",
+            "required": true,
+            "schema": {},
+            "schemaRef": null,
+            "provenance": {
+              "certainty": "unknown",
+              "value": {},
+              "source": {
+                "file": "/root/vesk/test-app/app/api/hello/route.ts",
+                "line": 11,
+                "column": 22
+              },
+              "reason": "No typed body source found"
+            }
+          },
+          "responses": [
+            {
+              "status": 201,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [
+                {
+                  "name": "posted",
+                  "options": {},
+                  "provenance": {
+                    "certainty": "inferred",
+                    "value": {},
+                    "source": {
+                      "file": "/root/vesk/test-app/app/api/hello/route.ts",
+                      "line": 12,
+                      "column": 3
+                    },
+                    "reason": "Cookie options only; value omitted"
+                  }
+                }
+              ],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_4293420ce2"
+              },
+              "schemaRef": "ResponseBody_4293420ce2",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_4293420ce2"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/hello/route.ts",
+                  "line": 12,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/hello/route.ts",
+              "line": 10,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/hello/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_module-graph",
+      "path": "/module-graph",
+      "openApiPath": "/api/module-graph",
+      "sourceFile": "/root/vesk/test-app/app/api/module-graph/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_module-graph_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Module Graph"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [],
+              "headers": [],
+              "cookies": [],
+              "schema": null,
+              "schemaRef": null,
+              "provenance": {
+                "certainty": "unknown",
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+                  "line": 3,
+                  "column": 14
+                },
+                "reason": "No explicit response found"
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+              "line": 3,
+              "column": 14
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-cookie",
+      "path": "/mw-cookie",
+      "openApiPath": "/api/mw-cookie",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-cookie_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Cookie"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_d3dcc2496d"
+              },
+              "schemaRef": "ResponseBody_d3dcc2496d",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_d3dcc2496d"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-redirect",
+      "path": "/mw-redirect",
+      "openApiPath": "/api/mw-redirect",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-redirect_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Redirect"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 302,
+              "description": "Response 302",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [
+                {
+                  "name": "redirect_seen",
+                  "options": {
+                    "path": "/",
+                    "httpOnly": false,
+                    "secure": false
+                  },
+                  "provenance": {
+                    "certainty": "inferred",
+                    "value": {
+                      "path": "/",
+                      "httpOnly": false,
+                      "secure": false
+                    },
+                    "source": {
+                      "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+                      "line": 4,
+                      "column": 3
+                    },
+                    "reason": "Cookie options only; value omitted"
+                  }
+                }
+              ],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+              },
+              "schemaRef": "ResponseBody_63e36544e1",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-rewrite",
+      "path": "/mw-rewrite",
+      "openApiPath": "/api/mw-rewrite",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-rewrite_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Rewrite"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+              },
+              "schemaRef": "ResponseBody_63e36544e1",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-rewrite-target",
+      "path": "/mw-rewrite-target",
+      "openApiPath": "/api/mw-rewrite-target",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-rewrite-target_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Rewrite Target"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+              },
+              "schemaRef": "ResponseBody_8008e636d2",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-scope_source",
+      "path": "/mw-scope/source",
+      "openApiPath": "/api/mw-scope/source",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-scope_source_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Scope / Source"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+              },
+              "schemaRef": "ResponseBody_63e36544e1",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_mw-scope_target",
+      "path": "/mw-scope/target",
+      "openApiPath": "/api/mw-scope/target",
+      "sourceFile": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_mw-scope_target_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Mw Scope / Target"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+              },
+              "schemaRef": "ResponseBody_8008e636d2",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_parity",
+      "path": "/parity",
+      "openApiPath": "/api/parity",
+      "sourceFile": "/root/vesk/test-app/app/api/parity/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_parity_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Parity"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 302,
+              "description": "Response 302",
+              "contentTypes": [
+                "text/plain"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {},
+              "schemaRef": null,
+              "provenance": {
+                "certainty": "unknown",
+                "value": {},
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 24,
+                  "column": 45
+                },
+                "reason": "No response body source found"
+              }
+            },
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_9f14f4b6c2"
+              },
+              "schemaRef": "ResponseBody_9f14f4b6c2",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_9f14f4b6c2"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 25,
+                  "column": 3
+                }
+              }
+            },
+            {
+              "status": 404,
+              "description": "Not Found",
+              "contentTypes": [],
+              "headers": [],
+              "cookies": [],
+              "schema": null,
+              "schemaRef": null,
+              "provenance": {
+                "certainty": "inferred",
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 23,
+                  "column": 45
+                },
+                "reason": "Thrown response helper"
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/parity/route.ts",
+              "line": 21,
+              "column": 1
+            }
+          }
+        },
+        {
+          "id": "_parity_POST",
+          "method": "POST",
+          "handler": "POST",
+          "tags": [
+            "Parity"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": {
+            "contentType": "application/json",
+            "required": true,
+            "schema": {},
+            "schemaRef": null,
+            "provenance": {
+              "certainty": "unknown",
+              "value": {},
+              "source": {
+                "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                "line": 29,
+                "column": 22
+              },
+              "reason": "No typed body source found"
+            }
+          },
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_690922aa93"
+              },
+              "schemaRef": "ResponseBody_690922aa93",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_690922aa93"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 31,
+                  "column": 5
+                }
+              }
+            },
+            {
+              "status": 201,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_7eccfaf3b9"
+              },
+              "schemaRef": "ResponseBody_7eccfaf3b9",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_7eccfaf3b9"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 33,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/parity/route.ts",
+              "line": 28,
+              "column": 1
+            }
+          }
+        },
+        {
+          "id": "_parity_PUT",
+          "method": "PUT",
+          "handler": "PUT",
+          "tags": [
+            "Parity"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_1218c791ad"
+              },
+              "schemaRef": "ResponseBody_1218c791ad",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_1218c791ad"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/parity/route.ts",
+                  "line": 38,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/parity/route.ts",
+              "line": 36,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/parity/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_posts",
+      "path": "/posts",
+      "openApiPath": "/api/posts",
+      "sourceFile": "/root/vesk/test-app/app/api/posts/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/posts/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_posts_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Posts"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [
+            {
+              "name": "delay",
+              "location": "query",
+              "required": true,
+              "description": null,
+              "schema": {
+                "type": "string"
+              },
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "type": "string"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/posts/route.ts",
+                  "line": 68,
+                  "column": 32
+                },
+                "reason": "Referenced from the handler body"
+              }
+            },
+            {
+              "name": "fail",
+              "location": "query",
+              "required": true,
+              "description": null,
+              "schema": {
+                "type": "string"
+              },
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "type": "string"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/posts/route.ts",
+                  "line": 71,
+                  "column": 35
+                },
+                "reason": "Referenced from the handler body"
+              }
+            },
+            {
+              "name": "limit",
+              "location": "query",
+              "required": true,
+              "description": null,
+              "schema": {
+                "type": "string"
+              },
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "type": "string"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/posts/route.ts",
+                  "line": 76,
+                  "column": 32
+                },
+                "reason": "Referenced from the handler body"
+              }
+            }
+          ],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 503,
+              "description": "Response 503",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+              },
+              "schemaRef": "ResponseBody_33dd2a92ab",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/posts/route.ts",
+                  "line": 73,
+                  "column": 3
+                }
+              }
+            },
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/rest_4f77308d29"
+                }
+              },
+              "schemaRef": null,
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/rest_4f77308d29"
+                  }
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/posts/route.ts",
+                  "line": 78,
+                  "column": 2
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/posts/route.ts",
+              "line": 67,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/posts/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_previous-route",
+      "path": "/previous-route",
+      "openApiPath": "/api/previous-route",
+      "sourceFile": "/root/vesk/test-app/app/api/previous-route/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_previous-route_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Previous Route"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_3eb1ac88c7"
+              },
+              "schemaRef": "ResponseBody_3eb1ac88c7",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_3eb1ac88c7"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+                  "line": 4,
+                  "column": 2
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_protected",
+      "path": "/protected",
+      "openApiPath": "/api/protected",
+      "sourceFile": "/root/vesk/test-app/app/api/protected/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/protected/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_protected_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Protected"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_bfbb323338"
+              },
+              "schemaRef": "ResponseBody_bfbb323338",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_bfbb323338"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/protected/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [
+            {
+              "scheme": "sessionCookie",
+              "scopes": [],
+              "provenance": {
+                "certainty": "inferred",
+                "value": [],
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/protected/route.ts",
+                  "line": 3,
+                  "column": 1
+                },
+                "reason": "Reads an authenticated locals.user value"
+              }
+            }
+          ],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/protected/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/protected/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_qr",
+      "path": "/qr",
+      "openApiPath": "/api/qr",
+      "sourceFile": "/root/vesk/test-app/app/api/qr/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/qr/route.ts",
+        "line": 18,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_qr_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Qr"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+              },
+              "schemaRef": "ResponseBody_9061383b8e",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/qr/route.ts",
+                  "line": 110,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/qr/route.ts",
+              "line": 92,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/qr/route.ts",
+          "line": 18,
+          "column": 1
+        }
+      }
+    },
+    {
+      "id": "_slint-probe",
+      "path": "/slint-probe",
+      "openApiPath": "/api/slint-probe",
+      "sourceFile": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+      "sourceLocation": {
+        "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+        "line": 1,
+        "column": 1
+      },
+      "operations": [
+        {
+          "id": "_slint-probe_GET",
+          "method": "GET",
+          "handler": "GET",
+          "tags": [
+            "Slint Probe"
+          ],
+          "summary": null,
+          "description": null,
+          "parameters": [],
+          "requestBody": null,
+          "responses": [
+            {
+              "status": 200,
+              "description": "Successful response",
+              "contentTypes": [
+                "application/json"
+              ],
+              "headers": [],
+              "cookies": [],
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody_8b91adf1ed"
+              },
+              "schemaRef": "ResponseBody_8b91adf1ed",
+              "provenance": {
+                "certainty": "inferred",
+                "value": {
+                  "$ref": "#/components/schemas/ResponseBody_8b91adf1ed"
+                },
+                "source": {
+                  "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            }
+          ],
+          "security": [],
+          "middleware": [],
+          "provenance": {
+            "certainty": "explicit",
+            "source": {
+              "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+              "line": 3,
+              "column": 1
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+          "line": 1,
+          "column": 1
+        }
+      }
+    }
+  ],
+  "schemas": [
+    {
+      "id": "___44136fa355",
+      "name": "{}",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/events/route.ts",
+        "line": 7,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "unknown_b23a6a8439"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/events/route.ts",
+          "line": 7,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "__object_8721bb0f3c",
+      "name": "__object",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 8,
+        "column": 11
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 8,
+          "column": 11
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "size",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "__object_b7202ff2cf",
+      "name": "__object",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 18,
+        "column": 31
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 18,
+          "column": 31
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "name",
+            "size"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "__type_6b91219962",
+      "name": "__type",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es2019.object.d.ts",
+        "line": 26,
+        "column": 73
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es2019.object.d.ts",
+          "line": 26,
+          "column": 73
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "any_d6a7cd2a73",
+      "name": "any",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 301,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3",
+        "call_c6c9ff945d",
+        "bind_c6c9ff945d",
+        "toString_cd8a51f4d4"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 301,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "append_f792b9ab03",
+      "name": "append",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17767,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17767,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "apply_34d9da14d3",
+      "name": "apply",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 281,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 281,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "arrayBuffer_0212f19527",
+      "name": "arrayBuffer",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4472,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4472,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "bind_c6c9ff945d",
+      "name": "bind",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 296,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3",
+        "call_c6c9ff945d"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 296,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "blob_5394b281cf",
+      "name": "blob",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4474,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4474,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "bytes_a6079ba99a",
+      "name": "bytes",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4476,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527",
+        "blob_5394b281cf"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4476,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "call_c6c9ff945d",
+      "name": "call",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 288,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 288,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "cancel_a864ae7543",
+      "name": "cancel",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25819,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25819,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "clone_9140b9277c",
+      "name": "clone",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 26364,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 26364,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ContactFormBody_6059b13432",
+      "name": "ContactFormBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+        "line": 11,
+        "column": 36
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+          "line": 11,
+          "column": 36
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "subscribe": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "email"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "delete_4fb8929e72",
+      "name": "delete",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17773,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17773,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "entries_3c050327c3",
+      "name": "entries",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+        "line": 190,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+          "line": 190,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "forEach_47fa768ed6",
+      "name": "forEach",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17798,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17798,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "formData_cbc3539bfe",
+      "name": "formData",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4478,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527",
+        "blob_5394b281cf",
+        "bytes_a6079ba99a"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4478,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "Function_c803710302",
+      "name": "Function",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 275,
+        "column": 1
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "apply": {
+            "$ref": "#/components/schemas/apply_34d9da14d3"
+          },
+          "call": {
+            "$ref": "#/components/schemas/call_c6c9ff945d"
+          },
+          "bind": {
+            "$ref": "#/components/schemas/bind_c6c9ff945d"
+          },
+          "toString": {
+            "$ref": "#/components/schemas/toString_cd8a51f4d4"
+          },
+          "prototype": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "length": {
+            "type": "number"
+          },
+          "arguments": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/Function_c803710302"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apply",
+          "call",
+          "bind",
+          "toString",
+          "prototype",
+          "length",
+          "arguments",
+          "caller",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3",
+        "call_c6c9ff945d",
+        "bind_c6c9ff945d",
+        "toString_cd8a51f4d4",
+        "any_d6a7cd2a73"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 275,
+          "column": 1
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "apply": {
+              "$ref": "#/components/schemas/apply_34d9da14d3"
+            },
+            "call": {
+              "$ref": "#/components/schemas/call_c6c9ff945d"
+            },
+            "bind": {
+              "$ref": "#/components/schemas/bind_c6c9ff945d"
+            },
+            "toString": {
+              "$ref": "#/components/schemas/toString_cd8a51f4d4"
+            },
+            "prototype": {
+              "$ref": "#/components/schemas/any_d6a7cd2a73"
+            },
+            "length": {
+              "type": "number"
+            },
+            "arguments": {
+              "$ref": "#/components/schemas/any_d6a7cd2a73"
+            },
+            "caller": {
+              "$ref": "#/components/schemas/Function_c803710302"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "apply",
+            "call",
+            "bind",
+            "toString",
+            "prototype",
+            "length",
+            "arguments",
+            "caller",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "get_4e4287155c",
+      "name": "get",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17779,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17779,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "getReader_4b7b83f3b3",
+      "name": "getReader",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25825,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25825,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "getSetCookie_50dc8b3a9a",
+      "name": "getSetCookie",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17785,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17785,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "has_5a3fe9c9d1",
+      "name": "has",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17791,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17791,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "Headers_194e9fe656",
+      "name": "Headers",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17761,
+        "column": 1
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "append": {
+            "$ref": "#/components/schemas/append_f792b9ab03"
+          },
+          "delete": {
+            "$ref": "#/components/schemas/delete_4fb8929e72"
+          },
+          "get": {
+            "$ref": "#/components/schemas/get_4e4287155c"
+          },
+          "getSetCookie": {
+            "$ref": "#/components/schemas/getSetCookie_50dc8b3a9a"
+          },
+          "has": {
+            "$ref": "#/components/schemas/has_5a3fe9c9d1"
+          },
+          "set": {
+            "$ref": "#/components/schemas/set_f792b9ab03"
+          },
+          "forEach": {
+            "$ref": "#/components/schemas/forEach_47fa768ed6"
+          },
+          "entries": {
+            "$ref": "#/components/schemas/entries_3c050327c3"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/keys_957460571b"
+          },
+          "values": {
+            "$ref": "#/components/schemas/values_957460571b"
+          }
+        },
+        "required": [
+          "append",
+          "delete",
+          "get",
+          "getSetCookie",
+          "has",
+          "set",
+          "forEach",
+          "entries",
+          "keys",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17761,
+          "column": 1
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "append": {
+              "$ref": "#/components/schemas/append_f792b9ab03"
+            },
+            "delete": {
+              "$ref": "#/components/schemas/delete_4fb8929e72"
+            },
+            "get": {
+              "$ref": "#/components/schemas/get_4e4287155c"
+            },
+            "getSetCookie": {
+              "$ref": "#/components/schemas/getSetCookie_50dc8b3a9a"
+            },
+            "has": {
+              "$ref": "#/components/schemas/has_5a3fe9c9d1"
+            },
+            "set": {
+              "$ref": "#/components/schemas/set_f792b9ab03"
+            },
+            "forEach": {
+              "$ref": "#/components/schemas/forEach_47fa768ed6"
+            },
+            "entries": {
+              "$ref": "#/components/schemas/entries_3c050327c3"
+            },
+            "keys": {
+              "$ref": "#/components/schemas/keys_957460571b"
+            },
+            "values": {
+              "$ref": "#/components/schemas/values_957460571b"
+            }
+          },
+          "required": [
+            "append",
+            "delete",
+            "get",
+            "getSetCookie",
+            "has",
+            "set",
+            "forEach",
+            "entries",
+            "keys",
+            "values"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "json_bed6203309",
+      "name": "json",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4480,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527",
+        "blob_5394b281cf",
+        "bytes_a6079ba99a",
+        "formData_cbc3539bfe"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4480,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "keys_957460571b",
+      "name": "keys",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+        "line": 192,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+          "line": 192,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "pipeThrough_1705cae4a9",
+      "name": "pipeThrough",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25833,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25833,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "pipeTo_cb28ff81b0",
+      "name": "pipeTo",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25839,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25839,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ReadableStream_8f225b01aa",
+      "name": "ReadableStream",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25807,
+        "column": 1
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "locked": {
+            "type": "boolean"
+          },
+          "cancel": {
+            "$ref": "#/components/schemas/cancel_a864ae7543"
+          },
+          "getReader": {
+            "$ref": "#/components/schemas/getReader_4b7b83f3b3"
+          },
+          "pipeThrough": {
+            "$ref": "#/components/schemas/pipeThrough_1705cae4a9"
+          },
+          "pipeTo": {
+            "$ref": "#/components/schemas/pipeTo_cb28ff81b0"
+          },
+          "tee": {
+            "$ref": "#/components/schemas/tee_302b63bbb7"
+          }
+        },
+        "required": [
+          "locked",
+          "cancel",
+          "getReader",
+          "pipeThrough",
+          "pipeTo",
+          "tee"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25807,
+          "column": 1
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "locked": {
+              "type": "boolean"
+            },
+            "cancel": {
+              "$ref": "#/components/schemas/cancel_a864ae7543"
+            },
+            "getReader": {
+              "$ref": "#/components/schemas/getReader_4b7b83f3b3"
+            },
+            "pipeThrough": {
+              "$ref": "#/components/schemas/pipeThrough_1705cae4a9"
+            },
+            "pipeTo": {
+              "$ref": "#/components/schemas/pipeTo_cb28ff81b0"
+            },
+            "tee": {
+              "$ref": "#/components/schemas/tee_302b63bbb7"
+            }
+          },
+          "required": [
+            "locked",
+            "cancel",
+            "getReader",
+            "pipeThrough",
+            "pipeTo",
+            "tee"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "Record_da57c00e8b",
+      "name": "Record",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 1613,
+        "column": 1
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 1613,
+          "column": 1
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_0a8059f43b",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 6,
+        "column": 27
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/__object_8721bb0f3c"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "avatar",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "__object_8721bb0f3c"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 6,
+          "column": 27
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "avatar": {
+              "$ref": "#/components/schemas/__object_8721bb0f3c"
+            },
+            "bytes": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ok",
+            "avatar",
+            "bytes"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_1218c791ad",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 38,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "put": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "params": {
+            "$ref": "#/components/schemas/Record_da57c00e8b"
+          }
+        },
+        "required": [
+          "put",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "Record_da57c00e8b"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/parity/route.ts",
+          "line": 38,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "put": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "params": {
+              "$ref": "#/components/schemas/Record_da57c00e8b"
+            }
+          },
+          "required": [
+            "put",
+            "params"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_33dd2a92ab",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/fail/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/fail/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_37a457383f",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+        "line": 12,
+        "column": 27
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "subscribe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "name",
+          "email",
+          "message",
+          "subscribe"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+          "line": 12,
+          "column": 27
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "subscribe": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "ok",
+            "name",
+            "email",
+            "message",
+            "subscribe"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_3dd3bdac47",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 16,
+        "column": 27
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/__object_b7202ff2cf"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "photos"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "__object_b7202ff2cf"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 16,
+          "column": 27
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "photos": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/__object_b7202ff2cf"
+              }
+            }
+          },
+          "required": [
+            "ok",
+            "photos"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_3eb1ac88c7",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+        "line": 4,
+        "column": 23
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "x-vesk-previous-route"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "x-return-to"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "query"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "referer"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headers": {
+            "$ref": "#/components/schemas/__type_6b91219962"
+          }
+        },
+        "required": [
+          "previous",
+          "source",
+          "headers"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "__type_6b91219962"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+          "line": 4,
+          "column": 23
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "x-vesk-previous-route"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "x-return-to"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "query"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "referer"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "headers": {
+              "$ref": "#/components/schemas/__type_6b91219962"
+            }
+          },
+          "required": [
+            "previous",
+            "source",
+            "headers"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_4293420ce2",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/hello/route.ts",
+        "line": 12,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "received",
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "unknown_b23a6a8439"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/hello/route.ts",
+          "line": 12,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "received": {
+              "$ref": "#/components/schemas/unknown_b23a6a8439"
+            },
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "received",
+            "ok"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_63e36544e1",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_690922aa93",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 31,
+        "column": 12
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tooLarge": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tooLarge"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/parity/route.ts",
+          "line": 31,
+          "column": 12
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "tooLarge": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "tooLarge"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_7eccfaf3b9",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 33,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "echoed": {
+            "$ref": "#/components/schemas/any_d6a7cd2a73"
+          },
+          "signed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "echoed",
+          "signed"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "any_d6a7cd2a73"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/parity/route.ts",
+          "line": 33,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "echoed": {
+              "$ref": "#/components/schemas/any_d6a7cd2a73"
+            },
+            "signed": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "echoed",
+            "signed"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_8008e636d2",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "target"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_8b91adf1ed",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+        "line": 4,
+        "column": 24
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "orm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "string"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "number"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "bigint"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "boolean"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "symbol"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "undefined"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "object"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "function"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "orm"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+          "line": 4,
+          "column": 24
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "orm": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "string"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "number"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "bigint"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "boolean"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "symbol"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "undefined"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "object"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "function"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "ok",
+            "orm"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_9061383b8e",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+        "line": 5,
+        "column": 41
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "$ref": "#/components/schemas/Headers_194e9fe656"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "redirected": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "number"
+          },
+          "statusText": {
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "cors"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "default"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "opaque"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "opaqueredirect"
+                ]
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "clone": {
+            "$ref": "#/components/schemas/clone_9140b9277c"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadableStream_8f225b01aa"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodyUsed": {
+            "type": "boolean"
+          },
+          "arrayBuffer": {
+            "$ref": "#/components/schemas/arrayBuffer_0212f19527"
+          },
+          "blob": {
+            "$ref": "#/components/schemas/blob_5394b281cf"
+          },
+          "bytes": {
+            "$ref": "#/components/schemas/bytes_a6079ba99a"
+          },
+          "formData": {
+            "$ref": "#/components/schemas/formData_cbc3539bfe"
+          },
+          "json": {
+            "$ref": "#/components/schemas/json_bed6203309"
+          },
+          "text": {
+            "$ref": "#/components/schemas/text_289764bee9"
+          }
+        },
+        "required": [
+          "headers",
+          "ok",
+          "redirected",
+          "status",
+          "statusText",
+          "type",
+          "url",
+          "clone",
+          "body",
+          "bodyUsed",
+          "arrayBuffer",
+          "blob",
+          "bytes",
+          "formData",
+          "json",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527",
+        "blob_5394b281cf",
+        "bytes_a6079ba99a",
+        "formData_cbc3539bfe",
+        "json_bed6203309",
+        "text_289764bee9"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+          "line": 5,
+          "column": 41
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "headers": {
+              "$ref": "#/components/schemas/Headers_194e9fe656"
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "redirected": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "number"
+            },
+            "statusText": {
+              "type": "string"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "basic"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "cors"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "default"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "error"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "opaque"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "opaqueredirect"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "type": "string"
+            },
+            "clone": {
+              "$ref": "#/components/schemas/clone_9140b9277c"
+            },
+            "body": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReadableStream_8f225b01aa"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "bodyUsed": {
+              "type": "boolean"
+            },
+            "arrayBuffer": {
+              "$ref": "#/components/schemas/arrayBuffer_0212f19527"
+            },
+            "blob": {
+              "$ref": "#/components/schemas/blob_5394b281cf"
+            },
+            "bytes": {
+              "$ref": "#/components/schemas/bytes_a6079ba99a"
+            },
+            "formData": {
+              "$ref": "#/components/schemas/formData_cbc3539bfe"
+            },
+            "json": {
+              "$ref": "#/components/schemas/json_bed6203309"
+            },
+            "text": {
+              "$ref": "#/components/schemas/text_289764bee9"
+            }
+          },
+          "required": [
+            "headers",
+            "ok",
+            "redirected",
+            "status",
+            "statusText",
+            "type",
+            "url",
+            "clone",
+            "body",
+            "bodyUsed",
+            "arrayBuffer",
+            "blob",
+            "bytes",
+            "formData",
+            "json",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_9f14f4b6c2",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 25,
+        "column": 10
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "plain": {
+            "type": "string"
+          },
+          "notAResponse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plain",
+          "notAResponse"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/parity/route.ts",
+          "line": 25,
+          "column": 10
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "plain": {
+              "type": "string"
+            },
+            "notAResponse": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "plain",
+            "notAResponse"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_ab14d09944",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+        "line": 5,
+        "column": 23
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "method"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+          "line": 5,
+          "column": 23
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "message",
+            "method"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_b994ce112e",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/bench/route.ts",
+        "line": 16,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "isVesk": {
+            "type": "boolean"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "query": {
+            "$ref": "#/components/schemas/Record_da57c00e8b"
+          },
+          "elapsed": {
+            "type": "number"
+          },
+          "ts": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "isVesk",
+          "ip",
+          "protocol",
+          "hostname",
+          "query",
+          "elapsed",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "Record_da57c00e8b"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/bench/route.ts",
+          "line": 16,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "isVesk": {
+              "type": "boolean"
+            },
+            "ip": {
+              "type": "string"
+            },
+            "protocol": {
+              "type": "string"
+            },
+            "hostname": {
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/components/schemas/Record_da57c00e8b"
+            },
+            "elapsed": {
+              "type": "number"
+            },
+            "ts": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "isVesk",
+            "ip",
+            "protocol",
+            "hostname",
+            "query",
+            "elapsed",
+            "ts"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_bb72caeb36",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/events/route.ts",
+        "line": 4,
+        "column": 24
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "booted": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "hits": {
+            "$ref": "#/components/schemas/unknown_b23a6a8439"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessionDirect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "booted",
+          "hits",
+          "session",
+          "sessionDirect"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "unknown_b23a6a8439",
+        "___44136fa355"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/events/route.ts",
+          "line": 4,
+          "column": 24
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "booted": {
+              "$ref": "#/components/schemas/unknown_b23a6a8439"
+            },
+            "hits": {
+              "$ref": "#/components/schemas/unknown_b23a6a8439"
+            },
+            "session": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/___44136fa355"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sessionDirect": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/___44136fa355"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "booted",
+            "hits",
+            "session",
+            "sessionDirect"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_bfbb323338",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/protected/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "secure": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pluginValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/___44136fa355"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "secure",
+          "user",
+          "service",
+          "pluginValue"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "___44136fa355"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/protected/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "secure": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "user": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/___44136fa355"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "service": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/___44136fa355"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pluginValue": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/___44136fa355"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "secure",
+            "user",
+            "service",
+            "pluginValue"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_c2db50a954",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/hello/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/hello/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_d3dcc2496d",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+        "line": 4,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+          "line": 4,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_da7ea5344e",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+        "line": 13,
+        "column": 27
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/__object_8721bb0f3c"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "title",
+          "tags",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "__object_8721bb0f3c"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+          "line": 13,
+          "column": 27
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "file": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/__object_8721bb0f3c"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "ok",
+            "title",
+            "tags",
+            "file"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "ResponseBody_e420ca7c2a",
+      "name": "ResponseBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+        "line": 5,
+        "column": 28
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "get": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direct": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Function_c803710302"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headerMap": {
+            "type": "boolean"
+          },
+          "headerSize": {
+            "type": "number"
+          },
+          "headerAmbient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "get",
+          "direct",
+          "header",
+          "headerMap",
+          "headerSize",
+          "headerAmbient"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3",
+        "call_c6c9ff945d",
+        "bind_c6c9ff945d",
+        "toString_cd8a51f4d4",
+        "any_d6a7cd2a73",
+        "Function_c803710302"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+          "line": 5,
+          "column": 28
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "get": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "direct": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Function_c803710302"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "header": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "headerMap": {
+              "type": "boolean"
+            },
+            "headerSize": {
+              "type": "number"
+            },
+            "headerAmbient": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "get",
+            "direct",
+            "header",
+            "headerMap",
+            "headerSize",
+            "headerAmbient"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "rest_4f77308d29",
+      "name": "rest",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/posts/route.ts",
+        "line": 77,
+        "column": 57
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "excerpt",
+          "author",
+          "tags",
+          "date"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/posts/route.ts",
+          "line": 77,
+          "column": 57
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "number"
+            },
+            "title": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            },
+            "excerpt": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "date": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "slug",
+            "excerpt",
+            "author",
+            "tags",
+            "date"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "set_f792b9ab03",
+      "name": "set",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 17797,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 17797,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "tee_302b63bbb7",
+      "name": "tee",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 25845,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 25845,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "text_289764bee9",
+      "name": "text",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+        "line": 4482,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b",
+        "values_957460571b",
+        "Headers_194e9fe656",
+        "clone_9140b9277c",
+        "cancel_a864ae7543",
+        "getReader_4b7b83f3b3",
+        "pipeThrough_1705cae4a9",
+        "pipeTo_cb28ff81b0",
+        "tee_302b63bbb7",
+        "ReadableStream_8f225b01aa",
+        "arrayBuffer_0212f19527",
+        "blob_5394b281cf",
+        "bytes_a6079ba99a",
+        "formData_cbc3539bfe",
+        "json_bed6203309"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.d.ts",
+          "line": 4482,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "toString_cd8a51f4d4",
+      "name": "toString",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+        "line": 299,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "apply_34d9da14d3",
+        "call_c6c9ff945d",
+        "bind_c6c9ff945d"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.es5.d.ts",
+          "line": 299,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "unknown_b23a6a8439",
+      "name": "unknown",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/events/route.ts",
+        "line": 5,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/events/route.ts",
+          "line": 5,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "UploadFormBody_96e4123cc9",
+      "name": "UploadFormBody",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+        "line": 10,
+        "column": 36
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "format": "binary"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "avatar"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": [],
+      "provenance": {
+        "certainty": "explicit",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+          "line": 10,
+          "column": 36
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "avatar": {
+              "type": "string",
+              "format": "binary"
+            },
+            "tags": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "title",
+            "avatar"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "values_957460571b",
+      "name": "values",
+      "source": {
+        "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+        "line": 194,
+        "column": 5
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "dependencies": [
+        "append_f792b9ab03",
+        "delete_4fb8929e72",
+        "get_4e4287155c",
+        "getSetCookie_50dc8b3a9a",
+        "has_5a3fe9c9d1",
+        "set_f792b9ab03",
+        "forEach_47fa768ed6",
+        "entries_3c050327c3",
+        "keys_957460571b"
+      ],
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/node_modules/typescript/lib/lib.dom.iterable.d.ts",
+          "line": 194,
+          "column": 5
+        },
+        "value": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "securitySchemes": [
+    {
+      "id": "sessionCookie",
+      "definition": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Session cookie set by the application login route."
+      },
+      "provenance": {
+        "certainty": "inferred",
+        "source": {
+          "file": "/root/vesk/test-app/app/api/protected/route.ts",
+          "line": 3,
+          "column": 1
+        },
+        "reason": "Reads an authenticated locals.user value"
+      }
+    }
+  ],
+  "modules": [
+    {
+      "file": "/root/vesk/test-app/app/_events.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/_events.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "onStart",
+          "source": {
+            "file": "/root/vesk/test-app/app/_events.ts",
+            "line": 3,
+            "column": 1
+          }
+        },
+        {
+          "name": "onRequest",
+          "source": {
+            "file": "/root/vesk/test-app/app/_events.ts",
+            "line": 7,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/admin/middleware.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/admin/middleware.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "middleware",
+          "source": {
+            "file": "/root/vesk/test-app/app/admin/middleware.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/bench/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/bench/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/bench/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "POST",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        },
+        {
+          "name": "PUT",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-files/route.ts",
+            "line": 13,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "POST",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-form/route.ts",
+            "line": 10,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "POST",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+            "line": 9,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+      "imports": [],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/echo/[msg]/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/events/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/events/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/events/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/fail/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/fail/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/fail/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/hello/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/hello/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/hello/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        },
+        {
+          "name": "POST",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/hello/route.ts",
+            "line": 10,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/module-graph/helper.ts",
+      "imports": [
+        {
+          "specifier": "./nested/deep",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/module-graph/helper.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "value",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/module-graph/helper.ts",
+            "line": 3,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/module-graph/nested/deep.ts",
+      "imports": [],
+      "exports": [
+        {
+          "name": "deep",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/module-graph/nested/deep.ts",
+            "line": 1,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+      "imports": [
+        {
+          "specifier": "./helper",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/module-graph/route.ts",
+            "line": 3,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-scope/middleware.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/middleware.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "middleware",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/middleware.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/parity/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "config",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 3,
+            "column": 14
+          }
+        },
+        {
+          "name": "beforeRequest",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 5,
+            "column": 1
+          }
+        },
+        {
+          "name": "afterRequest",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 12,
+            "column": 1
+          }
+        },
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 21,
+            "column": 1
+          }
+        },
+        {
+          "name": "POST",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 28,
+            "column": 1
+          }
+        },
+        {
+          "name": "PUT",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/parity/route.ts",
+            "line": 36,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/posts/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/posts/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/posts/route.ts",
+            "line": 67,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/previous-route/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/protected/route.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/runtime/server",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/protected/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/protected/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/qr/route.ts",
+      "imports": [
+        {
+          "specifier": "vesk-qr",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/qr/route.ts",
+            "line": 18,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/qr/route.ts",
+            "line": 92,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+      "imports": [
+        {
+          "specifier": "slintorm",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "GET",
+          "source": {
+            "file": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/blog/middleware.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/blog/middleware.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "middleware",
+          "source": {
+            "file": "/root/vesk/test-app/app/blog/middleware.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "/root/vesk/test-app/app/middleware.ts",
+      "imports": [
+        {
+          "specifier": "@vesk/types",
+          "source": {
+            "file": "/root/vesk/test-app/app/middleware.ts",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "exports": [
+        {
+          "name": "middleware",
+          "source": {
+            "file": "/root/vesk/test-app/app/middleware.ts",
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "/root/vesk/test-app/app/_events.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    },
+    {
+      "from": "/root/vesk/test-app/app/admin/middleware.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/bench/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/cookie-probe/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/docs-files/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/docs-form/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/docs-upload/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/events/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/fail/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/hello/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/module-graph/helper.ts",
+      "to": "./nested/deep",
+      "kind": "import"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/module-graph/route.ts",
+      "to": "./helper",
+      "kind": "import"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-cookie/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-redirect/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-rewrite-target/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-rewrite/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-scope/middleware.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-scope/source/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/mw-scope/target/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/parity/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/posts/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/previous-route/route.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/protected/route.ts",
+      "to": "@vesk/runtime/server",
+      "kind": "framework"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/qr/route.ts",
+      "to": "vesk-qr",
+      "kind": "import"
+    },
+    {
+      "from": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+      "to": "slintorm",
+      "kind": "import"
+    },
+    {
+      "from": "/root/vesk/test-app/app/blog/middleware.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    },
+    {
+      "from": "/root/vesk/test-app/app/middleware.ts",
+      "to": "@vesk/types",
+      "kind": "type"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "VESK-DOCS-001",
+      "message": "Request body type could not be resolved; add a type argument to a typed body read.",
+      "severity": "warning",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/hello/route.ts",
+        "line": 11,
+        "column": 22
+      }
+    },
+    {
+      "code": "VESK-DOCS-001",
+      "message": "Request body type could not be resolved; add a type argument to a typed body read.",
+      "severity": "warning",
+      "source": {
+        "file": "/root/vesk/test-app/app/api/parity/route.ts",
+        "line": 29,
+        "column": 22
+      }
+    }
+  ]
+}

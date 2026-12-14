@@ -11,7 +11,7 @@
 
 import { URI } from 'vscode-uri';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createConnection, createServer, createTypeScriptProject } from '@volar/language-server/node';
 import { create as createCssService } from 'volar-service-css';
@@ -337,7 +337,7 @@ export function createVeskLanguageServer() {
           log(`TypeScript project create callback (configFileName=${configFileName})`);
           wrapCompilerOptionsProvider(projectHost, 'getCompilationSettings');
           const ambientDir = configFileName
-            ? configFileName.replace(/[\\/][^\\/]*$/, '')
+            ? dirname(configFileName)
             : sys.getCurrentDirectory();
 
           const languagePlugin = getVeskLanguagePlugin();
@@ -374,7 +374,7 @@ export function createVeskLanguageServer() {
                   // lib reference resolution breaks.
                   lsHost.getDefaultLibFileName = (options: unknown) => {
                     const raw = originalGetDefaultLibFile(options);
-                    const base = raw.split(/[\\/]/).pop() ?? raw;
+                    const base = basename(raw) ?? raw;
                     return join(effectiveLibDir, base);
                   };
                   // Also advertise the location: TS resolves options.lib

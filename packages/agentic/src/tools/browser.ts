@@ -2,6 +2,13 @@ import type { Tool } from '../loop.js';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
+import { collapseWhitespace, stripElement, stripTags } from './html-text.js';
+
+function htmlToText(html: string, includeStyle: boolean): string {
+  let text = stripElement(html, 'script');
+  if (includeStyle) text = stripElement(text, 'style');
+  return collapseWhitespace(stripTags(text, ' ')).trim();
+}
 
 type BrowserBridge = {
   request: (payload: Record<string, unknown>, timeoutMs?: number) => Promise<Record<string, unknown>>;
@@ -136,7 +143,7 @@ export function createBrowserTools(projectDir?: string): Tool[] {
           const res = await fetch(url, { headers: { 'User-Agent': 'vesk-agentic/0.2.10' } });
           if (!res.ok) return JSON.stringify({ error: `fetch failed: ${res.status} ${res.statusText}`, hint: 'tried devtools bridge, puppeteer, and fetch — all failed' });
           const html = await res.text();
-          const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000);
+          const text = htmlToText(html, true).slice(0, 12000);
           return text + '\n\n[fallback: fetch strip — for full JS rendering install puppeteer or connect a browser devtools]';
         } catch (e) {
           return JSON.stringify({ error: e instanceof Error ? e.message : String(e), hint: 'no browser available and fetch failed' });
@@ -183,7 +190,7 @@ export function createBrowserTools(projectDir?: string): Tool[] {
               // naive selector: just return whole html if selector is body
               return html.slice(0, 15000);
             }
-            const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000);
+            const text = htmlToText(html, false).slice(0, 12000);
             return text;
           } catch (e) {
             return JSON.stringify({ error: e instanceof Error ? e.message : String(e) });

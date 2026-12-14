@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "generatorVersion": "vesk-docs@3",
+  "routes": {},
+  "intelligence": {
+    "schemaVersion": 1,
+    "projectId": "b231e395b5d7cab7e001e46e6497309eafaeec4fc74a7c64dcfea48c521ca5d9",
+    "sourceHash": "c83b174b6055610314b5683e4a846edbc7684e3e80e007e18557ec438ef9ac4b",
+    "generatorVersion": "vesk-docs@3",
+    "routes": [],
+    "schemas": [],
+    "securitySchemes": [],
+    "modules": [],
+    "dependencies": [],
+    "diagnostics": []
+  },
+  "sourceHash": "c83b174b6055610314b5683e4a846edbc7684e3e80e007e18557ec438ef9ac4b"
+}

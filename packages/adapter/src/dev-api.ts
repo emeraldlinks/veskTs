@@ -73,25 +73,54 @@ export const DEFAULT_CAPABILITIES: DevApiCapabilities = {
   'command': false,
 };
 
+/** A command allowlist rule: exact command, prefix, or bare command with args. */
+export interface CommandAllowRule {
+  exact?: string;
+  prefix?: string;
+  command?: string;
+}
+
+function commandAllowedByRule(joined: string, rule: CommandAllowRule): boolean {
+  if (rule.exact !== undefined) return joined === rule.exact;
+  if (rule.prefix !== undefined) return joined.startsWith(rule.prefix);
+  if (rule.command !== undefined) {
+    return joined === rule.command || joined.startsWith(rule.command + ' ');
+  }
+  return false;
+}
+
+function matchPluginAssetRoute(pathname: string): { name: string; kind: 'icon' | 'exports' } | null {
+  const prefix = '/__vesk/plugins/';
+  if (!pathname.startsWith(prefix)) return null;
+  const rest = pathname.slice(prefix.length);
+  const slash = rest.indexOf('/');
+  if (slash <= 0) return null;
+  const name = rest.slice(0, slash);
+  const kind = rest.slice(slash + 1);
+  if (kind !== 'icon' && kind !== 'exports') return null;
+  if (name.includes('/')) return null;
+  return { name, kind };
+}
+
 /** Gated-command allowlist (read-only/status commands only by default). */
-export const DEFAULT_COMMAND_ALLOWLIST: RegExp[] = [
-  /^node -v$/,
-  /^npm -v$/,
-  /^git status/,
-  /^git log/,
-  /^git branch/,
-  /^pwd$/,
-  /^ls($|\s)/,
-  /^cat($|\s)/,
-  /^head($|\s)/,
+export const DEFAULT_COMMAND_ALLOWLIST: CommandAllowRule[] = [
+  { exact: 'node -v' },
+  { exact: 'npm -v' },
+  { prefix: 'git status' },
+  { prefix: 'git log' },
+  { prefix: 'git branch' },
+  { exact: 'pwd' },
+  { command: 'ls' },
+  { command: 'cat' },
+  { command: 'head' },
 ];
 
 /** Server-enforced capability/permission table. */
 export class CapabilityTable {
   private caps: DevApiCapabilities;
-  private commandAllowlist: RegExp[];
+  private commandAllowlist: CommandAllowRule[];
 
-  constructor(caps?: Partial<DevApiCapabilities>, commandAllowlist: RegExp[] = DEFAULT_COMMAND_ALLOWLIST) {
+  constructor(caps?: Partial<DevApiCapabilities>, commandAllowlist: CommandAllowRule[] = DEFAULT_COMMAND_ALLOWLIST) {
     this.caps = { ...DEFAULT_CAPABILITIES, ...(caps || {}) };
     this.commandAllowlist = commandAllowlist;
   }
@@ -102,7 +131,7 @@ export class CapabilityTable {
 
   commandAllowed(argv: string[]): boolean {
     const joined = argv.join(' ');
-    return this.commandAllowlist.some((re) => re.test(joined));
+    return this.commandAllowlist.some((rule) => commandAllowedByRule(joined, rule));
   }
 }
 
@@ -141,7 +170,7 @@ export interface DevApiRouterOptions {
   onPluginChange?: (event: PluginRouterChangeEvent) => void | Promise<void>;
   /** Capability overrides; `command` is off unless enabled + allowlisted. */
   caps?: Partial<DevApiCapabilities>;
-  commandAllowlist?: RegExp[];
+  commandAllowlist?: CommandAllowRule[];
   /** Dir where vesk.config.{ts,js} lives (defaults to dirname(appDir)). */
   projectDir?: string;
   /** Trigger a full rebuild + HMR reload (POST /__vesk/build). */
@@ -367,11 +396,11 @@ export function createDevApiRouter(opts: DevApiRouterOptions): DevApiRouter {
       const results = await searchPlugins(q);
       return jsonStatus(200, { results });
     }
-    const perPlugin = /^\/__vesk\/plugins\/([^/]+)\/(icon|exports)$/.exec(pathname);
+    const perPlugin = matchPluginAssetRoute(pathname);
     if (perPlugin) {
       if (!caps.allows('plugins')) return denied('plugins');
-      const pluginName = decodeURIComponent(perPlugin[1]);
-      if (perPlugin[2] === 'icon') {
+      const pluginName = decodeURIComponent(perPlugin.name);
+      if (perPlugin.kind === 'icon') {
         if (method !== 'GET' && method !== 'HEAD') return jsonStatus(405, { error: 'method not allowed' });
         const icon = findPluginIcon(opts.appDir, pluginName);
         if (!icon) return jsonStatus(404, { error: `no icon for plugin "${pluginName}"` });

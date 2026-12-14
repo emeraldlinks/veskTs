@@ -1,9 +1,6 @@
 component ErrorPage(props: { statusCode?: number; error?: string | Error; stack?: string; url?: string; offline?: boolean }) {
 	const message = typeof props.error === 'string' ? props.error : props.error?.message ?? 'Something went wrong'
-	const isDev =
-		typeof process !== 'undefined'
-			? process.env.NODE_ENV !== 'production'
-			: typeof document !== 'undefined' && !!document.querySelector('script[src$="/_vesk/hmr.js"]')
+	const isDev = typeof process !== 'undefined' && process.env.NODE_ENV !== 'production'
 	const showStack = isDev && !!props.stack && !props.offline
 
 	<div class="min-h-screen flex items-center justify-center bg-background p-4">

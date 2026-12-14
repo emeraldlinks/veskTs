@@ -1,0 +1,1 @@
+// no ssr data

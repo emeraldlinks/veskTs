@@ -71,7 +71,7 @@ function newestSourceMtime(srcDir: string): number {
     const st = statSync(p);
     if (st.isDirectory()) {
       newest = Math.max(newest, newestSourceMtime(p));
-    } else if (st.isFile() && /\.ts$/.test(name) && !name.endsWith('.test.ts')) {
+    } else if (st.isFile() && name.endsWith('.ts') && !name.endsWith('.test.ts')) {
       newest = Math.max(newest, st.mtimeMs);
     }
   }

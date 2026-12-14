@@ -5,6 +5,23 @@ import { ensureCleanDir, writePlatformStatic, writePrerenderedStatic, listStatic
 import { tcpDriverPackages } from '@vesk/adapter/src/server-only';
 import type { SsgRouteResult } from '@vesk/adapter/src/types';
 import type { Platform } from '@vesk/adapter/src/platform';
+import { escapeRegExpText } from './text-utils';
+
+function hasPathSegment(path: string, segment: string): boolean {
+  let start = 0;
+  for (let i = 0; i <= path.length; i++) {
+    if (i === path.length || path[i] === '/' || path[i] === '\\') {
+      if (path.slice(start, i) === segment) return true;
+      start = i + 1;
+    }
+  }
+  return false;
+}
+
+function endsWithAny(path: string, suffixes: string[]): boolean {
+  const lower = path.toLowerCase();
+  return suffixes.some((suffix) => lower.endsWith(suffix));
+}
 
 export interface DeployContext extends PlatformBuildContext {
   prerenderedRoutes: SsgRouteResult[];
@@ -55,7 +72,7 @@ export function shipNodeDriverClosures(projectRoot: string, funcDir: string): vo
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(pkgDir, dest, {
       recursive: true,
-      filter: (src) => !relative(pkgDir, src).split(/[\\/]/).includes('node_modules'),
+      filter: (src) => !hasPathSegment(relative(pkgDir, src), 'node_modules'),
     });
     let pkg: Record<string, unknown> = {};
     try {
@@ -191,10 +208,10 @@ export async function emitPlatformOutput(platform: Platform, ctx: DeployContext)
 }
 
 function vercelConfigJson(prerenderedPaths: string[]): string {
-  const escapeRegex = (p: string): string => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const prerenderRoutes = prerenderedPaths.map(p => {
-    const htmlRel = p === '/' ? '/index.html' : `${p.replace(/\/$/, '')}.html`;
-    return { src: `^${escapeRegex(p === '/' ? '/' : p)}/?$`, dest: `/_vesk/static/public${htmlRel}` };
+    const withoutSlash = p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p;
+    const htmlRel = p === '/' ? '/index.html' : `${withoutSlash}.html`;
+    return { src: `^${escapeRegExpText(p === '/' ? '/' : p)}/?$`, dest: `/_vesk/static/public${htmlRel}` };
   });
   return JSON.stringify({
     version: 3,
@@ -269,7 +286,7 @@ function inlineStaticSource(staticDir: string): string {
   const files = listStaticDir(staticDir);
   const entries = files.map(f => {
     const t = mimeFor(f.rel);
-    const isText = /\.(html|htm|js|mjs|css|json|svg|txt|xml|map|webmanifest|yaml|yml)$/i.test(f.rel);
+    const isText = endsWithAny(f.rel, ['.html', '.htm', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.xml', '.map', '.webmanifest', '.yaml', '.yml']);
     return isText
       ? `${JSON.stringify(f.rel)}: { t: ${JSON.stringify(t)}, s: ${JSON.stringify(f.buffer.toString('utf8'))} }`
       : `${JSON.stringify(f.rel)}: { t: ${JSON.stringify(t)}, b: ${JSON.stringify(f.buffer.toString('base64'))} }`;

@@ -5,6 +5,7 @@ import { bundleRuntime } from '@vesk/adapter/src/runtime-bundle';
 import { createHydratePlanRegistry, generateSsrFunction, hydratePlanModuleSource } from '@vesk/adapter/src/ssr-function';
 import { resolveUserCssPath, isTailwindPlugin, resolveCssUrls, hasBuiltGlobalCss } from '@vesk/adapter/src/css';
 import { collectActionIds } from '@vesk/compiler/src/actions';
+import { parse } from '@vesk/compiler/src/parser';
 import { fileImportUrl } from '@vesk/compiler/src/module-url';
 import { ModuleRegistry, assertServerImportsLoadable } from '@vesk/compiler/src/module-imports';
 import { generateApiFunction } from '@vesk/adapter/src/api-function';
@@ -14,6 +15,7 @@ import { describeAsset, type AssetDigest } from '@vesk/adapter/src/asset-hash';
 function PACKAGES_DIR_SELF(): string {
   return resolve(dirname(fileURLToPath(import.meta.url)), '..');
 }
+
 import { compileMiddleware, compileMiddlewareCode } from '@vesk/adapter/src/middleware';
 import { compileEvents } from '@vesk/adapter/src/events';
 import { collectEventsFile } from '@vesk/compiler/src/events';
@@ -29,6 +31,39 @@ import type {
 } from '@vesk/adapter/src/types';
 import type { PluginRecord } from '@vesk/adapter/src/plugins';
 
+function readIsrConfig(source: string): { revalidate?: number; isrTags?: string[] } {
+  let ast: unknown;
+  try {
+    ast = parse(source);
+  } catch {
+    return {};
+  }
+  const out: { revalidate?: number; isrTags?: string[] } = {};
+  const body = (ast as { body?: unknown[] }).body ?? [];
+  for (const raw of body) {
+    const node = raw as Record<string, unknown>;
+    if (node.type !== 'ExportNamedDeclaration') continue;
+    const decl = node.declaration as Record<string, unknown> | undefined;
+    if (!decl || decl.type !== 'VariableDeclaration') continue;
+    for (const d of (decl.declarations as unknown as Record<string, unknown>[] | undefined) ?? []) {
+      const id = d.id as Record<string, unknown> | undefined;
+      if (!id || id.type !== 'Identifier' || typeof id.name !== 'string') continue;
+      const init = d.init as Record<string, unknown> | undefined;
+      if (!init) continue;
+      if (id.name === 'revalidate' && init.type === 'Literal' && typeof init.value === 'number') {
+        out.revalidate = init.value;
+      } else if (id.name === 'isrTags' && init.type === 'ArrayExpression') {
+        const tags: string[] = [];
+        for (const el of (init.elements as unknown as Record<string, unknown>[] | undefined) ?? []) {
+          if (el && el.type === 'Literal' && typeof el.value === 'string') tags.push(el.value);
+        }
+        out.isrTags = tags;
+      }
+    }
+  }
+  return out;
+}
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function collectAppPaths(nodes: RouteNode[]): string[] {
@@ -43,14 +78,15 @@ function collectAppPaths(nodes: RouteNode[]): string[] {
 
 async function resolveCompilerApi<T = Record<string, unknown>>(name: string): Promise<T> {
   const monorepoSrc = resolve(__dirname, '..', '..', 'compiler', 'src');
+  const withoutJs = name.endsWith('.js') ? name.slice(0, -'.js'.length) : name;
   if (existsSync(monorepoSrc)) {
-    const tsFile = resolve(monorepoSrc, name.replace(/\.js$/, '.ts'));
+    const tsFile = resolve(monorepoSrc, withoutJs + '.ts');
     if (existsSync(tsFile)) {
       return import(fileImportUrl(tsFile)) as Promise<T>;
     }
     return import(fileImportUrl(resolve(monorepoSrc, name))) as Promise<T>;
   }
-  return import(`@vesk/compiler/src/${name.replace(/\.js$/, '')}`) as Promise<T>;
+  return import(`@vesk/compiler/src/${withoutJs}`) as Promise<T>;
 }
 
 /**
@@ -493,12 +529,9 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
           for (const id of actionIds) {
             if (!actionMap[id]) actionMap[id] = `server/functions/${name}.js`;
           }
-          const revalidateMatch = src.match(/export\s+const\s+revalidate\s*=\s*(\d+)/);
-          if (revalidateMatch) node._revalidate = parseInt(revalidateMatch[1], 10);
-          const tagsMatch = src.match(/export\s+const\s+isrTags\s*=\s*\[([^\]]*)\]/);
-          if (tagsMatch) {
-            node._isrTags = tagsMatch[1].split(',').map(t => t.trim().replace(/['"]/g, '')).filter(Boolean);
-          }
+          const isr = readIsrConfig(src);
+          if (typeof isr.revalidate === 'number') node._revalidate = isr.revalidate;
+          if (isr.isrTags) node._isrTags = isr.isrTags;
         }
         ssrRoutes.push(node);
         console.error(`vesk build: ssr  → server/functions/${name}.js  (${node.fullPath})${mwCode ? ' [mw]' : ''}`);
@@ -741,8 +774,15 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
       writeFileSync(resolve(outDir, 'config.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
     } else {
       const phpNameForRoute = (routePath: string): string => {
-        const trimmed = routePath.replace(/^\/api\/?/, '').replace(/^\//, '');
-        return trimmed.replace(/[^a-zA-Z0-9_-]/g, '_') || 'index';
+        let trimmed = routePath.startsWith('/api') ? routePath.slice('/api'.length) : routePath;
+        if (trimmed.startsWith('/')) trimmed = trimmed.slice(1);
+        let out = '';
+        for (let i = 0; i < trimmed.length; i++) {
+          const c = trimmed[i];
+          const ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '-';
+          out += ok ? c : '_';
+        }
+        return out || 'index';
       };
       const phpRuntime: Record<string, unknown> = {};
       const phpModules: NonNullable<PhpPluginOutput['modules']> = {};

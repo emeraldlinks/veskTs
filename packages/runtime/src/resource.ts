@@ -2,6 +2,7 @@ import { tracked, get, set, scope, on_destroy } from '@vesk/runtime/src/ripple-r
 import { is_destroyed } from '@vesk/runtime/src/ripple-blocks';
 import { withPreviousRouteHeader } from '@vesk/runtime/src/previous-route';
 import type { Tracked } from '@vesk/runtime/src/ripple-runtime';
+import { hasUrlScheme, isHttpUrl } from './text-utils.js';
 
 interface ResourceState<T> {
 	loading: boolean;
@@ -290,7 +291,7 @@ function buildRequestInit<T>(options: UseFetchOptions<T>): RequestInit {
 }
 
 function resolveFetchUrl(url: string): string {
-	if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return url;
+	if (hasUrlScheme(url) || url.startsWith('//')) return url;
 	const ctx = g().__vesk_request as Record<string, unknown> | undefined;
 	// Bind the resolver: on the server the request context is often a
 	// `VeskRequest`, whose `resolveUrl` is a prototype method that reads
@@ -300,7 +301,7 @@ function resolveFetchUrl(url: string): string {
 		: null;
 	if (resolver) return resolver(url);
 	const reqUrl = ctx?.url;
-	let base = typeof reqUrl === 'string' && /^https?:\/\//i.test(reqUrl)
+	let base = typeof reqUrl === 'string' && isHttpUrl(reqUrl)
 		? reqUrl
 		: (globalThis as Record<string, unknown>).__vesk_ssr_base_url as string || '';
 	if (base) return new URL(url, base).href;

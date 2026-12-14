@@ -1,3 +1,5 @@
+import { escapeScriptText } from './text-utils.js';
+
 interface JsonLdProps {
 	schema?: Record<string, unknown>;
 	children?: Record<string, unknown>;
@@ -12,7 +14,7 @@ export function JsonLd(props: JsonLdProps): string | null {
 		...schema,
 	});
 	if (typeof document === 'undefined') {
-		return `<script type="application/ld+json">${json.replace(/<\/script>/g, '<\\/script>')}</script>`;
+		return `<script type="application/ld+json">${escapeScriptText(json)}</script>`;
 	}
 	if (!document.querySelector(`script[type="application/ld+json"][data-key="${props.key || ''}"]`)) {
 		const el = document.createElement('script');

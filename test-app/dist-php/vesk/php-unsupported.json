@@ -1,0 +1,12 @@
+[
+  {
+    "routePath": "/api/qr",
+    "filePath": "/root/vesk/test-app/app/api/qr/route.ts",
+    "message": "Import \"vesk-qr\" cannot be compiled to PHP. Only local modules and the Vesk runtime (\"@vesk/runtime\", \"@vesk/runtime/server\") are supported. Move the logic into a local module or a PHP helper."
+  },
+  {
+    "routePath": "/api/slint-probe",
+    "filePath": "/root/vesk/test-app/app/api/slint-probe/route.ts",
+    "message": "Import \"slintorm\" cannot be compiled to PHP. Only local modules and the Vesk runtime (\"@vesk/runtime\", \"@vesk/runtime/server\") are supported. Move the logic into a local module or a PHP helper."
+  }
+]

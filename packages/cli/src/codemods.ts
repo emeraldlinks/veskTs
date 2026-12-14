@@ -15,6 +15,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Program } from 'estree';
 import { parse } from '@vesk/compiler/src/parser';
+import { parseDtsExports } from '@vesk/adapter/src/plugins';
 import { walk } from 'zimmerframe';
 
 export interface CodemodFileContext {
@@ -71,7 +72,9 @@ function isVskFile(filePath: string): boolean {
 }
 
 function isConfigFile(filePath: string): boolean {
-  return /(^|[/\\])(vesk\.config\.(ts|js|mjs)|package\.json)$/.test(filePath);
+  const normalized = filePath.split('\\').join('/');
+  const base = normalized.slice(normalized.lastIndexOf('/') + 1);
+  return base === 'package.json' || base === 'vesk.config.ts' || base === 'vesk.config.js' || base === 'vesk.config.mjs';
 }
 
 /**
@@ -141,20 +144,7 @@ function typesPackageExports(projectDir: string | undefined): Set<string> | null
   ].filter((p): p is string => typeof p === 'string' && existsSync(p));
   for (const path of candidates) {
     try {
-      const src = readFileSync(path, 'utf-8');
-      const names = new Set<string>();
-      // Declaration-level exports only: `export interface|class|type|enum|const
-      // function X`, plus a re-export list. A `declare module` block would be a
-      // false positive, which is why the pattern is anchored at line start.
-      for (const line of src.split('\n')) {
-        const m = /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:interface|class|type|enum|const|function|let|var|namespace)\s+([A-Za-z_$][\w$]*)/.exec(line);
-        if (m) names.add(m[1]);
-        const list = /^export\s+type\s*\{([^}]*)\}/.exec(line);
-        if (list) for (const part of list[1].split(',')) {
-          const name = part.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, '').trim();
-          if (name) names.add(name);
-        }
-      }
+      const names = new Set(parseDtsExports(readFileSync(path, 'utf-8')));
       if (names.size > 0) return names;
     } catch {
       // try the next candidate
@@ -177,7 +167,7 @@ const importTypeSource: Codemod = {
   from: '0.0.0',
   to: '0.2.48',
   describe: 'point app-facing type imports at @vesk/types (skipped when the name is not exported there)',
-  appliesTo: (filePath) => isVskFile(filePath) || /\.(ts|tsx)$/.test(filePath),
+  appliesTo: (filePath) => isVskFile(filePath) || filePath.endsWith('.ts') || filePath.endsWith('.tsx'),
   run(source, ctx) {
     const ast = safeParse(source, ctx.filePath);
     if (!ast) return { code: null, notes: [] };
@@ -220,10 +210,20 @@ const importTypeSource: Codemod = {
 
 export const CODEMODS: Codemod[] = [trackDestructuring, importTypeSource];
 
+function leadingNumber(part: string): number {
+  let i = 0;
+  while (i < part.length) {
+    const code = part.charCodeAt(i);
+    if (code < 48 || code > 57) break;
+    i++;
+  }
+  return i === 0 ? 0 : Number(part.slice(0, i));
+}
+
 /** Compare `a` vs `b` on the numeric core only (prerelease labels ignored). */
 function coreOf(version: string): [number, number, number] {
-  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+  const parts = version.split('.');
+  return [leadingNumber(parts[0] ?? ''), leadingNumber(parts[1] ?? ''), leadingNumber(parts[2] ?? '')];
 }
 
 export function compareCore(a: string, b: string): number {

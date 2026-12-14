@@ -186,8 +186,29 @@ function printJSXElementName(node) {
   return '';
 }
 
+function isWhitespaceChar(c) {
+  if (!c) return false;
+  if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f') return true;
+  const code = c.charCodeAt(0);
+  return code === 0x00a0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a)
+    || code === 0x2028 || code === 0x2029 || code === 0x202f || code === 0x205f
+    || code === 0x3000 || code === 0xfeff;
+}
+
 function normalizeJSXText(raw) {
-  return raw.replace(/\s+/g, ' ').trim();
+  let out = '';
+  let pending = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (isWhitespaceChar(c)) {
+      pending = out.length > 0;
+    } else {
+      if (pending) out += ' ';
+      out += c;
+      pending = false;
+    }
+  }
+  return out;
 }
 
 function findForAnnotation(node, options) {
@@ -218,8 +239,16 @@ function printJSXOpeningElement(node, path, options, print) {
   return group(['<', tagName, typeArgs, attrsDoc, hasAttrs ? softline : '', '>']);
 }
 
-const VESK_JSX_HEADER_RE = /^for\s*\([\s\S]*\)$/;
-const VESK_JSX_KEYWORD_RE = /^(empty|else)$/;
+function isForHeader(text) {
+  if (!text.startsWith('for')) return false;
+  let i = 3;
+  while (isWhitespaceChar(text[i])) i++;
+  return text[i] === '(' && text.endsWith(')');
+}
+
+function isControlKeyword(text) {
+  return text === 'empty' || text === 'else';
+}
 
 function printJSXChildren(node, path, options, print) {
   const children = node.children || [];
@@ -244,7 +273,7 @@ function printJSXChildren(node, path, options, print) {
       const text = normalizeJSXText(raw);
       const next = children[i + 1];
       const isControlHeader =
-        (VESK_JSX_HEADER_RE.test(text) || VESK_JSX_KEYWORD_RE.test(text)) &&
+        (isForHeader(text) || isControlKeyword(text)) &&
         next &&
         next.type === 'JSXExpressionContainer' &&
         next.expression &&

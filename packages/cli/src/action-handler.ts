@@ -136,7 +136,7 @@ function securityMeta(security?: Record<string, unknown>): string {
   if (!security) return '';
   let meta = '';
   if (security.referrerPolicy !== false) meta += `\t<meta name="referrer" content="${(security.referrerPolicy as string) || 'strict-origin-when-cross-origin'}" />\n`;
-  if (security.contentSecurityPolicy !== false) meta += `\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").replace(/"/g, '&quot;')}" />\n`;
+  if (security.contentSecurityPolicy !== false) meta += `\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").split('"').join('&quot;')}" />\n`;
   if (security.autoEscape !== false) meta += '\t<!-- vesk: auto-escape enabled -->\n';
   return meta;
 }

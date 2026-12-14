@@ -23,7 +23,7 @@ export async function formatVeskDocument(document: TextDocument): Promise<string
   try {
     const formatted = await prettier.format(source, {
       ...prettierOptions,
-      filepath: document.uri.replace(/^file:\/\//, ''),
+      filepath: document.uri.startsWith('file://') ? document.uri.slice('file://'.length) : document.uri,
     });
     return formatted === source ? null : formatted;
   } catch (err) {

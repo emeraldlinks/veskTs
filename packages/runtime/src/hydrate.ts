@@ -1,6 +1,7 @@
 import { get, scope, set_active_block } from '@vesk/runtime/src/ripple-runtime';
 import { root } from '@vesk/runtime/src/ripple-blocks';
 import { getActiveComponent, setActiveComponent } from '@vesk/runtime/src/context';
+import { collapseWhitespace } from './text-utils.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -445,7 +446,7 @@ function captureSsrElementChildren(el: Element): void {
 
 function normText(el: Element): string {
 	try {
-		return ((el.textContent || '') as string).replace(/\s+/g, ' ').trim();
+		return collapseWhitespace((el.textContent || '') as string);
 	} catch {
 		return '';
 	}

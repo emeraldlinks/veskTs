@@ -105,14 +105,39 @@ export function buildDevErrorPayload(input: BuildDevErrorInput): HmrErrorPayload
     }
   }
 
+function findLabeledNumber(message: string, labels: string[]): number | null {
+  const lower = message.toLowerCase();
+  for (const label of labels) {
+    let idx = lower.indexOf(label);
+    while (idx !== -1) {
+      let i = idx + label.length;
+      while (i < message.length && (message[i] === ' ' || message[i] === '\t')) i++;
+      const start = i;
+      while (i < message.length && message[i] >= '0' && message[i] <= '9') i++;
+      if (i > start) {
+        const n = parseInt(message.slice(start, i), 10);
+        if (Number.isFinite(n)) return n;
+      }
+      idx = lower.indexOf(label, idx + 1);
+    }
+  }
+  return null;
+}
+
+function errorLocationFromMessage(message: string): { line: number; column: number } | null {
+  const line = findLabeledNumber(message, ['line']);
+  const column = findLabeledNumber(message, ['column', 'col']);
+  if (line === null) return null;
+  return { line, column: column ?? 1 };
+}
+
   // Fallback for error shapes without a recoverable location: scan the message
   // for line/column and rebuild the codeframe from the on-disk source.
   if (payload.line === null && payload.column === null) {
-    const lineMatch = errorMessage.match(/(?:line|at\s+line)\s*(\d+)/i);
-    const colMatch = errorMessage.match(/(?:column|col)\s*(\d+)/i);
-    if (lineMatch) {
-      payload.line = parseInt(lineMatch[1], 10);
-      payload.column = colMatch ? parseInt(colMatch[1], 10) : 1;
+    const loc = errorLocationFromMessage(errorMessage);
+    if (loc) {
+      payload.line = loc.line;
+      payload.column = loc.column;
       if (fileExists && payload.line > 0) {
         try {
           const src = readFileSync(fullPath, 'utf-8');
@@ -1716,10 +1741,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
                   // Inline markdown content attributes (e.g. `content="../x.md"`) so
                   // the compiled component reflects the file's dynamic imports,
                   // matching the path used by `buildClientChunks`.
-                  let source = current;
-                  if (/content=["'][^"']*\.md["']/i.test(source)) {
-                    source = inlineMdContentAttrs(source, dirname(fullPath), guessProjectRoots(appDirPath));
-                  }
+                  const source = inlineMdContentAttrs(current, dirname(fullPath), guessProjectRoots(appDirPath));
                   const { comp, name } = compileClientBoth(source, null, fullPath, { skipHyd: true });
                   hotEditedSource = buildHmrEvalSnippet(comp);
                   hotActualName = name;
@@ -2544,7 +2566,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
         let secMeta = '';
         if (security) {
           if (security.referrerPolicy !== false) secMeta += `\t<meta name="referrer" content="${(security.referrerPolicy as string) || 'strict-origin-when-cross-origin'}" />\n`;
-          if (security.contentSecurityPolicy !== false) secMeta += `\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").replace(/"/g, '&quot;')}" />\n`;
+          if (security.contentSecurityPolicy !== false) secMeta += `\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").split('"').join('&quot;')}" />\n`;
           if (security.autoEscape !== false) secMeta += '\t<!-- vesk: auto-escape enabled -->\n';
         }
         const lowerHeadBlock = (head || '').toLowerCase();
@@ -2655,7 +2677,7 @@ function routeFullPathForChunk(chunkName: string): string | null {
       if (cssTags) headParts.push(cssTags.trimEnd());
       if (security) {
         if (security.referrerPolicy !== false) headParts.push(`\t<meta name="referrer" content="${(security.referrerPolicy as string) || 'strict-origin-when-cross-origin'}" />`);
-        if (security.contentSecurityPolicy !== false) headParts.push(`\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").replace(/"/g, '&quot;')}" />`);
+        if (security.contentSecurityPolicy !== false) headParts.push(`\t<meta http-equiv="Content-Security-Policy" content="${((security.contentSecurityPolicy as string) || "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'").split('"').join('&quot;')}" />`);
         if (security.autoEscape !== false) headParts.push('\t<!-- vesk: auto-escape enabled -->');
       }
       if (head) headParts.push('\t' + head.split('\n').join('\n\t'));

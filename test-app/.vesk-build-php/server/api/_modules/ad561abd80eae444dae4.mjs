@@ -1,0 +1,12 @@
+import { VeskResponse } from "@vesk/runtime/server";
+async function GET(req) {
+  return VeskResponse.json({ message: "Hello from Vesk!" }).setCookie("session", "abc123", { httpOnly: true, secure: true, path: "/", maxAge: 3600 }).setStatus(201).cors({ origin: "http://localhost:3002", methods: "GET,POST" });
+}
+async function POST(req) {
+  const body = await req.json();
+  return VeskResponse.json({ received: body, ok: true }, { status: 201 }).setCookie("posted", "true");
+}
+export {
+  GET,
+  POST
+};

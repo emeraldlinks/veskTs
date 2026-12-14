@@ -1,3 +1,5 @@
+import { escapeAttr } from './text-utils.js';
+
 interface ImageProps {
 	src: string;
 	alt?: string;
@@ -59,7 +61,7 @@ export function Image(props: ImageProps): Node | string {
 	if (typeof document === 'undefined') {
 		const attrStr = Object.entries(attrs)
 			.filter(([, v]) => v != null && v !== false)
-			.map(([k, v]) => v === true ? k : `${k}="${String(v).replace(/"/g, '&quot;')}"`)
+			.map(([k, v]) => v === true ? k : `${k}="${escapeAttr(String(v))}"`)
 			.join(' ');
 		const phStyle = placeholder ? `background:${placeholder};background-size:cover;` : '';
 		const wrapperStyle = width && height ? `display:inline-block;width:${typeof width === 'number' ? width + 'px' : width};height:${typeof height === 'number' ? height + 'px' : height};overflow:hidden;${phStyle}` : phStyle;

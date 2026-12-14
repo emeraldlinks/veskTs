@@ -94,11 +94,12 @@ export function writePrerenderedStatic(prerenderedRoutes: SsgRouteResult[], plat
   for (const route of prerenderedRoutes) {
     if (!existsSync(route.html)) continue;
     const content = readFileSync(route.html);
-    const htmlRel = route.path === '/' ? 'index.html' : `${route.path.replace(/^\//, '')}.html`;
+    const relativePath = route.path.startsWith('/') ? route.path.slice(1) : route.path;
+    const htmlRel = route.path === '/' ? 'index.html' : `${relativePath}.html`;
     const target = resolve(platformStaticDir, '_vesk', 'static', 'public', htmlRel);
     writeFile(target, content);
     if (route.path !== '/' && route.path.endsWith('/')) {
-      const dirIndex = resolve(platformStaticDir, '_vesk', 'static', 'public', `${route.path.replace(/^\//, '')}index.html`);
+      const dirIndex = resolve(platformStaticDir, '_vesk', 'static', 'public', `${relativePath}index.html`);
       writeFile(dirIndex, content);
     }
   }

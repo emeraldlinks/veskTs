@@ -163,7 +163,22 @@ function normalizeProvider(provider: string): string {
 function sanitizeProviderName(provider: string): string {
   const p = provider.trim().toLowerCase();
   if (!p) return 'default';
-  return p.replace(/[\/\\]+/g, '_').replace(/[^a-z0-9_.-]/g, '_') || 'default';
+  let out = '';
+  let lastSeparator = false;
+  for (const ch of p) {
+    if (ch === '/' || ch === '\\') {
+      if (!lastSeparator) out += '_';
+      lastSeparator = true;
+      continue;
+    }
+    lastSeparator = false;
+    if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '.' || ch === '-') {
+      out += ch;
+    } else {
+      out += '_';
+    }
+  }
+  return out || 'default';
 }
 
 // Precise per-provider key lookup from project .env.local VK_{PROVIDER}_KEY.

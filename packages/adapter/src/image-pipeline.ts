@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve, extname, dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
+import { collectJsxTags } from '@vesk/adapter/src/jsx-scan';
 import type { ImageRef, ImageResult } from '@vesk/adapter/src/types';
 
 const SUPPORTED = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tiff']);
@@ -185,10 +186,10 @@ export function collectImageRefs(appDir: string): ImageRef[] {
         // restricting the walk to page.vsk meant those images were never
         // processed — their srcsets 404'd with no build-time complaint.
         const src = readFileSync(full, 'utf-8');
-        const imgRegex = /<Image\s[^>]*src=["']([^"']+)["']/g;
-        let m: RegExpExecArray | null;
-        while ((m = imgRegex.exec(src)) !== null) {
-          refs.push({ source: full, src: m[1] });
+        for (const tag of collectJsxTags(src) ?? []) {
+          if (tag.closing || tag.name !== 'Image') continue;
+          const ref = tag.attrs.get('src');
+          if (ref) refs.push({ source: full, src: ref });
         }
       }
     }
@@ -224,7 +225,7 @@ export async function optimizeImages(appDir: string, outDir: string): Promise<Im
     // as an ABSOLUTE path — so `resolve(appDir, '/hero.png')` asks the filesystem
     // for `/hero.png` and every image reference in the app is reported missing.
     // Strip the leading slash for every candidate base.
-    const rel = ref.src.replace(/^\//, '');
+    const rel = ref.src.startsWith('/') ? ref.src.slice(1) : ref.src;
     const possiblePaths = [
       resolve(appDir, rel),
       resolve(appDir, '..', 'public', rel),
@@ -248,7 +249,8 @@ export async function optimizeImages(appDir: string, outDir: string): Promise<Im
       continue;
     }
 
-    const baseName = ref.src.replace(/^\//, '').replace(extname(ref.src), '');
+    const relSrc = ref.src.startsWith('/') ? ref.src.slice(1) : ref.src;
+    const baseName = relSrc.replace(extname(ref.src), '');
     // `baseName` already carries the source's subdirectory (`/photos/hero.png`
     // → `photos/hero`), and processImage mkdir's the parent of each output —
     // so the destination stays the site root and the nesting is not doubled.

@@ -33,7 +33,7 @@ function posixSpecifier(fromDir: string, target: string): string {
   return spec;
 }
 
-function collectSpecifiers(body: unknown[]): SpecifierNode[] {
+export function collectSpecifiers(body: unknown[]): SpecifierNode[] {
   const found: SpecifierNode[] = [];
   const visit = (node: unknown): void => {
     if (!node || typeof node !== 'object') return;

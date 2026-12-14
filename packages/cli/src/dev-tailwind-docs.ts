@@ -150,7 +150,7 @@ function buildModel(ds: DesignSystem, tailwindVersion: string): TailwindViewerMo
     sections.push({ id: 'Font Families', title: 'Font Families', kind: 'fontFamilies', data: { fontFamily: familyMap, typographyExample: DEFAULT_TYPOGRAPHY_EXAMPLE } });
   }
 
-  const fontWeights = fontFamilies.filter(([n]) => n.startsWith('weight-')).map(([n, v]) => [n.replace(/^weight-/, ''), v] as [string, string]);
+  const fontWeights = fontFamilies.filter(([n]) => n.startsWith('weight-')).map(([n, v]) => [n.startsWith('weight-') ? n.slice('weight-'.length) : n, v] as [string, string]);
   if (fontWeights.length) {
     const map: Record<string, string> = {};
     for (const [name, value] of sortNumericEntries(fontWeights)) map[name] = value;
@@ -216,7 +216,7 @@ function buildModel(ds: DesignSystem, tailwindVersion: string): TailwindViewerMo
   sections.push({ id: 'Aspect Ratio', title: 'Aspect Ratio', kind: 'aspectRatio', data: Object.keys(aspect).length ? aspect : { auto:'auto', square:'1 / 1', video:'16 / 9' } });
   const blur = Object.fromEntries((ns.get('blur') || []).map(([k,v]) => [k,v]));
   sections.push({ id: 'Blur', title: 'Blur', kind: 'blur', data: Object.keys(blur).length ? blur : { none:'0', sm:'4px', DEFAULT:'8px', md:'12px', lg:'16px', xl:'24px', '2xl':'40px', '3xl':'64px' } });
-  const dropShadow = Object.fromEntries((ns.get('drop') || []).filter(([k]) => k.startsWith('shadow-')).map(([k,v]) => [k.replace(/^shadow-/, ''), v]));
+  const dropShadow = Object.fromEntries((ns.get('drop') || []).filter(([k]) => k.startsWith('shadow-')).map(([k,v]) => [k.startsWith('shadow-') ? k.slice('shadow-'.length) : k, v]));
   if (Object.keys(dropShadow).length) sections.push({ id: 'Drop Shadow', title: 'Drop Shadow', kind: 'dropShadow', data: dropShadow });
   const animate = Object.fromEntries((ns.get('animate') || []).map(([k,v]) => [k,v]));
   if (Object.keys(animate).length) sections.push({ id: 'Animations', title: 'Animations', kind: 'animations', data: animate });
@@ -250,11 +250,11 @@ function buildModel(ds: DesignSystem, tailwindVersion: string): TailwindViewerMo
 }
 
 function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return value.split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;');
 }
 
 function serializeForScript(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c').replace(/-->/g, '--\\u003e');
+  return JSON.stringify(data).split('<').join('\\u003c').split('-->').join('--\\u003e');
 }
 
 export function renderTailwindViewerHtml(model: TailwindViewerModel): string {
@@ -358,7 +358,7 @@ export function renderTailwindViewerHtml(model: TailwindViewerModel): string {
       localStorage.setItem('tcvDarkMode', String(e.target.checked));
     });
 
-    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function esc(s){ return String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
     function copyText(text, el){ navigator.clipboard?.writeText(text).catch(()=>{}); tip.textContent='Copied'; tip.classList.remove('hidden'); const r=el.getBoundingClientRect(); tip.style.left=(r.left+r.width/2)+'px'; tip.style.top=(r.top-6)+'px'; setTimeout(()=>{ tip.classList.add('hidden'); tip.textContent='Copy'; }, 900); }
     function label(text, value){ return '<div><div class="label" data-copy="'+esc(text)+'">'+esc(text)+'</div>' + (value ? '<div class="value">'+esc(value)+'</div>' : '') + '</div>'; }
 
@@ -403,6 +403,25 @@ export function renderTailwindViewerHtml(model: TailwindViewerModel): string {
       return '<div style="display:flex;flex-direction:column;gap:24px">' + entries.map(([name,value]) => '<div><div style="'+sampleStyleFn(value)+';margin-bottom:8px;color:var(--text)">'+esc(text)+'</div>'+label(prefix+name, value)+'</div>').join('') + '</div>';
     }
 
+    function stripTrailingComment(value) {
+      const text = String(value);
+      const idx = text.indexOf(' /*');
+      return idx !== -1 && text.endsWith('*/') ? text.slice(0, idx) : text;
+    }
+    function splitWords(value) {
+      const out = [];
+      let word = '';
+      for (let i = 0; i <= value.length; i++) {
+        const c = value[i];
+        if (i === value.length || c === ' ' || c === '\\t' || c === '\\n' || c === '\\r' || c === '\\v' || c === '\\f') {
+          if (word) out.push(word);
+          word = '';
+        } else {
+          word += c;
+        }
+      }
+      return out;
+    }
     function sizeEntries(section) {
       const entries = Object.entries(section.data.extra || {});
       for (const [k,v] of Object.entries(section.data.scale || {})) entries.push([k, 'calc(var(--spacing) * ' + k + ') /* ' + v + ' */']);
@@ -410,7 +429,7 @@ export function renderTailwindViewerHtml(model: TailwindViewerModel): string {
     }
     function sizeBar(prefix, cssProp, axis, section) {
       return '<div style="display:flex;flex-direction:column;gap:24px">' + sizeEntries(section).map(([k,v]) => {
-        const raw = String(v).replace(/ \\/\\*.*\\*\\//, '');
+        const raw = stripTrailingComment(v);
         const style = axis === 'x' ? 'width:min(' + raw + ',100%);max-width:100%;height:24px;background:#6b7280;margin-bottom:8px' : 'height:min(' + raw + ',320px);width:24px;background:#6b7280;margin-bottom:8px';
         return '<div><div style="' + style + '"></div>' + label(prefix + k, v) + '</div>';
       }).join('') + '</div>';
@@ -488,7 +507,7 @@ export function renderTailwindViewerHtml(model: TailwindViewerModel): string {
     const inspector = document.getElementById('classInspector');
     const inspectorOut = document.getElementById('classInspectorOut');
     const inspect = () => {
-      const cls = inspector.value.split(/\\s+/).filter(Boolean);
+      const cls = splitWords(inspector.value).filter(Boolean);
       const known = cls.map(c => MODEL.classCss[c]).filter(Boolean);
       inspectorOut.textContent = known.length ? known.join('\\n') : '/* Select common classes from the reference below, or copy a class to see its generated CSS when available. */';
     };

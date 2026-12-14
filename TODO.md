@@ -65,8 +65,14 @@
 - [x] Tests: `slintorm-php` plugin 5, runtime 5, parity 5, full-route API 1,
       generated-template e2e 1; `create-vesk` 18/18; deploy targets 7; PHP
       `tsc --noEmit` clean.
-- [ ] **First npm publish.** Run the publish workflow so generated apps can
-      install `slintorm-php` from the registry instead of local symlinks.
+- [x] **First npm publish.** `slintorm-php@0.1.2` is published from the SlintORM
+      Publish workflow (against Vesk `0.10.3`), so generated apps can install it
+      from the registry instead of local symlinks.
+- [x] **Plugin PHP emission ordering.** `--target php` copied plugin
+      modules/files/extensions into the runtime payload before the plugin loop
+      populated them, so emitted handlers lost plugin import maps. The copy now
+      runs after the loop; `deploy-targets.test.ts` covers a full
+      `build(appDir, { target: 'php', plugins: [...] })`.
 - [ ] **Template version sync.** Decide whether `scripts/release.mjs` should
       track/patch `slintorm-php` in the shared template instead of leaving
       `^0.1.0` hardcoded.

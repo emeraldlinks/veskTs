@@ -33,6 +33,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { buildCodeframe } from './error-codeframe';
 import { buildErrorPayload, type HmrErrorPayload } from './hmr';
+import { parse } from '@vesk/compiler/src/parser';
+import { tokenizeCode } from '@vesk/compiler/src/tokens';
+import { escapeHtml } from './text-utils';
 
 export interface RuntimeErrorContext {
   /** Absolute path of the app dir (`.../app`). Used to resolve sources for codeframes. */
@@ -241,26 +244,77 @@ export function firstSourceFileFrame(
   return null;
 }
 
+function positionAt(src: string, offset: number): { line: number; column: number } {
+  let line = 1;
+  let column = 1;
+  for (let i = 0; i < offset && i < src.length; i++) {
+    if (src.charCodeAt(i) === 10) {
+      line++;
+      column = 1;
+    } else {
+      column++;
+    }
+  }
+  return { line, column };
+}
+
+function isImportLine(src: string, offset: number): boolean {
+  let lineStart = src.lastIndexOf('\n', offset - 1) + 1;
+  while (lineStart < offset) {
+    const ch = src.charAt(lineStart);
+    if (ch !== ' ' && ch !== '\t' && ch !== '\r') break;
+    lineStart++;
+  }
+  if (!src.startsWith('import', lineStart)) return false;
+  const next = src.charAt(lineStart + 6);
+  return next === '' || next === ' ' || next === '\t' || next === '(' || next === '"' || next === "'";
+}
+
 /**
  * First use of an identifier in a `.vsk` source file (1-based line/column).
- * Import lines are skipped — an undeclared name's *use* site is the error site.
+ * Import declarations are skipped — an undeclared name's *use* site is the
+ * error site. Parsed as an AST when possible, tokenized when a file has
+ * adjacent top-level JSX that acorn cannot parse as a module.
  */
 export function findIdentifierUsage(src: string, name: string): { line: number; column: number } | null {
   if (typeof src !== 'string' || !src || typeof name !== 'string' || !takeIdentifier(name) || takeIdentifier(name) !== name) {
     return null;
   }
-  const lines = src.split('\n');
-  for (let ln = 0; ln < lines.length; ln++) {
-    const text = lines[ln];
-    if (/^\s*import[\s('"]/.test(text)) continue;
-    let idx = text.indexOf(name);
-    while (idx >= 0) {
-      const before = idx > 0 ? text.charAt(idx - 1) : '';
-      const after = idx + name.length < text.length ? text.charAt(idx + name.length) : '';
-      if (!isIdentPart(before) && !isIdentPart(after)) {
-        return { line: ln + 1, column: idx + 1 };
+  let ast: unknown;
+  try {
+    ast = parse(src);
+  } catch {
+    ast = null;
+  }
+  if (ast) {
+    let first = -1;
+    const visit = (value: unknown): void => {
+      if (!value || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        for (const item of value) visit(item);
+        return;
       }
-      idx = text.indexOf(name, idx + 1);
+      const node = value as Record<string, unknown>;
+      if (node.type === 'ImportDeclaration') return;
+      if ((node.type === 'Identifier' || node.type === 'JSXIdentifier')
+        && node.name === name && typeof node.start === 'number') {
+        if (first < 0 || node.start < first) first = node.start;
+      }
+      for (const key of Object.keys(node)) {
+        if (key === 'loc' || key === 'range' || key === 'start' || key === 'end') continue;
+        visit(node[key]);
+      }
+    };
+    visit(ast);
+    if (first >= 0) return positionAt(src, first);
+  }
+  const tokens = tokenizeCode(src);
+  if (tokens) {
+    for (const token of tokens) {
+      if (token.label !== 'name' && token.label !== 'jsxName') continue;
+      if (token.value !== name) continue;
+      if (isImportLine(src, token.start)) continue;
+      return positionAt(src, token.start);
     }
   }
   return null;
@@ -420,14 +474,6 @@ export function formatErrorLocation(payload: HmrErrorPayload): string {
   return file;
 }
 
-function escapeHtml(s: string): string {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 /**
  * Standalone dev 500 page in the overlay's visual language (file header,
  * message, codeframe with caret, TIPS/SUGGESTIONS/NEXT STEPS, collapsible
@@ -465,7 +511,7 @@ export function renderDevErrorPage(
         `<div${l.isError ? ' class="err"' : ''}>${marker} <span class="ln">${pad(l.no)}</span> ${escapeHtml(l.text)}</div>`,
       );
       if (l.isError && frame.column != null && frame.column > 0) {
-        rows.push(`<div class="caret">${' '.repeat(gutterW + 3 + Math.max(0, frame.column - 1)).replace(/ /g, '&nbsp;')}^</div>`);
+        rows.push(`<div class="caret">${'&nbsp;'.repeat(gutterW + 3 + Math.max(0, frame.column - 1))}^</div>`);
       }
     }
     codeHtml = `<div class="code">${rows.join('\n')}</div>`;

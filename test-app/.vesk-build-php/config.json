@@ -1,0 +1,768 @@
+{
+  "version": 1,
+  "middleware": true,
+  "routes": [
+    {
+      "path": "/about",
+      "type": "ssr",
+      "function": "server/functions/about.js",
+      "middleware": true
+    },
+    {
+      "path": "/actions",
+      "type": "ssr",
+      "function": "server/functions/actions.js",
+      "middleware": true
+    },
+    {
+      "path": "/apierr",
+      "type": "ssr",
+      "function": "server/functions/apierr.js",
+      "middleware": true
+    },
+    {
+      "path": "/async",
+      "type": "ssr",
+      "function": "server/functions/async.js",
+      "middleware": true
+    },
+    {
+      "path": "/await-boundary",
+      "type": "ssr",
+      "function": "server/functions/await-boundary.js",
+      "middleware": true
+    },
+    {
+      "path": "/blocknav",
+      "type": "ssr",
+      "function": "server/functions/blocknav.js",
+      "middleware": true
+    },
+    {
+      "path": "/blog/:slug",
+      "type": "ssr",
+      "function": "server/functions/blog_slug.js",
+      "middleware": true
+    },
+    {
+      "path": "/blog",
+      "type": "ssr",
+      "function": "server/functions/blog.js",
+      "middleware": true
+    },
+    {
+      "path": "/broken",
+      "type": "ssr",
+      "function": "server/functions/broken.js",
+      "middleware": true
+    },
+    {
+      "path": "/collections",
+      "type": "ssr",
+      "function": "server/functions/collections.js",
+      "middleware": true
+    },
+    {
+      "path": "/comp-test",
+      "type": "ssr",
+      "function": "server/functions/comp-test.js",
+      "middleware": true
+    },
+    {
+      "path": "/dataerror",
+      "type": "ssr",
+      "function": "server/functions/dataerror.js",
+      "middleware": true
+    },
+    {
+      "path": "/docs-forms",
+      "type": "ssr",
+      "function": "server/functions/docs-forms.js",
+      "middleware": true
+    },
+    {
+      "path": "/elif",
+      "type": "ssr",
+      "function": "server/functions/elif.js",
+      "middleware": true
+    },
+    {
+      "path": "/empty",
+      "type": "ssr",
+      "function": "server/functions/empty.js",
+      "middleware": true
+    },
+    {
+      "path": "/guardtest",
+      "type": "ssr",
+      "function": "server/functions/guardtest.js",
+      "middleware": true
+    },
+    {
+      "path": "/lobby/deep",
+      "type": "ssr",
+      "function": "server/functions/lobby_deep.js",
+      "middleware": true
+    },
+    {
+      "path": "/lobby",
+      "type": "ssr",
+      "function": "server/functions/lobby.js",
+      "middleware": true
+    },
+    {
+      "path": "/map",
+      "type": "ssr",
+      "function": "server/functions/map.js",
+      "middleware": true
+    },
+    {
+      "path": "/md",
+      "type": "ssr",
+      "function": "server/functions/md.js",
+      "middleware": true
+    },
+    {
+      "path": "/md-html",
+      "type": "ssr",
+      "function": "server/functions/md-html.js",
+      "middleware": true
+    },
+    {
+      "path": "/mw-cookie",
+      "type": "ssr",
+      "function": "server/functions/mw-cookie.js",
+      "middleware": true
+    },
+    {
+      "path": "/mw-page-to-api",
+      "type": "ssr",
+      "function": "server/functions/mw-page-to-api.js",
+      "middleware": true
+    },
+    {
+      "path": "/mw-rewrite",
+      "type": "ssr",
+      "function": "server/functions/mw-rewrite.js",
+      "middleware": true
+    },
+    {
+      "path": "/mw-rewrite-target",
+      "type": "ssr",
+      "function": "server/functions/mw-rewrite-target.js",
+      "middleware": true
+    },
+    {
+      "path": "/pending",
+      "type": "ssr",
+      "function": "server/functions/pending.js",
+      "middleware": true
+    },
+    {
+      "path": "/pending-sugar",
+      "type": "ssr",
+      "function": "server/functions/pending-sugar.js",
+      "middleware": true
+    },
+    {
+      "path": "/portal/guides",
+      "type": "ssr",
+      "function": "server/functions/portal_guides.js",
+      "middleware": true
+    },
+    {
+      "path": "/portal",
+      "type": "ssr",
+      "function": "server/functions/portal.js",
+      "middleware": true
+    },
+    {
+      "path": "/posts",
+      "type": "ssr",
+      "function": "server/functions/posts.js",
+      "middleware": true
+    },
+    {
+      "path": "/qr-test",
+      "type": "ssr",
+      "function": "server/functions/qr-test.js",
+      "middleware": true
+    },
+    {
+      "path": "/root-components",
+      "type": "ssr",
+      "function": "server/functions/root-components.js",
+      "middleware": true
+    },
+    {
+      "path": "/standalonedep",
+      "type": "ssr",
+      "function": "server/functions/standalonedep.js",
+      "middleware": true
+    },
+    {
+      "path": "/statements",
+      "type": "ssr",
+      "function": "server/functions/statements.js",
+      "middleware": true
+    },
+    {
+      "path": "/store/:item",
+      "type": "ssr",
+      "function": "server/functions/store_item.js",
+      "middleware": true
+    },
+    {
+      "path": "/store",
+      "type": "ssr",
+      "function": "server/functions/store.js",
+      "middleware": true
+    },
+    {
+      "path": "/store-api",
+      "type": "ssr",
+      "function": "server/functions/store-api.js",
+      "middleware": true
+    },
+    {
+      "path": "/typed",
+      "type": "ssr",
+      "function": "server/functions/typed.js",
+      "middleware": true
+    },
+    {
+      "path": "/",
+      "type": "ssr",
+      "function": "server/functions/index.js",
+      "middleware": true
+    },
+    {
+      "path": "/api/bench",
+      "type": "api",
+      "function": "server/api/bench.js"
+    },
+    {
+      "path": "/api/cookie-probe",
+      "type": "api",
+      "function": "server/api/cookie-probe.js"
+    },
+    {
+      "path": "/api/docs-files",
+      "type": "api",
+      "function": "server/api/docs-files.js"
+    },
+    {
+      "path": "/api/docs-form",
+      "type": "api",
+      "function": "server/api/docs-form.js"
+    },
+    {
+      "path": "/api/docs-upload",
+      "type": "api",
+      "function": "server/api/docs-upload.js"
+    },
+    {
+      "path": "/api/echo/:msg",
+      "type": "api",
+      "function": "server/api/echo_msg.js"
+    },
+    {
+      "path": "/api/events",
+      "type": "api",
+      "function": "server/api/events.js"
+    },
+    {
+      "path": "/api/fail",
+      "type": "api",
+      "function": "server/api/fail.js"
+    },
+    {
+      "path": "/api/hello",
+      "type": "api",
+      "function": "server/api/hello.js"
+    },
+    {
+      "path": "/api/module-graph",
+      "type": "api",
+      "function": "server/api/module-graph.js"
+    },
+    {
+      "path": "/api/mw-cookie",
+      "type": "api",
+      "function": "server/api/mw-cookie.js"
+    },
+    {
+      "path": "/api/mw-redirect",
+      "type": "api",
+      "function": "server/api/mw-redirect.js"
+    },
+    {
+      "path": "/api/mw-rewrite",
+      "type": "api",
+      "function": "server/api/mw-rewrite.js"
+    },
+    {
+      "path": "/api/mw-rewrite-target",
+      "type": "api",
+      "function": "server/api/mw-rewrite-target.js"
+    },
+    {
+      "path": "/api/mw-scope/source",
+      "type": "api",
+      "function": "server/api/mw-scope_source.js"
+    },
+    {
+      "path": "/api/mw-scope/target",
+      "type": "api",
+      "function": "server/api/mw-scope_target.js"
+    },
+    {
+      "path": "/api/parity",
+      "type": "api",
+      "function": "server/api/parity.js"
+    },
+    {
+      "path": "/api/posts",
+      "type": "api",
+      "function": "server/api/posts.js"
+    },
+    {
+      "path": "/api/previous-route",
+      "type": "api",
+      "function": "server/api/previous-route.js"
+    },
+    {
+      "path": "/api/protected",
+      "type": "api",
+      "function": "server/api/protected.js"
+    },
+    {
+      "path": "/api/qr",
+      "type": "api",
+      "function": "server/api/qr.js"
+    },
+    {
+      "path": "/api/slint-probe",
+      "type": "api",
+      "function": "server/api/slint-probe.js"
+    }
+  ],
+  "prerendered": [
+    {
+      "path": "/",
+      "file": "prerendered/index.html"
+    },
+    {
+      "path": "/about",
+      "file": "prerendered/about.html"
+    },
+    {
+      "path": "/actions",
+      "file": "prerendered/actions.html"
+    },
+    {
+      "path": "/async",
+      "file": "prerendered/async.html"
+    },
+    {
+      "path": "/await-boundary",
+      "file": "prerendered/await-boundary.html"
+    },
+    {
+      "path": "/blocknav",
+      "file": "prerendered/blocknav.html"
+    },
+    {
+      "path": "/blog",
+      "file": "prerendered/blog.html"
+    },
+    {
+      "path": "/broken",
+      "file": "prerendered/broken.html"
+    },
+    {
+      "path": "/collections",
+      "file": "prerendered/collections.html"
+    },
+    {
+      "path": "/comp-test",
+      "file": "prerendered/comp-test.html"
+    },
+    {
+      "path": "/docs-forms",
+      "file": "prerendered/docs-forms.html"
+    },
+    {
+      "path": "/elif",
+      "file": "prerendered/elif.html"
+    },
+    {
+      "path": "/empty",
+      "file": "prerendered/empty.html"
+    },
+    {
+      "path": "/guardtest",
+      "file": "prerendered/guardtest.html"
+    },
+    {
+      "path": "/lobby",
+      "file": "prerendered/lobby.html"
+    },
+    {
+      "path": "/lobby/deep",
+      "file": "prerendered/lobby/deep.html"
+    },
+    {
+      "path": "/map",
+      "file": "prerendered/map.html"
+    },
+    {
+      "path": "/md",
+      "file": "prerendered/md.html"
+    },
+    {
+      "path": "/md-html",
+      "file": "prerendered/md-html.html"
+    },
+    {
+      "path": "/mw-cookie",
+      "file": "prerendered/mw-cookie.html"
+    },
+    {
+      "path": "/mw-page-to-api",
+      "file": "prerendered/mw-page-to-api.html"
+    },
+    {
+      "path": "/mw-rewrite",
+      "file": "prerendered/mw-rewrite.html"
+    },
+    {
+      "path": "/mw-rewrite-target",
+      "file": "prerendered/mw-rewrite-target.html"
+    },
+    {
+      "path": "/pending",
+      "file": "prerendered/pending.html"
+    },
+    {
+      "path": "/pending-sugar",
+      "file": "prerendered/pending-sugar.html"
+    },
+    {
+      "path": "/portal",
+      "file": "prerendered/portal.html"
+    },
+    {
+      "path": "/portal/guides",
+      "file": "prerendered/portal/guides.html"
+    },
+    {
+      "path": "/posts",
+      "file": "prerendered/posts.html"
+    },
+    {
+      "path": "/qr-test",
+      "file": "prerendered/qr-test.html"
+    },
+    {
+      "path": "/root-components",
+      "file": "prerendered/root-components.html"
+    },
+    {
+      "path": "/standalonedep",
+      "file": "prerendered/standalonedep.html"
+    },
+    {
+      "path": "/statements",
+      "file": "prerendered/statements.html"
+    },
+    {
+      "path": "/store",
+      "file": "prerendered/store.html"
+    },
+    {
+      "path": "/store-api",
+      "file": "prerendered/store-api.html"
+    },
+    {
+      "path": "/typed",
+      "file": "prerendered/typed.html"
+    }
+  ],
+  "static": {
+    "prefix": "/_vesk/static",
+    "dir": "static"
+  },
+  "actions": [
+    {
+      "id": "-sickcy",
+      "function": "server/functions/actions.js"
+    }
+  ],
+  "headExtra": "\n<link rel=\"manifest\" href=\"/manifest.webmanifest\" />\n<meta name=\"theme-color\" content=\"#4f46e5\" />\n<meta name=\"application-name\" content=\"Test App\" />\n<meta name=\"apple-mobile-web-app-title\" content=\"VeskTest\" />\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\" />\n<link rel=\"apple-touch-icon\" href=\"/icon-512.png\" />\n<script src=\"/pwa-init.js\" defer></script>",
+  "events": true,
+  "intelligence": {
+    "projectFile": "intelligence/project.json",
+    "hash": "75ed407405cf087b581a41ccc663724d37782566d479896a2e3e0ef07db6bbea",
+    "docsPath": null,
+    "openapiPaths": [
+      "/openapi.json",
+      "/openapi.yaml"
+    ]
+  },
+  "buildId": "96107d6222-1e8d7e1e69-69e8637f7a",
+  "veskVersion": "0.10.0",
+  "assets": {
+    "hashed": true,
+    "client": {
+      "file": "client.96107d6222.js",
+      "url": "/_vesk/static/client.96107d6222.js",
+      "hash": "96107d6222",
+      "bytes": 236670,
+      "integrity": "sha384-QAcz9dwJ75bGnT9W4IPKgxKSaSA3Av0Si+yTQAfqdbxhKEuclmUjCB6ipPvnBCv+"
+    },
+    "chunks": [
+      {
+        "file": "page-index.1e8d7e1e69.js",
+        "hash": "1e8d7e1e69",
+        "bytes": 65467,
+        "integrity": "sha384-u/vsUGRMxq6aRijgsQ6hBGlEv/iSfeSdPXVacV8EJVUq5qSnOKIB5QBQ5ksQHmx1"
+      },
+      {
+        "file": "page-about.69e8637f7a.js",
+        "hash": "69e8637f7a",
+        "bytes": 5816,
+        "integrity": "sha384-qKcmC8IPFlyTejpE7201VWp48fgRhgE/kI6UJDqsx+YHlMlAd+WsVtl8FEOs9UZ5"
+      },
+      {
+        "file": "page-actions.9a5786b1dd.js",
+        "hash": "9a5786b1dd",
+        "bytes": 6100,
+        "integrity": "sha384-i8Fkby7zBVchkwkbQXgL67Wyt2HaI1K0iosa1GUXKQ6badmcklsQF510haaH7cPA"
+      },
+      {
+        "file": "page-apierr.e1e819cc33.js",
+        "hash": "e1e819cc33",
+        "bytes": 2755,
+        "integrity": "sha384-S8zXd9of1/Q4D0s4OBIxcgkTFUPTHdypuiSkwGfDHr3ZsjRCmvquUJBZ2pdI+Of/"
+      },
+      {
+        "file": "page-async.becd9b4c65.js",
+        "hash": "becd9b4c65",
+        "bytes": 6792,
+        "integrity": "sha384-jbL+BRIz7mQdlfuKRAtiAZI0Gp2YTu6S1DVvT1fwG2SFZ9VcYmysa0YHE1Naqled"
+      },
+      {
+        "file": "page-await-boundary.31f87cb1bb.js",
+        "hash": "31f87cb1bb",
+        "bytes": 2803,
+        "integrity": "sha384-nxwpM2zOtkAr+D6nvosenrTjd+5914+5ueqNtsriWHnR7cA1RGxt3zJc4SVceQjt"
+      },
+      {
+        "file": "page-blocknav.5aca9f72bf.js",
+        "hash": "5aca9f72bf",
+        "bytes": 7240,
+        "integrity": "sha384-UO4wYyFeE9DBb4IoFMthLIGx/CAA/RMYBt46V6HFRGlWF6S8u6DflU+Mdn27ds6X"
+      },
+      {
+        "file": "page-blog.e3cfd424e6.js",
+        "hash": "e3cfd424e6",
+        "bytes": 6373,
+        "integrity": "sha384-eZ40Ak8oorTzm5y1HelCy+09ZvW3cEY8JJ9/p0AF9+PzWPSTv6K2vdCVLTjgEIXM"
+      },
+      {
+        "file": "page-blog-_slug_.a8e5c1ef8e.js",
+        "hash": "a8e5c1ef8e",
+        "bytes": 7396,
+        "integrity": "sha384-1xb+APVcGPyjCiiKpYeAkxyIt/SNNCxTHXmQBQ5WVPQG/MiirBtj+LL4ovGTCL1j"
+      },
+      {
+        "file": "page-broken.e835c31b04.js",
+        "hash": "e835c31b04",
+        "bytes": 6330,
+        "integrity": "sha384-UfgBY2jKPABZoHtbGD6QS2o4yymBQQqJDZeJ31HHpj+Rzo746trBy9VETn/I34pf"
+      },
+      {
+        "file": "page-collections.a6afcd57fd.js",
+        "hash": "a6afcd57fd",
+        "bytes": 17628,
+        "integrity": "sha384-gc+o5eqkxN3G4TtW0iCWHJlxf0yWGHXhVw4/Cw0EGOPR6lep+YnCbCrnF/cTc8ie"
+      },
+      {
+        "file": "page-comp-test.b0e150e1b0.js",
+        "hash": "b0e150e1b0",
+        "bytes": 23888,
+        "integrity": "sha384-MBDzF9jPR2JLf7lLurL6w2y0NmmySoRmdcrQNs9K/uJbQsX6vE/mMTtlUc7IPa7h"
+      },
+      {
+        "file": "page-dataerror.a0d9322a7e.js",
+        "hash": "a0d9322a7e",
+        "bytes": 3175,
+        "integrity": "sha384-Hvz+JuCMUis12a0MVOXV6RzrRtUndEw8vCwwyKusD8kI3xN+ORiVg8yGpnfwQ/9Y"
+      },
+      {
+        "file": "page-docs-forms.ade5808037.js",
+        "hash": "ade5808037",
+        "bytes": 11800,
+        "integrity": "sha384-IHnhwW11CLu8gF89EbTc+/2mBPXEU1g5paNs/p+2nE16nJVZ8W3cxD51XVKTaPep"
+      },
+      {
+        "file": "page-elif.e7d70308be.js",
+        "hash": "e7d70308be",
+        "bytes": 13954,
+        "integrity": "sha384-4qjBXAIIkwmOgARgUNH19hN7FO7HjpZHBdv8XTNzpaaMww3ck5a20vp8HwVrSEmH"
+      },
+      {
+        "file": "page-empty.a5d30ad001.js",
+        "hash": "a5d30ad001",
+        "bytes": 33377,
+        "integrity": "sha384-L8oNzKC/ZWNmdoHQwiGR8Mw5vb2hl+Zznc/7wgY4Z/eWWN7H+zdkLsqx879sZvuj"
+      },
+      {
+        "file": "page-guardtest.6f277bd0b0.js",
+        "hash": "6f277bd0b0",
+        "bytes": 14289,
+        "integrity": "sha384-eJf8wBhkwq32PSMOgC9Yfrrpa0DLqNdm3XFeg63sRFuEaiNCzkEepXjy88je/NkN"
+      },
+      {
+        "file": "page-lobby.2198813492.js",
+        "hash": "2198813492",
+        "bytes": 5661,
+        "integrity": "sha384-t5U3Rf5onh2/Gtt2Yfkt5rcYATubOaWbxK0rF/2NX7MLT2qCDXRZjPDkIONefB2t"
+      },
+      {
+        "file": "page-lobby-deep.420ff35326.js",
+        "hash": "420ff35326",
+        "bytes": 1473,
+        "integrity": "sha384-jyonCLyh2ifOrtKT+bnjvQf//f4GkNDgi8bQRmRyv6hKOTdm3akrlk05vgCDTTA3"
+      },
+      {
+        "file": "page-map.39b10e3160.js",
+        "hash": "39b10e3160",
+        "bytes": 26820,
+        "integrity": "sha384-cGi+Frcp8xxPznM3HwV/O3dtOo6Li428Nw8NdCG6t30MXA8/8TMUWFr4OGbEbPth"
+      },
+      {
+        "file": "page-md.881d9034f0.js",
+        "hash": "881d9034f0",
+        "bytes": 25598,
+        "integrity": "sha384-FuMvw3riSx/tzM0QTQq+6VsBNv1SYIkwKID4eS4iEIm9gHrQAD7f90Ae2ei7YuXQ"
+      },
+      {
+        "file": "page-md-html.21708ed624.js",
+        "hash": "21708ed624",
+        "bytes": 10038,
+        "integrity": "sha384-GDGfTuqIpaMRp7EEdQw2iBl20QSrqQLcsEY6S5nKFJ6MyDMF4LDNxJ7Lqk2km5p6"
+      },
+      {
+        "file": "page-mw-cookie.09c348daec.js",
+        "hash": "09c348daec",
+        "bytes": 987,
+        "integrity": "sha384-Omw/otxw9QgwxlLC5YHQaf9o/UT8XOkPPslMJ4gIzdTOHgkW/CFiaTLf8wOJE3ym"
+      },
+      {
+        "file": "page-mw-page-to-api.c93af0df2e.js",
+        "hash": "c93af0df2e",
+        "bytes": 1108,
+        "integrity": "sha384-GXytfru0ZqkT3sudwK/nHZBuRjVk1CKAp39mfujt8/TVsnZx/PgITkI2/0AdJ4qi"
+      },
+      {
+        "file": "page-mw-rewrite.fe85ba3317.js",
+        "hash": "fe85ba3317",
+        "bytes": 980,
+        "integrity": "sha384-UJNxwCSb/vM4RgejEYL9mZnC49NSKihnTX2a0yQA571tfeiiKTnIUYq7TdfaqiQn"
+      },
+      {
+        "file": "page-mw-rewrite-target.18796fb80d.js",
+        "hash": "18796fb80d",
+        "bytes": 989,
+        "integrity": "sha384-87ZRMs+5ljKIn33H7jZHQxnZJh81zslPwPNfZmVq5NzBJqTOOgC5KT5swpAIDtoo"
+      },
+      {
+        "file": "page-pending.76a8276e51.js",
+        "hash": "76a8276e51",
+        "bytes": 3887,
+        "integrity": "sha384-M+II8iZ4/4DeS9YeZa5/gAiQsd+jjQXh79LxGRzMoVXx0/VYzyn8eoi3cPrv/84c"
+      },
+      {
+        "file": "page-pending-sugar.b75aaea64b.js",
+        "hash": "b75aaea64b",
+        "bytes": 4158,
+        "integrity": "sha384-KSULcpDWytsPpmhP0r438CqTZUUOm/9ohGK6Lh240CNRT+IznYtoIkGfHYnR2E3A"
+      },
+      {
+        "file": "page-portal.43136cdc7c.js",
+        "hash": "43136cdc7c",
+        "bytes": 59572,
+        "integrity": "sha384-DkErlGF8tgbXgA6eQ2L1iQgc4tT//WN+xqtmoM/ShzliVyhNlgEXDnM1MMgBc7cD"
+      },
+      {
+        "file": "page-portal-guides.b77b96ee5f.js",
+        "hash": "b77b96ee5f",
+        "bytes": 9015,
+        "integrity": "sha384-TU5xMEFVzvxt5wanNa0/zMhMhHVw+gCRH5liDbOd6e25nVcgxMD6v09BCbaQp+q+"
+      },
+      {
+        "file": "page-posts.6721019e8c.js",
+        "hash": "6721019e8c",
+        "bytes": 35839,
+        "integrity": "sha384-LOsUIMxTEgrrgihkS5D4X+v9baXa3W+ldqm5PloPbQ1DXE6A80qQWT2ruuw7auMn"
+      },
+      {
+        "file": "page-qr-test.6829785a40.js",
+        "hash": "6829785a40",
+        "bytes": 199163,
+        "integrity": "sha384-7DdXAHvtW7/XrwYyfILeC5Lk5rpW0dD5ajT2uOvURG3z7Li/RWm4j7u0KnIFaA/m"
+      },
+      {
+        "file": "page-root-components.244e97e538.js",
+        "hash": "244e97e538",
+        "bytes": 7666,
+        "integrity": "sha384-yuX3ZJrI1rAwKeA6tPVb/gH3SsdfSuQW+1a3xmoYWALXnMR3yBE94tly7cJi4H4d"
+      },
+      {
+        "file": "page-standalonedep.272a1415ba.js",
+        "hash": "272a1415ba",
+        "bytes": 5983,
+        "integrity": "sha384-Li182hJeG5+36LZXAjXK6LpCmf25BDL5Gqt2VIEtLaSO3IARqNoCpVq9+l7y2t3U"
+      },
+      {
+        "file": "page-statements.ec59b62bb5.js",
+        "hash": "ec59b62bb5",
+        "bytes": 43754,
+        "integrity": "sha384-ZRpzPxhD9hORd1uPCXJ1f231SvARWuc3WMEjbY73z28nPZL8FiQmpXx2U8v8pwT5"
+      },
+      {
+        "file": "page-store.ba52e08bd6.js",
+        "hash": "ba52e08bd6",
+        "bytes": 26606,
+        "integrity": "sha384-QjeoSoU0WJMOBAusRTikO2lrfnYpGYDrw5kLl2I53M+5X8kU6s79SziHKo9fROWU"
+      },
+      {
+        "file": "page-store-_item_.012d06a7d4.js",
+        "hash": "012d06a7d4",
+        "bytes": 7652,
+        "integrity": "sha384-b3GhhQ47AYEi5GqiX63jJklCH9xq1YfkYsRoHFpFTAECsaorrCkPoOYSEs3qVSrD"
+      },
+      {
+        "file": "page-store-api.74652ccc86.js",
+        "hash": "74652ccc86",
+        "bytes": 11282,
+        "integrity": "sha384-Qs8gL5m1VFYdIp010ElxX4h2hCVDjVOB67EWdjw8MkWIdjKE5nRAY/f8BaTSNdXe"
+      },
+      {
+        "file": "page-typed.13d142ce40.js",
+        "hash": "13d142ce40",
+        "bytes": 23041,
+        "integrity": "sha384-+OoKb6L5zCeIGxQHaJMixevk17nB3kaaAk6k+6Hf6HITjlTFWOdgNvbIQ2RW8jsA"
+      },
+      {
+        "file": "shared.ebd31d58c4.js",
+        "hash": "ebd31d58c4",
+        "bytes": 5470,
+        "integrity": "sha384-Uzs0w51LBnIxWG1MlD0H5BeWAavxROKgJz1NYIxoX5GiueZkclCMVZqgw6OeL8w6"
+      }
+    ]
+  },
+  "phpOutput": "dist-php"
+}

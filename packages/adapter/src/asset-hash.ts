@@ -22,14 +22,22 @@ export interface AssetDigest {
   integrity: string;
 }
 
-const EXT_RE = /\.([a-z0-9]+)$/i;
+function assetExtension(fileName: string): { index: number; extension: string } | null {
+  const dot = fileName.lastIndexOf('.');
+  if (dot === -1 || dot === fileName.length - 1) return null;
+  for (let i = dot + 1; i < fileName.length; i++) {
+    const c = fileName[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return null;
+  }
+  return { index: dot, extension: fileName.slice(dot) };
+}
 
 /** `client.js` + bytes -> `client.a1b2c3d4e5.js` (the extension is preserved). */
 export function hashedName(fileName: string, content: string | Buffer): string {
-  const m = EXT_RE.exec(fileName);
-  if (!m) return fileName;
-  const base = fileName.slice(0, m.index);
-  return `${base}.${hashOf(content)}${m[0]}`;
+  const ext = assetExtension(fileName);
+  if (!ext) return fileName;
+  const base = fileName.slice(0, ext.index);
+  return `${base}.${hashOf(content)}${ext.extension}`;
 }
 
 export function hashOf(content: string | Buffer): string {
@@ -51,13 +59,18 @@ export function describeAsset(fileName: string, content: string | Buffer): Asset
 
 /** Does this name carry a content hash? Used to pick the cache policy. */
 export function isHashedName(fileName: string): boolean {
-  const m = EXT_RE.exec(fileName);
-  if (!m) return false;
-  const base = fileName.slice(0, m.index);
+  const ext = assetExtension(fileName);
+  if (!ext) return false;
+  const base = fileName.slice(0, ext.index);
   const dot = base.lastIndexOf('.');
   if (dot === -1) return false;
   const suffix = base.slice(dot + 1);
-  return suffix.length === 10 && /^[0-9a-f]{10}$/.test(suffix);
+  if (suffix.length !== 10) return false;
+  for (let i = 0; i < suffix.length; i++) {
+    const c = suffix[i];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+  }
+  return true;
 }
 
 /**

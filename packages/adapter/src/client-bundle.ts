@@ -1,7 +1,7 @@
 import { readFileSync, existsSync, writeFileSync, unlinkSync, statSync, rmSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { resolve, join, dirname, relative, sep, isAbsolute, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
+import { tmpdir, availableParallelism } from 'node:os';
 import { build, transform } from './esbuild-fallback.js';
 import { hashedName } from '@vesk/adapter/src/asset-hash';
 import { stripCodeTypes } from '@vesk/compiler/src/strip-ts';
@@ -14,7 +14,7 @@ import { inlineMdContentAttrs, guessProjectRoots } from '@vesk/compiler/src/md-i
 import { resolveImportPath, resolveSsrModule, findTsconfigPath } from '@vesk/compiler/src/module-imports';
 import { serverOnlyPlugin } from '@vesk/adapter/src/server-only-plugin';
 import type { RouteNode, ClientBundleOptions, ClientBundleResult, ChunkEntry, MonolithicBundleParts, ClientBundleChunkSpec, ClientBundleFileEntry } from '@vesk/adapter/src/types';
-import { availableParallelism } from 'node:os';
+import { trimNewlines, underscoreBrackets } from '@vesk/adapter/src/text-utils';
 
 /**
  * Run `fn` over `items` with at most `limit` in flight, preserving input
@@ -393,7 +393,7 @@ function chunkHasImports(headLen: number, mergeAborted: boolean): boolean {
  * The shared-module pass needs them so the entry bundle publishes exactly the
  * bindings the shared code will read back off `globalThis`.
  */
-function runtimeImportsOf(filePath: string, seen: Set<string> = new Set()): string[] {
+export function runtimeImportsOf(filePath: string, seen: Set<string> = new Set()): string[] {
   if (seen.has(filePath)) return [];
   seen.add(filePath);
   let text: string;
@@ -402,16 +402,50 @@ function runtimeImportsOf(filePath: string, seen: Set<string> = new Set()): stri
   } catch {
     return [];
   }
+  // AST only. Import-shaped text inside template literals is content, not an
+  // import — a docs page whose sample says `import { HttpError } from
+  // '@vesk/runtime/src/resource'` must not force a client tree-shake request
+  // for a name the client barrel may not export. Text scanning here used to
+  // hoist those samples into the shared bundle and break hydration with
+  // "does not provide an export named …".
+  let ast: { body?: Array<unknown> } | null = null;
+  try {
+    ast = parse(text, { filename: filePath }) as { body?: Array<unknown> };
+  } catch {
+    return [];
+  }
   const names: string[] = [];
-  const pattern = /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]@vesk\/runtime[^'"]*['"]/g;
-  for (const match of text.matchAll(pattern)) {
-    if (match[1]) continue; // type-only imports are erased
-    for (const part of match[2].split(',')) {
-      const cleaned = part.trim().replace(/^type\s+/, '');
-      if (!cleaned) continue;
-      const name = cleaned.split(/\s+as\s+/)[0].trim();
-      if (name) names.push(name);
+  const relatives: string[] = [];
+  const collect = (node: {
+    source?: { value?: unknown } | null;
+    importKind?: string | null;
+    specifiers?: Array<{ type?: string; importKind?: string | null; imported?: { name?: string } | null; local?: { name?: string } | null }>;
+  }, runtimeNames: boolean): void => {
+    const src = node.source?.value;
+    if (typeof src !== 'string') return;
+    if (src === '@vesk/runtime' || src.startsWith('@vesk/runtime/')) {
+      if (!runtimeNames || node.importKind === 'type') return;
+      for (const spec of node.specifiers ?? []) {
+        if (spec.importKind === 'type') continue;
+        const name = spec.type === 'ImportSpecifier' ? spec.imported?.name : spec.local?.name;
+        if (name) names.push(name);
+      }
+    } else if (src.startsWith('.')) {
+      relatives.push(src);
     }
+  };
+  for (const raw of ast.body ?? []) {
+    const node = raw as {
+      type?: string;
+      source?: { value?: unknown } | null;
+      importKind?: string | null;
+      specifiers?: Array<{ type?: string; importKind?: string | null; imported?: { name?: string } | null; local?: { name?: string } | null }>;
+    };
+    if (node.type === 'ImportDeclaration') collect(node, true);
+    // Re-exports (`export { x } from '@vesk/runtime'`, `export * from './x'`)
+    // are imports too; the shared bundle must publish their runtime bindings
+    // and follow their relative graph.
+    else if (node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') collect(node, true);
   }
   // Shared modules import each other (student.ts -> ./store), and the shim
   // redirects EVERY @vesk/runtime import in the shared bundle — including the
@@ -419,9 +453,8 @@ function runtimeImportsOf(filePath: string, seen: Set<string> = new Set()): stri
   // esbuild reject the build ("No matching export in runtime-shim.js"), the
   // pass falls back to per-chunk inlining, and every chunk gets its own copy
   // of the store: writes land in one Cell, components subscribe to another.
-  const relativeImport = /import\s+(?:type\s+)?(?:[^'"]*?\sfrom\s*)?['"](\.[^'"]+)['"]/g;
-  for (const match of text.matchAll(relativeImport)) {
-    const base = resolve(dirname(filePath), match[1]);
+  for (const relativeImport of relatives) {
+    const base = resolve(dirname(filePath), relativeImport);
     const candidates = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.jsx`,
       join(base, 'index.ts'), join(base, 'index.tsx'), join(base, 'index.js')];
     for (const candidate of candidates) {
@@ -629,8 +662,8 @@ function removeRanges(code: string, ranges: Array<[number, number]>): string {
  * and old-style cache entries — the parse-free fast path is the norm.
  */
 function fallbackReplay(cached: ClientBundleFileEntry, filePath: string, imports: ChunkImports): string {
-  const comp = cached.compCode ? imports.add(cached.compCode, filePath).replace(/^\n+/, '').replace(/\n+$/, '') : '';
-  const hyd = cached.hydCode ? imports.add(cached.hydCode, filePath).replace(/^\n+/, '').replace(/\n+$/, '') : '';
+  const comp = cached.compCode ? trimNewlines(imports.add(cached.compCode, filePath)) : '';
+  const hyd = cached.hydCode ? trimNewlines(imports.add(cached.hydCode, filePath)) : '';
   return [comp, hyd].filter(Boolean).join('\n');
 }
 
@@ -847,7 +880,7 @@ export function buildChunkName(appDir: string, node: RouteNode): string {
   const dir = relative(appDir, node.sourceDir || '');
   const parts = dir.split(sep).filter(Boolean);
   const slug = parts.length > 0 ? parts.join('-') : 'index';
-  return slug.replace(/[\[\]]/g, '_');
+  return underscoreBrackets(slug);
 }
 
 export async function generateClientBundle(
@@ -988,10 +1021,7 @@ export async function generateClientBundle(
 
     compiledFiles++;
     __stats.compiled++; __stats.distinct.add(filePath);
-    let src = readFileSync(filePath, 'utf-8');
-    if (/content=["'][^"']*\.md["']/i.test(src)) {
-      src = inlineMdContentAttrs(src, dirname(filePath), guessProjectRoots(appDir));
-    }
+    let src = inlineMdContentAttrs(readFileSync(filePath, 'utf-8'), dirname(filePath), guessProjectRoots(appDir));
     const namesBefore = cache ? new Set(runtimeImportNames) : null;
 
     const importedPaths = resolveVskImports(filePath, (p, n) => compileFile(p, n, output, imports));
@@ -1011,8 +1041,8 @@ export async function generateClientBundle(
     const hydWithImports = rawHyd ? stripExports(stripVskImports(stripRuntimeImport(rawHyd))) : '';
     const compSpecs: ClientBundleChunkSpec[] = [];
     const hydSpecs: ClientBundleChunkSpec[] = [];
-    const compCode = compWithImports ? imports.add(compWithImports, filePath, compSpecs).replace(/^\n+/, '').replace(/\n+$/, '') : '';
-    const hydCode = hydWithImports ? imports.add(hydWithImports, filePath, hydSpecs).replace(/^\n+/, '').replace(/\n+$/, '') : '';
+    const compCode = compWithImports ? trimNewlines(imports.add(compWithImports, filePath, compSpecs)) : '';
+    const hydCode = hydWithImports ? trimNewlines(imports.add(hydWithImports, filePath, hydSpecs)) : '';
     if (rawComp) collectRuntimeImports(rawComp);
     if (rawHyd) collectRuntimeImports(rawHyd);
 
@@ -1612,14 +1642,14 @@ export async function generateClientBundle(
       if (compCode) collectRuntimeImports(compCode);
       if (hydCode) collectRuntimeImports(hydCode);
       // Comp and hyd share the file's top-level bindings — scope together.
-      let strippedComp = compCode ? stripExports(stripVskImports(stripRuntimeImport(compCode))).replace(/^\n+/, '').replace(/\n+$/, '') : '';
-      let strippedHyd = hydCode ? stripExports(stripVskImports(stripRuntimeImport(hydCode))).replace(/^\n+/, '').replace(/\n+$/, '') : '';
+      let strippedComp = compCode ? trimNewlines(stripExports(stripVskImports(stripRuntimeImport(compCode)))) : '';
+      let strippedHyd = hydCode ? trimNewlines(stripExports(stripVskImports(stripRuntimeImport(hydCode)))) : '';
       // Fold remaining external-package imports into the shared dedup set and
       // strip them from each file's contribution, so the same package imported
       // by multiple files only emits one `import` statement.
       if (monoImports.ok) {
-        strippedComp = strippedComp ? monoImports.add(strippedComp, filePath).replace(/^\n+/, '').replace(/\n+$/, '') : '';
-        strippedHyd = strippedHyd ? monoImports.add(strippedHyd, filePath).replace(/^\n+/, '').replace(/\n+$/, '') : '';
+        strippedComp = strippedComp ? trimNewlines(monoImports.add(strippedComp, filePath)) : '';
+        strippedHyd = strippedHyd ? trimNewlines(monoImports.add(strippedHyd, filePath)) : '';
       }
       const fileCode = [strippedComp, strippedHyd].filter(Boolean).join('\n');
       if (fileCode.trim()) componentLines.push(scopeFileContribution(fileCode));
@@ -1762,6 +1792,39 @@ function stripTypes(code: string): string {
   return stripCodeTypes(code);
 }
 
+function runtimeStatementCut(code: string, end: number): number {
+  let cut = end;
+  if (code[cut] === ';') cut++;
+  if (code.startsWith('\r\n', cut)) cut += 2;
+  else if (code[cut] === '\n' || code[cut] === '\r') cut++;
+  return cut;
+}
+
+function runtimeScriptSource(code: string): string {
+  const ast = parseForStrip(code);
+  if (!ast) return code;
+  type Edit = { start: number; end: number; text?: string };
+  const edits: Edit[] = [];
+  for (const raw of ast.body ?? []) {
+    const node = raw as CompiledNode & { declaration?: CompiledNode };
+    if (typeof node.start !== 'number' || typeof node.end !== 'number') continue;
+    if (node.type === 'ImportDeclaration' || node.type === 'ExportAllDeclaration'
+      || node.type === 'ExportDefaultDeclaration') {
+      edits.push({ start: node.start, end: runtimeStatementCut(code, node.end) });
+    } else if (node.type === 'ExportNamedDeclaration') {
+      if (node.declaration && typeof node.declaration.start === 'number' && typeof node.declaration.end === 'number') {
+        edits.push({ start: node.start, end: node.declaration.start });
+      } else {
+        edits.push({ start: node.start, end: runtimeStatementCut(code, node.end) });
+      }
+    }
+  }
+  if (edits.length === 0) return code;
+  edits.sort((a, b) => b.start - a.start);
+  for (const e of edits) code = code.slice(0, e.start) + (e.text ?? '') + code.slice(e.end);
+  return code;
+}
+
 export function buildRuntimeCode(runtimeDir: string): string {
   const runtimeFiles = [
     'ripple-constants.js', 'ripple-utils.js', 'ripple-runtime.js', 'ripple-blocks.js',
@@ -1774,22 +1837,19 @@ export function buildRuntimeCode(runtimeDir: string): string {
   for (const f of runtimeFiles) {
     const p = join(runtimeDir, f);
     if (existsSync(p)) {
-      let src = readFileSync(p, 'utf-8');
-      src = stripTypes(src);
-      src = src.replace(/^import\s+[\s\S]*?from\s+['"](?:\.\/.*?|@vesk\/runtime\/src\/.*?)['"];?\n?/gm, '');
-      src = src.replace(/^import\s+['"](?:\.\/.*?|@vesk\/runtime\/src\/.*?)['"];?\n?/gm, '');
-      src = src.replace(/^export\s*\{\s*[\s\S]*?\}\s*from\s+['"][^'"]+['"];?\n?/gm, '');
-      src = src.replace(/^export\s*\{\s*[\s\S]*?\};?\n?/gm, '');
-      src = src.replace(/^export\s+/gm, '');
+      const src = runtimeScriptSource(stripTypes(readFileSync(p, 'utf-8')));
       code += `// --- ${f} ---\n${src}\n`;
     }
   }
-  const indexSrc = readFileSync(join(runtimeDir, 'index-client.js'), 'utf-8');
-  const exportNames: string[] = stripTypes(indexSrc).match(/export\s*\{\s*([^}]+)\s*\}\s*from/g)
-    ?.flatMap(m => m.replace(/export\s*\{\s*|\s*\}\s*from/g, '').split(',').map(s => s.trim())) || [];
+  let exportNames: string[] = [];
+  try {
+    exportNames = [...runtimeExportNames(runtimeDir)];
+  } catch {
+    exportNames = [];
+  }
 
   code += '// --- exports ---\n';
-  for (const name of [...new Set(exportNames)]) {
+  for (const name of exportNames) {
     if (name) code += `export { ${name} };\n`;
   }
   return code;

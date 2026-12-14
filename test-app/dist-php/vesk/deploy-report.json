@@ -1,0 +1,133 @@
+{
+  "target": "php",
+  "generatedAt": "2026-12-11T09:35:33.496Z",
+  "minPhp": "8.2",
+  "basePath": "/",
+  "prerendered": 35,
+  "routes": 61,
+  "apiRouteCount": 22,
+  "ssrRouteCount": 39,
+  "apiRoutes": [
+    {
+      "path": "/api/bench",
+      "function": "server/api/bench.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/cookie-probe",
+      "function": "server/api/cookie-probe.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/docs-files",
+      "function": "server/api/docs-files.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/docs-form",
+      "function": "server/api/docs-form.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/docs-upload",
+      "function": "server/api/docs-upload.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/echo/:msg",
+      "function": "server/api/echo_msg.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/events",
+      "function": "server/api/events.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/fail",
+      "function": "server/api/fail.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/hello",
+      "function": "server/api/hello.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/module-graph",
+      "function": "server/api/module-graph.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-cookie",
+      "function": "server/api/mw-cookie.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-redirect",
+      "function": "server/api/mw-redirect.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-rewrite",
+      "function": "server/api/mw-rewrite.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-rewrite-target",
+      "function": "server/api/mw-rewrite-target.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-scope/source",
+      "function": "server/api/mw-scope_source.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/mw-scope/target",
+      "function": "server/api/mw-scope_target.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/parity",
+      "function": "server/api/parity.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/posts",
+      "function": "server/api/posts.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/previous-route",
+      "function": "server/api/previous-route.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/protected",
+      "function": "server/api/protected.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/qr",
+      "function": "server/api/qr.js",
+      "nodeApiReference": true
+    },
+    {
+      "path": "/api/slint-probe",
+      "function": "server/api/slint-probe.js",
+      "nodeApiReference": true
+    }
+  ],
+  "supported": {
+    "staticPages": true,
+    "phpApiHandlers": true,
+    "ssrNode": false,
+    "ssrPhpPrerendered": true
+  },
+  "notes": [
+    "PHP target serves prerendered/static Vesk pages and provides a PHP runtime for routing, headers, cookies, sessions, uploads and JSON/form APIs.",
+    "Arbitrary TypeScript server modules are not auto-translated to PHP. Node-generated API handlers are included as reference artifacts under vesk/node-api-reference.",
+    "For dynamic SSR pages, pre-render (SSG) or use Node/Edge target where full TS server runtime is required."
+  ]
+}

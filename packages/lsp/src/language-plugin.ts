@@ -11,12 +11,32 @@ import type {
 } from '@volar/language-core';
 import ts from 'typescript';
 import { URI } from 'vscode-uri';
+import { basename } from 'node:path';
 import { compileVskCodegen, parse } from '@vesk/compiler';
 import type { VskCodegenError, CodeMapping as CompilerCodeMapping } from '@vesk/compiler';
 import { createLogging } from './utils';
 import { noteStyleState } from './styleShim';
 
 const { log, logError, logWarning } = createLogging('[Vesk Language Plugin]');
+
+function normalizeLibSegment(value: string): string {
+  const lower = value.toLowerCase();
+  let out = '';
+  for (let i = 0; i < lower.length; i++) {
+    const c = lower[i];
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f') continue;
+    out += c === '_' ? '.' : c;
+  }
+  return out;
+}
+
+function toPosixPath(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i++) {
+    out += value[i] === '\\' ? '/' : value[i];
+  }
+  return out;
+}
 
 /**
  * Default compiler options for the virtual TSX program. The fixture app has no
@@ -78,7 +98,7 @@ export const resolveConfig = <T extends { options?: any }>(
     if (trimmed.startsWith('lib.')) {
       return trimmed.toLowerCase();
     }
-    return `lib.${trimmed.toLowerCase().replace(/\s+/g, '').replace(/_/g, '.')}.d.ts`;
+    return `lib.${normalizeLibSegment(trimmed)}.d.ts`;
   };
 
   const normalizedLibs = new Set(
@@ -95,7 +115,7 @@ export const resolveConfig = <T extends { options?: any }>(
   const host = ts.createCompilerHost(options);
   const rawDefaultLib = host.getDefaultLibFileName(options);
   const defaultLibFile =
-    rawDefaultLib.split(/[\\/]/).pop() ?? rawDefaultLib;
+    basename(rawDefaultLib) || rawDefaultLib;
   normalizedLibs.add(normalizeLibName(defaultLibFile)!);
   normalizedLibs.add('lib.dom.d.ts');
   normalizedLibs.add('lib.dom.iterable.d.ts');
@@ -460,7 +480,7 @@ export function getVeskLanguagePlugin(): LanguagePlugin<URI> {
   return {
     getLanguageId(fileNameOrUri: URI | string): string | undefined {
       const fileName =
-        typeof fileNameOrUri === 'string' ? fileNameOrUri : fileNameOrUri.fsPath.replace(/\\/g, '/');
+          typeof fileNameOrUri === 'string' ? fileNameOrUri : toPosixPath(fileNameOrUri.fsPath);
       if (isVeskFile(fileName)) {
         return 'vesk';
       }
@@ -468,7 +488,7 @@ export function getVeskLanguagePlugin(): LanguagePlugin<URI> {
     createVirtualCode(fileNameOrUri: URI | string, languageId: string, snapshot: IScriptSnapshot): VirtualCode | undefined {
       if (isVeskLanguage(languageId)) {
         const fileName =
-          typeof fileNameOrUri === 'string' ? fileNameOrUri : fileNameOrUri.fsPath.replace(/\\/g, '/');
+        typeof fileNameOrUri === 'string' ? fileNameOrUri : toPosixPath(fileNameOrUri.fsPath);
         try {
           return new VeskVirtualCode(fileName, snapshot);
         } catch (err) {

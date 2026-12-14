@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'fs';
 import { resolve, join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 import { loadVeskConfig } from '@vesk/adapter/src/load-config';
 import type { VeskSecurity } from '@vesk/compiler/src/types';
 import { setRedactLogging, setRuntimeModule } from '@vesk/compiler/src/server-utils';
@@ -28,7 +28,7 @@ function usage(code = 0) {
   console.error('Usage:');
   console.error('  vesk build [--force] [--target <node|edge|static|php>] [--platform <name>] [--seo] [--no-strict] [--skip-split]  Build app/ for production');
   console.error('  vesk build                       Auto-detect platform from CI env (vercel/netlify/cf/deno/aws/coxmos). --target edge.i is accepted as edge alias.');
-  console.error('  vesk deploy --target <static|php> [--zip] [--out <file>]  Package a deployable archive');
+  console.error('  vesk deploy --target <static|php> [--zip] [--out <file>] [--skip-build]  Package a deployable archive');
   console.error('  vesk seo [--strict]           Run SEO analysis on app/');
   console.error('  vesk typecheck [--no-strict]  Typecheck .vsk/.ts files via tsc-in-.vsk (strict by default)');
   console.error('  vesk inspect [query] [--json] Inspect API routes, schemas and diagnostics');
@@ -150,14 +150,17 @@ async function cmdDeploy(args: string[]): Promise<void> {
   const outIdx = rest.indexOf('--out');
   const zipOut = outIdx !== -1 ? String(rest[outIdx + 1] || '') : '';
   const wantZip = rest.includes('--zip') || !!zipOut;
+  const skipBuild = rest.includes('--skip-build');
 
-  const { spawnSync } = await import('node:child_process');
-  const cliEntry = process.argv[1] || '';
-  const isTs = cliEntry.endsWith('.ts') || cliEntry.endsWith('.mts');
-  const r = isTs
-    ? spawnSync('npx', ['tsx', cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env })
-    : spawnSync(process.execPath, [cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env });
-  if (r.status !== 0) process.exit(r.status || 1);
+  if (!skipBuild) {
+    const { spawnSync } = await import('node:child_process');
+    const cliEntry = process.argv[1] || '';
+    const isTs = cliEntry.endsWith('.ts') || cliEntry.endsWith('.mts');
+    const r = isTs
+      ? spawnSync('npx', ['tsx', cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env })
+      : spawnSync(process.execPath, [cliEntry, 'build', '--target', requestedTarget], { stdio: 'inherit', cwd: projectDir, env: process.env });
+    if (r.status !== 0) process.exit(r.status || 1);
+  }
 
   const deployment = (((rawConfig as Record<string, unknown>).deployment || {}) as Record<string, unknown>);
   const distDir = resolve(projectDir, String(deployment.output || (requestedTarget === 'php' ? 'dist-php' : 'dist-static')));

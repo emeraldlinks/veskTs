@@ -47,8 +47,17 @@ function isSSR(): boolean {
 
 function getCookie(name: string): string | null {
 	if (isSSR()) return null;
-	const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
-	return match ? decodeURIComponent(match[2]) : null;
+	const cookie = document.cookie;
+	const prefix = name + '=';
+	for (let i = 0; i <= cookie.length - prefix.length; i++) {
+		if (i !== 0 && cookie[i - 1] !== ' ') continue;
+		if (!cookie.startsWith(prefix, i)) continue;
+		const start = i + prefix.length;
+		let end = start;
+		while (end < cookie.length && cookie[end] !== ';') end++;
+		if (end > start) return decodeURIComponent(cookie.slice(start, end));
+	}
+	return null;
 }
 
 function setCookie(name: string, value: string, maxAge = 86400): void {

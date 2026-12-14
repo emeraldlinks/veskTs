@@ -2029,12 +2029,22 @@ let __globalAllowTags: string[] | null = null;
  * and servers with the `md` key from vesk.config.ts. Individual `<Md>` usages
  * can still override per-instance via the `html` / `allowTags` props.
  */
+function normalizeMdTag(value: unknown): string {
+	const lower = String(value).toLowerCase();
+	let out = '';
+	for (let i = 0; i < lower.length; i++) {
+		const c = lower[i];
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '-') out += c;
+	}
+	return out;
+}
+
 export function configureMd(policy?: { html?: MdHtmlMode; allowTags?: string[] }): void {
 	if (!policy || typeof policy !== 'object') return;
 	if (policy.html) __globalMode = policy.html;
 	if (policy.allowTags) {
 		__globalAllowTags = policy.allowTags
-			.map((t) => String(t).toLowerCase().replace(/[^a-z0-9-]/g, ''))
+			.map((t) => normalizeMdTag(t))
 			.filter(Boolean);
 	}
 }
@@ -2262,7 +2272,7 @@ function buildHtml(content: string, props: MdProps): string {
 	const global = getMdPolicy();
 	const mode: MdHtmlMode = (props.html as MdHtmlMode) || global.html;
 	const allowTags = Array.isArray(props.allowTags)
-		? (props.allowTags as string[]).map((t) => String(t).toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(Boolean)
+		? (props.allowTags as string[]).map((t) => normalizeMdTag(t)).filter(Boolean)
 		: global.allowTags;
 
 	const { html, warnings } = renderMarkdownEx(content, {

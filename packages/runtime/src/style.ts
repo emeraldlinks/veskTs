@@ -1,7 +1,9 @@
+import { kebabCase } from './text-utils.js';
+
 export type StyleInput = string | Record<string, unknown> | boolean | null | undefined;
 
 function kebab(key: string): string {
-	return key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+	return kebabCase(key);
 }
 
 export function styleText(value: StyleInput): string {

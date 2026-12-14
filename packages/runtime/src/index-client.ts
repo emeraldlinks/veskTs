@@ -18,7 +18,7 @@ export { bindValue, bindChecked, bindGroup } from '@vesk/runtime/src/bindings';
 export { applyStyle, styleText } from '@vesk/runtime/src/style';
 export type { StyleInput } from '@vesk/runtime/src/style';
 export { createContext, createLocals, Context, getActiveComponent, setActiveComponent, type Locals } from '@vesk/runtime/src/context';
-export { createResource, setSsrData, clearSsrData, resolveSsrResources, useFetch } from '@vesk/runtime/src/resource';
+export { createResource, setSsrData, clearSsrData, resolveSsrResources, useFetch, HttpError, TimeoutError, mutate } from '@vesk/runtime/src/resource';
 export { Portal } from '@vesk/runtime/src/portal';
 export { reconcile, reconcileHydrated } from '@vesk/runtime/src/reconcile';
 export { JsonLd, ArticleSchema, ProductSchema, FAQPageSchema, BreadcrumbListSchema, OrganizationSchema, LocalBusinessSchema, VideoSchema } from '@vesk/runtime/src/seo';

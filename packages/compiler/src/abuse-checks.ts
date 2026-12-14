@@ -155,9 +155,16 @@ function typeofGlobalIn(node: any): string | null {
  */
 function guardNameOf(node: any): string | null {
   if (!node) return null;
+  const cmp = typeofComparison(node);
+  if (cmp?.whenTrue) return cmp.name;
   const direct = typeofGlobalIn(node);
   if (direct) return direct;
-  if (node.type === 'LogicalExpression') return guardNameOf(node.left);
+  if (node.type === 'LogicalExpression' && node.operator === '&&') return guardNameOf(node.left);
+  if (node.type === 'LogicalExpression' && node.operator === '||') {
+    const left = typeofComparison(node.left);
+    if (left && !left.whenTrue) return left.name;
+    return guardNameOf(node.left);
+  }
   return null;
 }
 

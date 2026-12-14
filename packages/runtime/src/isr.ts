@@ -1,3 +1,5 @@
+import { trimTrailingSlashes } from './text-utils.js';
+
 interface CacheEntry {
 	data: unknown;
 	expiresAt: number;
@@ -82,7 +84,7 @@ async function revalidateEntry(key: string, fetcher: () => Promise<unknown>, tag
 }
 
 export async function revalidatePath(path: string): Promise<void> {
-	const normalized = path.replace(/\/+$/, '') || '/';
+	const normalized = trimTrailingSlashes(path) || '/';
 	if (cache.has(normalized)) {
 		cache.delete(normalized);
 	}
@@ -121,7 +123,7 @@ export async function pageIsr(
 	opts: IsrOptions = {},
 ): Promise<PageIsrResult> {
 	const { tags = [], revalidate = 0 } = opts;
-	const key = path.replace(/\/+$/, '') || '/';
+	const key = trimTrailingSlashes(path) || '/';
 
 	if (revalidate <= 0) {
 		const result = await renderFn();

@@ -1,0 +1,1291 @@
+"components":
+  "schemas":
+    "ContactFormBody_6059b13432":
+      "additionalProperties": false
+      "properties":
+        "email":
+          "type": "string"
+        "message":
+          "anyOf":
+            -
+              "type": "string"
+            -
+              "type": "null"
+        "name":
+          "type": "string"
+        "subscribe":
+          "anyOf":
+            -
+              "type": "boolean"
+            -
+              "type": "null"
+      "required":
+        - "name"
+        - "email"
+      "type": "object"
+    "Function_c803710302":
+      "additionalProperties": false
+      "properties":
+        "apply":
+          "$ref": "#/components/schemas/apply_34d9da14d3"
+        "arguments":
+          "$ref": "#/components/schemas/any_d6a7cd2a73"
+        "bind":
+          "$ref": "#/components/schemas/bind_c6c9ff945d"
+        "call":
+          "$ref": "#/components/schemas/call_c6c9ff945d"
+        "caller":
+          "$ref": "#/components/schemas/Function_c803710302"
+        "length":
+          "type": "number"
+        "name":
+          "type": "string"
+        "prototype":
+          "$ref": "#/components/schemas/any_d6a7cd2a73"
+        "toString":
+          "$ref": "#/components/schemas/toString_cd8a51f4d4"
+      "required":
+        - "apply"
+        - "call"
+        - "bind"
+        - "toString"
+        - "prototype"
+        - "length"
+        - "arguments"
+        - "caller"
+        - "name"
+      "type": "object"
+    "Headers_194e9fe656":
+      "additionalProperties": false
+      "properties":
+        "append":
+          "$ref": "#/components/schemas/append_f792b9ab03"
+        "delete":
+          "$ref": "#/components/schemas/delete_4fb8929e72"
+        "entries":
+          "$ref": "#/components/schemas/entries_3c050327c3"
+        "forEach":
+          "$ref": "#/components/schemas/forEach_47fa768ed6"
+        "get":
+          "$ref": "#/components/schemas/get_4e4287155c"
+        "getSetCookie":
+          "$ref": "#/components/schemas/getSetCookie_50dc8b3a9a"
+        "has":
+          "$ref": "#/components/schemas/has_5a3fe9c9d1"
+        "keys":
+          "$ref": "#/components/schemas/keys_957460571b"
+        "set":
+          "$ref": "#/components/schemas/set_f792b9ab03"
+        "values":
+          "$ref": "#/components/schemas/values_957460571b"
+      "required":
+        - "append"
+        - "delete"
+        - "get"
+        - "getSetCookie"
+        - "has"
+        - "set"
+        - "forEach"
+        - "entries"
+        - "keys"
+        - "values"
+      "type": "object"
+    "ReadableStream_8f225b01aa":
+      "additionalProperties": false
+      "properties":
+        "cancel":
+          "$ref": "#/components/schemas/cancel_a864ae7543"
+        "getReader":
+          "$ref": "#/components/schemas/getReader_4b7b83f3b3"
+        "locked":
+          "type": "boolean"
+        "pipeThrough":
+          "$ref": "#/components/schemas/pipeThrough_1705cae4a9"
+        "pipeTo":
+          "$ref": "#/components/schemas/pipeTo_cb28ff81b0"
+        "tee":
+          "$ref": "#/components/schemas/tee_302b63bbb7"
+      "required":
+        - "locked"
+        - "cancel"
+        - "getReader"
+        - "pipeThrough"
+        - "pipeTo"
+        - "tee"
+      "type": "object"
+    "Record_da57c00e8b":
+      "additionalProperties":
+        "type": "string"
+      "type": "object"
+    "ResponseBody_0a8059f43b":
+      "additionalProperties": false
+      "properties":
+        "avatar":
+          "$ref": "#/components/schemas/__object_8721bb0f3c"
+        "bytes":
+          "type": "number"
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+      "required":
+        - "ok"
+        - "avatar"
+        - "bytes"
+      "type": "object"
+    "ResponseBody_1218c791ad":
+      "additionalProperties": false
+      "properties":
+        "params":
+          "$ref": "#/components/schemas/Record_da57c00e8b"
+        "put":
+          "enum":
+            - true
+          "type": "boolean"
+      "required":
+        - "put"
+        - "params"
+      "type": "object"
+    "ResponseBody_33dd2a92ab":
+      "additionalProperties": false
+      "properties":
+        "error":
+          "type": "string"
+      "required":
+        - "error"
+      "type": "object"
+    "ResponseBody_37a457383f":
+      "additionalProperties": false
+      "properties":
+        "email":
+          "type": "string"
+        "message":
+          "type": "string"
+        "name":
+          "type": "string"
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+        "subscribe":
+          "type": "boolean"
+      "required":
+        - "ok"
+        - "name"
+        - "email"
+        - "message"
+        - "subscribe"
+      "type": "object"
+    "ResponseBody_3dd3bdac47":
+      "additionalProperties": false
+      "properties":
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+        "photos":
+          "items":
+            "$ref": "#/components/schemas/__object_b7202ff2cf"
+          "type": "array"
+      "required":
+        - "ok"
+        - "photos"
+      "type": "object"
+    "ResponseBody_3eb1ac88c7":
+      "additionalProperties": false
+      "properties":
+        "headers":
+          "$ref": "#/components/schemas/__type_6b91219962"
+        "previous":
+          "anyOf":
+            -
+              "type": "string"
+            -
+              "type": "null"
+        "source":
+          "anyOf":
+            -
+              "anyOf":
+                -
+                  "enum":
+                    - "x-vesk-previous-route"
+                  "type": "string"
+                -
+                  "enum":
+                    - "x-return-to"
+                  "type": "string"
+                -
+                  "enum":
+                    - "query"
+                  "type": "string"
+                -
+                  "enum":
+                    - "referer"
+                  "type": "string"
+            -
+              "type": "null"
+      "required":
+        - "previous"
+        - "source"
+        - "headers"
+      "type": "object"
+    "ResponseBody_4293420ce2":
+      "additionalProperties": false
+      "properties":
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+        "received":
+          "$ref": "#/components/schemas/unknown_b23a6a8439"
+      "required":
+        - "received"
+        - "ok"
+      "type": "object"
+    "ResponseBody_63e36544e1":
+      "additionalProperties": false
+      "properties":
+        "source":
+          "type": "string"
+      "required":
+        - "source"
+      "type": "object"
+    "ResponseBody_690922aa93":
+      "additionalProperties": false
+      "properties":
+        "tooLarge":
+          "type": "boolean"
+      "required":
+        - "tooLarge"
+      "type": "object"
+    "ResponseBody_7eccfaf3b9":
+      "additionalProperties": false
+      "properties":
+        "echoed":
+          "$ref": "#/components/schemas/any_d6a7cd2a73"
+        "signed":
+          "type": "string"
+      "required":
+        - "echoed"
+        - "signed"
+      "type": "object"
+    "ResponseBody_8008e636d2":
+      "additionalProperties": false
+      "properties":
+        "target":
+          "type": "string"
+      "required":
+        - "target"
+      "type": "object"
+    "ResponseBody_8b91adf1ed":
+      "additionalProperties": false
+      "properties":
+        "ok":
+          "type": "boolean"
+        "orm":
+          "anyOf":
+            -
+              "enum":
+                - "string"
+              "type": "string"
+            -
+              "enum":
+                - "number"
+              "type": "string"
+            -
+              "enum":
+                - "bigint"
+              "type": "string"
+            -
+              "enum":
+                - "boolean"
+              "type": "string"
+            -
+              "enum":
+                - "symbol"
+              "type": "string"
+            -
+              "enum":
+                - "undefined"
+              "type": "string"
+            -
+              "enum":
+                - "object"
+              "type": "string"
+            -
+              "enum":
+                - "function"
+              "type": "string"
+      "required":
+        - "ok"
+        - "orm"
+      "type": "object"
+    "ResponseBody_9061383b8e":
+      "additionalProperties": false
+      "properties":
+        "arrayBuffer":
+          "$ref": "#/components/schemas/arrayBuffer_0212f19527"
+        "blob":
+          "$ref": "#/components/schemas/blob_5394b281cf"
+        "body":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/ReadableStream_8f225b01aa"
+            -
+              "type": "null"
+        "bodyUsed":
+          "type": "boolean"
+        "bytes":
+          "$ref": "#/components/schemas/bytes_a6079ba99a"
+        "clone":
+          "$ref": "#/components/schemas/clone_9140b9277c"
+        "formData":
+          "$ref": "#/components/schemas/formData_cbc3539bfe"
+        "headers":
+          "$ref": "#/components/schemas/Headers_194e9fe656"
+        "json":
+          "$ref": "#/components/schemas/json_bed6203309"
+        "ok":
+          "type": "boolean"
+        "redirected":
+          "type": "boolean"
+        "status":
+          "type": "number"
+        "statusText":
+          "type": "string"
+        "text":
+          "$ref": "#/components/schemas/text_289764bee9"
+        "type":
+          "anyOf":
+            -
+              "enum":
+                - "basic"
+              "type": "string"
+            -
+              "enum":
+                - "cors"
+              "type": "string"
+            -
+              "enum":
+                - "default"
+              "type": "string"
+            -
+              "enum":
+                - "error"
+              "type": "string"
+            -
+              "enum":
+                - "opaque"
+              "type": "string"
+            -
+              "enum":
+                - "opaqueredirect"
+              "type": "string"
+        "url":
+          "type": "string"
+      "required":
+        - "headers"
+        - "ok"
+        - "redirected"
+        - "status"
+        - "statusText"
+        - "type"
+        - "url"
+        - "clone"
+        - "body"
+        - "bodyUsed"
+        - "arrayBuffer"
+        - "blob"
+        - "bytes"
+        - "formData"
+        - "json"
+        - "text"
+      "type": "object"
+    "ResponseBody_9f14f4b6c2":
+      "additionalProperties": false
+      "properties":
+        "notAResponse":
+          "type": "boolean"
+        "plain":
+          "type": "string"
+      "required":
+        - "plain"
+        - "notAResponse"
+      "type": "object"
+    "ResponseBody_ab14d09944":
+      "additionalProperties": false
+      "properties":
+        "message":
+          "type": "string"
+        "method":
+          "type": "string"
+      "required":
+        - "message"
+        - "method"
+      "type": "object"
+    "ResponseBody_b994ce112e":
+      "additionalProperties": false
+      "properties":
+        "elapsed":
+          "type": "number"
+        "hostname":
+          "type": "string"
+        "ip":
+          "type": "string"
+        "isVesk":
+          "type": "boolean"
+        "protocol":
+          "type": "string"
+        "query":
+          "$ref": "#/components/schemas/Record_da57c00e8b"
+        "ts":
+          "type": "number"
+      "required":
+        - "isVesk"
+        - "ip"
+        - "protocol"
+        - "hostname"
+        - "query"
+        - "elapsed"
+        - "ts"
+      "type": "object"
+    "ResponseBody_bb72caeb36":
+      "additionalProperties": false
+      "properties":
+        "booted":
+          "$ref": "#/components/schemas/unknown_b23a6a8439"
+        "hits":
+          "$ref": "#/components/schemas/unknown_b23a6a8439"
+        "session":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/___44136fa355"
+            -
+              "type": "null"
+        "sessionDirect":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/___44136fa355"
+            -
+              "type": "null"
+      "required":
+        - "booted"
+        - "hits"
+        - "session"
+        - "sessionDirect"
+      "type": "object"
+    "ResponseBody_bfbb323338":
+      "additionalProperties": false
+      "properties":
+        "pluginValue":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/___44136fa355"
+            -
+              "type": "null"
+        "secure":
+          "enum":
+            - true
+          "type": "boolean"
+        "service":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/___44136fa355"
+            -
+              "type": "null"
+        "user":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/___44136fa355"
+            -
+              "type": "null"
+      "required":
+        - "secure"
+        - "user"
+        - "service"
+        - "pluginValue"
+      "type": "object"
+    "ResponseBody_c2db50a954":
+      "additionalProperties": false
+      "properties":
+        "message":
+          "type": "string"
+      "required":
+        - "message"
+      "type": "object"
+    "ResponseBody_d3dcc2496d":
+      "additionalProperties": false
+      "properties":
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+      "required":
+        - "ok"
+      "type": "object"
+    "ResponseBody_da7ea5344e":
+      "additionalProperties": false
+      "properties":
+        "file":
+          "anyOf":
+            -
+              "$ref": "#/components/schemas/__object_8721bb0f3c"
+            -
+              "type": "null"
+        "ok":
+          "enum":
+            - true
+          "type": "boolean"
+        "tags":
+          "items":
+            "type": "string"
+          "type": "array"
+        "title":
+          "type": "string"
+      "required":
+        - "ok"
+        - "title"
+        - "tags"
+        - "file"
+      "type": "object"
+    "ResponseBody_e420ca7c2a":
+      "additionalProperties": false
+      "properties":
+        "direct":
+          "anyOf":
+            -
+              "anyOf":
+                -
+                  "type": "string"
+                -
+                  "$ref": "#/components/schemas/Function_c803710302"
+            -
+              "type": "null"
+        "get":
+          "anyOf":
+            -
+              "type": "string"
+            -
+              "type": "null"
+        "header":
+          "anyOf":
+            -
+              "type": "string"
+            -
+              "type": "null"
+        "headerAmbient":
+          "anyOf":
+            -
+              "type": "string"
+            -
+              "type": "null"
+        "headerMap":
+          "type": "boolean"
+        "headerSize":
+          "type": "number"
+      "required":
+        - "get"
+        - "direct"
+        - "header"
+        - "headerMap"
+        - "headerSize"
+        - "headerAmbient"
+      "type": "object"
+    "UploadFormBody_96e4123cc9":
+      "additionalProperties": false
+      "properties":
+        "avatar":
+          "format": "binary"
+          "type": "string"
+        "tags":
+          "anyOf":
+            -
+              "items":
+                "type": "string"
+              "type": "array"
+            -
+              "type": "null"
+        "title":
+          "type": "string"
+      "required":
+        - "title"
+        - "avatar"
+      "type": "object"
+    "___44136fa355":
+      "additionalProperties": false
+      "type": "object"
+    "__object_8721bb0f3c":
+      "additionalProperties": false
+      "properties":
+        "name":
+          "type": "string"
+        "size":
+          "type": "number"
+        "type":
+          "type": "string"
+      "required":
+        - "name"
+        - "size"
+        - "type"
+      "type": "object"
+    "__object_b7202ff2cf":
+      "additionalProperties": false
+      "properties":
+        "name":
+          "type": "string"
+        "size":
+          "type": "number"
+      "required":
+        - "name"
+        - "size"
+      "type": "object"
+    "__type_6b91219962":
+      "additionalProperties":
+        "type": "string"
+      "type": "object"
+    "any_d6a7cd2a73":
+      "additionalProperties": false
+      "type": "object"
+    "append_f792b9ab03":
+      "additionalProperties": false
+      "type": "object"
+    "apply_34d9da14d3":
+      "additionalProperties": false
+      "type": "object"
+    "arrayBuffer_0212f19527":
+      "additionalProperties": false
+      "type": "object"
+    "bind_c6c9ff945d":
+      "additionalProperties": false
+      "type": "object"
+    "blob_5394b281cf":
+      "additionalProperties": false
+      "type": "object"
+    "bytes_a6079ba99a":
+      "additionalProperties": false
+      "type": "object"
+    "call_c6c9ff945d":
+      "additionalProperties": false
+      "type": "object"
+    "cancel_a864ae7543":
+      "additionalProperties": false
+      "type": "object"
+    "clone_9140b9277c":
+      "additionalProperties": false
+      "type": "object"
+    "delete_4fb8929e72":
+      "additionalProperties": false
+      "type": "object"
+    "entries_3c050327c3":
+      "additionalProperties": false
+      "type": "object"
+    "forEach_47fa768ed6":
+      "additionalProperties": false
+      "type": "object"
+    "formData_cbc3539bfe":
+      "additionalProperties": false
+      "type": "object"
+    "getReader_4b7b83f3b3":
+      "additionalProperties": false
+      "type": "object"
+    "getSetCookie_50dc8b3a9a":
+      "additionalProperties": false
+      "type": "object"
+    "get_4e4287155c":
+      "additionalProperties": false
+      "type": "object"
+    "has_5a3fe9c9d1":
+      "additionalProperties": false
+      "type": "object"
+    "json_bed6203309":
+      "additionalProperties": false
+      "type": "object"
+    "keys_957460571b":
+      "additionalProperties": false
+      "type": "object"
+    "pipeThrough_1705cae4a9":
+      "additionalProperties": false
+      "type": "object"
+    "pipeTo_cb28ff81b0":
+      "additionalProperties": false
+      "type": "object"
+    "rest_4f77308d29":
+      "additionalProperties": false
+      "properties":
+        "author":
+          "type": "string"
+        "date":
+          "type": "string"
+        "excerpt":
+          "type": "string"
+        "id":
+          "type": "number"
+        "slug":
+          "type": "string"
+        "tags":
+          "items":
+            "type": "string"
+          "type": "array"
+        "title":
+          "type": "string"
+      "required":
+        - "id"
+        - "title"
+        - "slug"
+        - "excerpt"
+        - "author"
+        - "tags"
+        - "date"
+      "type": "object"
+    "set_f792b9ab03":
+      "additionalProperties": false
+      "type": "object"
+    "tee_302b63bbb7":
+      "additionalProperties": false
+      "type": "object"
+    "text_289764bee9":
+      "additionalProperties": false
+      "type": "object"
+    "toString_cd8a51f4d4":
+      "additionalProperties": false
+      "type": "object"
+    "unknown_b23a6a8439":
+      "additionalProperties": false
+      "type": "object"
+    "values_957460571b":
+      "additionalProperties": false
+      "type": "object"
+  "securitySchemes":
+    "sessionCookie":
+      "description": "Session cookie set by the application login route."
+      "in": "cookie"
+      "name": "session"
+      "type": "apiKey"
+"info":
+  "title": "Vesk API"
+  "version": "1.0.0"
+"openapi": "3.1.0"
+"paths":
+  "/api/bench":
+    "get":
+      "operationId": "_bench_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_b994ce112e"
+          "description": "Successful response"
+      "tags":
+        - "Bench"
+  "/api/cookie-probe":
+    "get":
+      "operationId": "_cookie-probe_GET"
+      "parameters":
+        -
+          "in": "cookie"
+          "name": "session"
+          "required": false
+          "schema":
+            "anyOf":
+              -
+                "type": "string"
+              -
+                "type": "null"
+        -
+          "in": "header"
+          "name": "x-probe"
+          "required": false
+          "schema":
+            "anyOf":
+              -
+                "type": "string"
+              -
+                "type": "null"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_e420ca7c2a"
+          "description": "Successful response"
+      "tags":
+        - "Cookie Probe"
+  "/api/docs-files":
+    "post":
+      "operationId": "_docs-files_POST"
+      "requestBody":
+        "content":
+          "multipart/form-data":
+            "encoding":
+              "avatar":
+                "contentType": "application/octet-stream"
+            "schema":
+              "properties":
+                "avatar":
+                  "format": "binary"
+                  "type": "string"
+              "required":
+                - "avatar"
+              "type": "object"
+        "required": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+          "description": "Successful response"
+      "tags":
+        - "Docs Files"
+    "put":
+      "operationId": "_docs-files_PUT"
+      "requestBody":
+        "content":
+          "multipart/form-data":
+            "encoding":
+              "photos":
+                "contentType": "application/octet-stream"
+            "schema":
+              "properties":
+                "photos":
+                  "items":
+                    "format": "binary"
+                    "type": "string"
+                  "maxItems": 3
+                  "type": "array"
+              "required": []
+              "type": "object"
+        "required": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+          "description": "Successful response"
+      "tags":
+        - "Docs Files"
+  "/api/docs-form":
+    "post":
+      "operationId": "_docs-form_POST"
+      "requestBody":
+        "content":
+          "application/x-www-form-urlencoded":
+            "schema":
+              "additionalProperties": false
+              "properties":
+                "email":
+                  "type": "string"
+                "message":
+                  "anyOf":
+                    -
+                      "type": "string"
+                    -
+                      "type": "null"
+                "name":
+                  "type": "string"
+                "subscribe":
+                  "anyOf":
+                    -
+                      "type": "boolean"
+                    -
+                      "type": "null"
+              "required":
+                - "name"
+                - "email"
+              "type": "object"
+        "required": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_37a457383f"
+          "description": "Successful response"
+      "tags":
+        - "Docs Form"
+  "/api/docs-upload":
+    "post":
+      "operationId": "_docs-upload_POST"
+      "requestBody":
+        "content":
+          "multipart/form-data":
+            "encoding":
+              "avatar":
+                "contentType": "application/octet-stream"
+              "tags":
+                "explode": true
+                "style": "form"
+            "schema":
+              "additionalProperties": false
+              "properties":
+                "avatar":
+                  "format": "binary"
+                  "type": "string"
+                "tags":
+                  "anyOf":
+                    -
+                      "items":
+                        "type": "string"
+                      "type": "array"
+                    -
+                      "type": "null"
+                "title":
+                  "type": "string"
+              "required":
+                - "title"
+                - "avatar"
+              "type": "object"
+        "required": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_da7ea5344e"
+          "description": "Successful response"
+      "tags":
+        - "Docs Upload"
+  "/api/echo/{msg}":
+    "get":
+      "operationId": "_echo__msg_GET"
+      "parameters":
+        -
+          "in": "path"
+          "name": "msg"
+          "required": true
+          "schema":
+            "type": "string"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_ab14d09944"
+          "description": "Successful response"
+      "tags":
+        - "Echo"
+  "/api/events":
+    "get":
+      "operationId": "_events_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_bb72caeb36"
+          "description": "Successful response"
+      "tags":
+        - "Events"
+  "/api/fail":
+    "get":
+      "operationId": "_fail_GET"
+      "responses":
+        "401":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+          "description": "Response 401"
+      "tags":
+        - "Fail"
+  "/api/hello":
+    "get":
+      "operationId": "_hello_GET"
+      "responses":
+        "201":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_c2db50a954"
+          "description": "Successful response"
+      "tags":
+        - "Hello"
+    "post":
+      "operationId": "_hello_POST"
+      "requestBody":
+        "content":
+          "application/json":
+            "schema": {}
+        "required": true
+      "responses":
+        "201":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_4293420ce2"
+          "description": "Successful response"
+      "tags":
+        - "Hello"
+  "/api/module-graph":
+    "get":
+      "operationId": "_module-graph_GET"
+      "responses":
+        "200":
+          "description": "Successful response"
+      "tags":
+        - "Module Graph"
+  "/api/mw-cookie":
+    "get":
+      "operationId": "_mw-cookie_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_d3dcc2496d"
+          "description": "Successful response"
+      "tags":
+        - "Mw Cookie"
+  "/api/mw-redirect":
+    "get":
+      "operationId": "_mw-redirect_GET"
+      "responses":
+        "302":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+          "description": "Response 302"
+      "tags":
+        - "Mw Redirect"
+  "/api/mw-rewrite":
+    "get":
+      "operationId": "_mw-rewrite_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+          "description": "Successful response"
+      "tags":
+        - "Mw Rewrite"
+  "/api/mw-rewrite-target":
+    "get":
+      "operationId": "_mw-rewrite-target_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+          "description": "Successful response"
+      "tags":
+        - "Mw Rewrite Target"
+  "/api/mw-scope/source":
+    "get":
+      "operationId": "_mw-scope_source_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_63e36544e1"
+          "description": "Successful response"
+      "tags":
+        - "Mw Scope / Source"
+  "/api/mw-scope/target":
+    "get":
+      "operationId": "_mw-scope_target_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_8008e636d2"
+          "description": "Successful response"
+      "tags":
+        - "Mw Scope / Target"
+  "/api/parity":
+    "get":
+      "operationId": "_parity_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_9f14f4b6c2"
+          "description": "Successful response"
+        "302":
+          "content":
+            "text/plain":
+              "schema": {}
+          "description": "Response 302"
+        "404":
+          "description": "Not Found"
+      "tags":
+        - "Parity"
+    "post":
+      "operationId": "_parity_POST"
+      "requestBody":
+        "content":
+          "application/json":
+            "schema": {}
+        "required": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_690922aa93"
+          "description": "Successful response"
+        "201":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_7eccfaf3b9"
+          "description": "Successful response"
+      "tags":
+        - "Parity"
+    "put":
+      "operationId": "_parity_PUT"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_1218c791ad"
+          "description": "Successful response"
+      "tags":
+        - "Parity"
+  "/api/posts":
+    "get":
+      "operationId": "_posts_GET"
+      "parameters":
+        -
+          "in": "query"
+          "name": "delay"
+          "required": true
+          "schema":
+            "type": "string"
+        -
+          "in": "query"
+          "name": "fail"
+          "required": true
+          "schema":
+            "type": "string"
+        -
+          "in": "query"
+          "name": "limit"
+          "required": true
+          "schema":
+            "type": "string"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "items":
+                  "$ref": "#/components/schemas/rest_4f77308d29"
+                "type": "array"
+          "description": "Successful response"
+        "503":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_33dd2a92ab"
+          "description": "Response 503"
+      "tags":
+        - "Posts"
+  "/api/previous-route":
+    "get":
+      "operationId": "_previous-route_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_3eb1ac88c7"
+          "description": "Successful response"
+      "tags":
+        - "Previous Route"
+  "/api/protected":
+    "get":
+      "operationId": "_protected_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_bfbb323338"
+          "description": "Successful response"
+        "401":
+          "description": "Authentication required"
+        "403":
+          "description": "Authenticated but not authorized"
+      "security":
+        -
+          "sessionCookie": []
+      "tags":
+        - "Protected"
+  "/api/qr":
+    "get":
+      "operationId": "_qr_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_9061383b8e"
+          "description": "Successful response"
+      "tags":
+        - "Qr"
+  "/api/slint-probe":
+    "get":
+      "operationId": "_slint-probe_GET"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ResponseBody_8b91adf1ed"
+          "description": "Successful response"
+      "tags":
+        - "Slint Probe"
+"tags":
+  -
+    "name": "Bench"
+  -
+    "name": "Cookie Probe"
+  -
+    "name": "Docs Files"
+  -
+    "name": "Docs Form"
+  -
+    "name": "Docs Upload"
+  -
+    "name": "Echo"
+  -
+    "name": "Events"
+  -
+    "name": "Fail"
+  -
+    "name": "Hello"
+  -
+    "name": "Module Graph"
+  -
+    "name": "Mw Cookie"
+  -
+    "name": "Mw Redirect"
+  -
+    "name": "Mw Rewrite"
+  -
+    "name": "Mw Rewrite Target"
+  -
+    "name": "Mw Scope / Source"
+  -
+    "name": "Mw Scope / Target"
+  -
+    "name": "Parity"
+  -
+    "name": "Posts"
+  -
+    "name": "Previous Route"
+  -
+    "name": "Protected"
+  -
+    "name": "Qr"
+  -
+    "name": "Slint Probe"

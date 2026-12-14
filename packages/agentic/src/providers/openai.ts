@@ -27,7 +27,13 @@ export async function listModels(options: { apiKey?: string; baseUrl?: string } 
 }
 
 function sanitizeToolName(name: string): string {
-  return name.replace(/\./g, '__').replace(/[^a-zA-Z0-9_-]/g, '_');
+  let out = '';
+  for (const ch of name) {
+    if (ch === '.') out += '__';
+    else if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '-') out += ch;
+    else out += '_';
+  }
+  return out;
 }
 
 export function openAiProvider(options: OpenAiOptions): Provider {
@@ -102,10 +108,12 @@ export function openAiProvider(options: OpenAiOptions): Provider {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+          const decoded = decoder.decode(value, { stream: true });
+          buffer += decoded.split('\r\n').join('\n');
           let nl = buffer.indexOf('\n');
           while (nl !== -1) {
-            const line = buffer.slice(0, nl).replace(/\r$/, '');
+            let line = buffer.slice(0, nl);
+            if (line.endsWith('\r')) line = line.slice(0, -1);
             buffer = buffer.slice(nl + 1);
             if (line.startsWith('data: ')) {
               const payload = line.slice(6);

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title data-vesk-head>Portal — layout hydration fixture</title>
+<meta name="theme-color" content="#4f46e5" />
+<meta name="application-name" content="Test App" />
+<meta name="apple-mobile-web-app-title" content="VeskTest" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="apple-touch-icon" href="/icon-512.png" />
+<link rel="stylesheet" href="/_vesk/static/global.css" />
+<link rel="shortcut icon" href="/favicon.svg" type="image/x-icon" data-vesk-head />
+<script src="/pwa-init.js" defer></script></head>
+<body>
+<div id="root">
+<style>
+  .nav { margin-left: 20px; display: flex; gap: 10px; } </style>
+<div data-vesk-loading-indicator aria-hidden="true" role="presentation" style="position:fixed;top:0;right:0;left:0;pointer-events:none;width:auto;height:3px;z-index:999999;transform-origin:left;transition:transform 0.1s, height 0.4s, opacity 0.4s;opacity:0;transform:scaleX(0%);background:repeating-linear-gradient(to right,#38bdf8 0%,#6366f1 50%,#8b5cf6 100%)">
+</div>
+<nav class="flex nav gap-6 px-8 py-4 border-b border-gray-200 bg-white">
+	<a href="/" class="text-gray-500 hover:text-black font-medium no-underline">
+		Home
+	</a>
+	<a href="/about" class="text-gray-500 hover:text-black font-medium no-underline">
+		About
+	</a>
+	<a href="/blog" class="text-gray-500 hover:text-black font-medium no-underline">
+		Blog
+	</a>
+	<a href="/posts" class="text-gray-500 hover:text-black font-medium no-underline">
+		Posts
+	</a>
+	<a href="/statements" class="text-gray-500 hover:text-black font-medium no-underline">
+		Statements
+	</a>
+	<a href="/guardtest" class="text-gray-500 hover:text-black font-medium no-underline">
+		GuardTest
+	</a>
+	<a href="/async" class="text-gray-500 hover:text-black font-medium no-underline">
+		Async
+	</a>
+	<a href="/map" class="text-gray-500 hover:text-black font-medium no-underline">
+		Map
+	</a>
+	<a href="/empty" class="text-gray-500 hover:text-black font-medium no-underline">
+		Empty
+	</a>
+	<a href="/md" class="text-gray-500 hover:text-black font-medium no-underline">
+		Md
+	</a>
+	<a href="/md-html" class="text-gray-500 hover:text-black font-medium no-underline">
+		Md HTML
+	</a>
+	<a href="/docs-forms" class="text-gray-500 hover:text-black font-medium no-underline">
+		Docs Forms
+	</a>
+	<a href="/broken" class="text-gray-500 hover:text-black font-medium no-underline">
+		Broken
+	</a>
+	<a href="/standalonedep" class="text-gray-500 hover:text-black font-medium no-underline">
+		StandaloneDep
+	</a>
+	<a href="/portal" class="text-gray-500 hover:text-black font-medium no-underline">
+		Portal
+	</a>
+	<a href="/store-api" class="text-gray-500 hover:text-black font-medium no-underline">
+		StoreApi
+	</a>
+</nav>
+<main class="max-w-3xl mx-auto my-8 px-4">
+	<div class="portal-layout min-h-screen bg-white text-black antialiased">
+		<header class="portal-nav sticky top-0 z-40 border-b border-gray-200 bg-white/90">
+			<div class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3">
+				<a href="/portal" class="flex items-center gap-2 no-underline">
+					<span class="grid size-6 place-items-center bg-black text-[11px] font-bold text-white">
+						P
+					</span>
+					<span class="text-sm font-semibold tracking-tight text-black">
+						portal
+					</span>
+					<span class="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-gray-400 sm:inline">
+						layout-stress
+					</span>
+				</a>
+				<nav class="hidden items-center gap-6 font-mono text-[11px] text-gray-500 md:flex">
+					<a href="/portal" class="transition-colors hover:text-black no-underline text-gray-500">
+						overview
+					</a>
+					<a href="/portal/guides" class="transition-colors hover:text-black no-underline text-gray-500">
+						guides
+					</a>
+					<a href="/async" class="transition-colors hover:text-black no-underline text-gray-500">
+						async
+					</a>
+					<a href="/map" class="transition-colors hover:text-black no-underline text-gray-500">
+						map
+					</a>
+					<a href="/portal/guides" class="px-3 py-1.5 text-[11px] no-underline">
+						Guides
+					</a>
+				</nav>
+				<button type="button" class="portal-menu-btn grid size-8 place-items-center border border-gray-200 md:hidden bg-transparent text-black" aria-label="Open menu">
+					<span>
+						M
+					</span>
+				</button>
+			</div>
+		</header>
+		<main class="portal-main mx-auto w-full max-w-6xl px-5 py-8">
+			<h1 class="portal-h1 text-3xl font-bold mb-4">
+				Portal
+			</h1>
+			<p class="text-gray-500 mb-6">
+				Async page inside an async layout with an async footer badge — the shape that used to twin footers and misorder slots after hydration.
+			</p>
+			<h2 class="text-xl font-semibold mt-6 mb-2">
+				Portal posts
+			</h2>
+			<div class="bg-white rounded-lg p-4 mb-3 shadow-sm border border-gray-100">
+				<h3 class="font-semibold">
+					Hello Vesk
+				</h3>
+				<p class="text-gray-500 text-sm">
+					First post powered by Vesk — a compiler-first reactive UI framework for the post-VDOM web.
+				</p>
+			</div>
+			<div class="bg-white rounded-lg p-4 mb-3 shadow-sm border border-gray-100">
+				<h3 class="font-semibold">
+					SSR in Vesk
+				</h3>
+				<p class="text-gray-500 text-sm">
+					How server-side rendering works, including awaiting in-flight fetches before writing the body.
+				</p>
+			</div>
+			<div class="bg-white rounded-lg p-4 mb-3 shadow-sm border border-gray-100">
+				<h3 class="font-semibold">
+					useFetch: SWR-style caching
+				</h3>
+				<p class="text-gray-500 text-sm">
+					Deduped in-flight requests, staleTime caching, keepPreviousData, retries with backoff, and timeouts.
+				</p>
+			</div>
+			<div class="bg-white rounded-lg p-4 mb-3 shadow-sm border border-gray-100">
+				<h3 class="font-semibold">
+					Reactivity without a VDOM
+				</h3>
+				<p class="text-gray-500 text-sm">
+					Ripple tracked cells and fine-grained effects mean only the exact nodes that changed are updated.
+				</p>
+			</div>
+			<div class="bg-white rounded-lg p-4 mb-3 shadow-sm border border-gray-100">
+				<h3 class="font-semibold">
+					Into tracked cells
+				</h3>
+				<p class="text-gray-500 text-sm">
+					Point a fetch straight into a tracked cell with { into } and read it with plain tracked loops.
+				</p>
+			</div>
+		</main>
+		<footer class="portal-footer bg-white">
+			<div class="mx-auto w-full max-w-6xl px-5 py-12">
+				<div class="grid gap-10 lg:grid-cols-[1.2fr_2fr]">
+					<div>
+						<div class="flex items-center gap-2">
+							<span class="grid size-6 place-items-center bg-black font-display text-[11px] font-bold text-white">
+								P
+							</span>
+							<span class="font-display text-sm font-semibold tracking-tight">
+								portal
+							</span>
+						</div>
+						<p class="mt-4 max-w-[34ch] font-mono text-[11.5px] leading-relaxed text-gray-500">
+							A layout-stress fixture mirroring a real documentation site footer.
+						</p>
+					</div>
+					<div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+						<div class="portal-col">
+							<p class="eyebrow mb-3">
+								Product
+							</p>
+							<ul class="font-mono text-[12px] list-none m-0 p-0">
+								<li>
+									<a href="/portal" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Overview
+									</a>
+								</li>
+								<li>
+									<a href="/portal/guides" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Guides
+									</a>
+								</li>
+								<li>
+									<a href="/async" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Async
+									</a>
+								</li>
+							</ul>
+						</div>
+						<div class="portal-col">
+							<p class="eyebrow mb-3">
+								Developers
+							</p>
+							<ul class="font-mono text-[12px] list-none m-0 p-0">
+								<li>
+									<a href="/map" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Map
+									</a>
+								</li>
+								<li>
+									<a href="/posts" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Posts
+									</a>
+								</li>
+								<li>
+									<a href="https://example.com/docs" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline" target="_blank" rel="noopener">
+										Docs
+										<span class="text-[10px]">
+											↗
+										</span>
+									</a>
+								</li>
+							</ul>
+						</div>
+						<div class="portal-col">
+							<p class="eyebrow mb-3">
+								Company
+							</p>
+							<ul class="font-mono text-[12px] list-none m-0 p-0">
+								<li>
+									<a href="/about" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										About
+									</a>
+								</li>
+								<li>
+									<a href="/blog" class="block py-1 text-gray-500 transition-colors hover:text-black no-underline">
+										Blog
+									</a>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+				<div class="mt-12 flex flex-col gap-2 border-t border-gray-200 pt-5 font-mono text-[11px] text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+					<span>
+						© 2026 Portal · a layout hydration fixture
+					</span>
+					<span>
+						portal
+						<span class="portal-build-badge">
+							build Hello Vesk
+						</span>
+					</span>
+					<p>
+						Test Author (vesk-fixture)
+					</p>
+				</div>
+			</div>
+		</footer>
+	</div>
+</main>
+<footer class="text-center py-8 text-gray-400 text-sm">
+	<p>
+		Powered by Vesk
+	</p>
+</footer>
+</div>
+
+	<script src="/_vesk/static/ssr-data/ssg-ec963260-1479.js"></script>
+	<script type="module" src="/_vesk/static/client.96107d6222.js" integrity="sha384-QAcz9dwJ75bGnT9W4IPKgxKSaSA3Av0Si+yTQAfqdbxhKEuclmUjCB6ipPvnBCv+" crossorigin="anonymous"></script>
+</body>
+</html>

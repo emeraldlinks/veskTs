@@ -2,6 +2,7 @@ import { track, get } from '@vesk/runtime/src/ripple-runtime';
 import { createContext } from '@vesk/runtime/src/context';
 import { createHydrateWalker } from '@vesk/runtime/src/hydrate';
 import { isLoadingActive, getLoadingState } from '@vesk/runtime/src/loading-indicator';
+import { escapeAttr } from './text-utils.js';
 
 /** Navigation scroll behavior: how the router moves the window when
  * navigating. Passed through `<Link scrollBehavior="smooth">` /
@@ -87,8 +88,17 @@ function isRouteHref(href: string): boolean {
  * navigation down. Splitting the value is what every caller already assumes.
  */
 function addActiveClass(el: Element, activeClass: string | undefined | null): void {
-	const tokens = String(activeClass || 'active').split(/\s+/);
-	for (const t of tokens) if (t) el.classList.add(t);
+	const value = String(activeClass || 'active');
+	let word = '';
+	for (let i = 0; i <= value.length; i++) {
+		const c = value[i];
+		if (i === value.length || c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f') {
+			if (word) el.classList.add(word);
+			word = '';
+		} else {
+			word += c;
+		}
+	}
 }
 
 export let __isHydrating = false;
@@ -219,31 +229,151 @@ const HEAD_ENTITIES: Record<string, string> = {
 	nbsp: '\u00a0',
 };
 
+function isHeadSpace(c: string | undefined): boolean {
+	return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f';
+}
+
 function decodeHeadText(value: string): string {
 	if (value.indexOf('&') === -1) return value;
-	return value.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*);/g, (match, body: string) => {
-		if (body.charCodeAt(0) === 35 /* # */) {
-			const hex = body.charCodeAt(1) === 120 || body.charCodeAt(1) === 88; // x | X
-			const num = parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10);
-			if (!Number.isFinite(num) || num < 0 || num > 0x10ffff) return match;
-			try {
-				return String.fromCodePoint(num);
-			} catch {
-				return match;
-			}
+	let out = '';
+	for (let i = 0; i < value.length; i++) {
+		const c = value[i];
+		if (c !== '&') {
+			out += c;
+			continue;
 		}
-		const named = HEAD_ENTITIES[body.toLowerCase()];
-		return named === undefined ? match : named;
-	});
+		let j = i + 1;
+		let body = '';
+		let valid = false;
+		const first = value[j];
+		if (first === '#') {
+			j++;
+			if (value[j] === 'x' || value[j] === 'X') {
+				j++;
+				const start = j;
+				while (j < value.length) {
+					const h = value[j];
+					const hex = (h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') || (h >= 'A' && h <= 'F');
+					if (!hex) break;
+					j++;
+				}
+				valid = j > start;
+			} else {
+				const start = j;
+				while (j < value.length && value[j] >= '0' && value[j] <= '9') j++;
+				valid = j > start;
+			}
+		} else if ((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z')) {
+			j++;
+			while (j < value.length) {
+				const n = value[j];
+				const alnum = (n >= 'a' && n <= 'z') || (n >= 'A' && n <= 'Z') || (n >= '0' && n <= '9');
+				if (!alnum) break;
+				j++;
+			}
+			valid = true;
+		}
+		if (!valid || value[j] !== ';') {
+			out += '&';
+			continue;
+		}
+		body = value.slice(i + 1, j);
+		const match = '&' + body + ';';
+		if (body.charCodeAt(0) === 35) {
+			const hex = body.charCodeAt(1) === 120 || body.charCodeAt(1) === 88;
+			const num = parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10);
+			if (!Number.isFinite(num) || num < 0 || num > 0x10ffff) {
+				out += match;
+			} else {
+				try {
+					out += String.fromCodePoint(num);
+				} catch {
+					out += match;
+				}
+			}
+		} else {
+			const named = HEAD_ENTITIES[body.toLowerCase()];
+			out += named === undefined ? match : named;
+		}
+		i = j;
+	}
+	return out;
+}
+
+function isHeadAttrNameChar(c: string): boolean {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '-' || c === ':';
 }
 
 function applyHeadAttrs(el: HTMLElement, raw: string): void {
-	for (const attrMatch of raw.matchAll(/([a-zA-Z0-9\-:]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) {
-		const name = attrMatch[1];
-		const value = attrMatch[3] ?? attrMatch[4] ?? '';
+	let i = 0;
+	while (i < raw.length) {
+		while (i < raw.length && isHeadSpace(raw[i])) i++;
+		const start = i;
+		while (i < raw.length && isHeadAttrNameChar(raw[i])) i++;
+		if (i === start) {
+			i++;
+			continue;
+		}
+		const name = raw.slice(start, i);
+		while (i < raw.length && isHeadSpace(raw[i])) i++;
+		if (raw[i] !== '=') continue;
+		i++;
+		while (i < raw.length && isHeadSpace(raw[i])) i++;
+		const quote = raw[i];
+		if (quote !== '"' && quote !== "'") continue;
+		i++;
+		const valueStart = i;
+		while (i < raw.length && raw[i] !== quote) i++;
+		const value = raw.slice(valueStart, i);
+		if (i < raw.length) i++;
 		if (name.toLowerCase() === 'charset') continue;
 		el.setAttribute(name, decodeHeadText(value));
 	}
+}
+
+interface HeadTag {
+	attrs: string;
+	content: string;
+}
+
+function findHeadTags(html: string, tag: string): HeadTag[] {
+	const lower = html.toLowerCase();
+	const needle = '<' + tag.toLowerCase();
+	const out: HeadTag[] = [];
+	let i = 0;
+	while (i < lower.length) {
+		const open = lower.indexOf(needle, i);
+		if (open === -1) break;
+		const after = open + needle.length;
+		const next = lower[after];
+		if (next && !isHeadSpace(next) && next !== '>' && next !== '/') {
+			i = open + 1;
+			continue;
+		}
+		let end = after;
+		let quote = '';
+		while (end < html.length) {
+			const c = html[end];
+			if (quote) {
+				if (c === quote) quote = '';
+			} else if (c === '"' || c === "'") {
+				quote = c;
+			} else if (c === '>') {
+				break;
+			}
+			end++;
+		}
+		if (end >= html.length) break;
+		const attrs = html.slice(after, end);
+		let content = '';
+		if (tag === 'title' || tag === 'style') {
+			const close = lower.indexOf('</' + tag.toLowerCase(), end + 1);
+			if (close !== -1) content = html.slice(end + 1, close);
+		}
+		out.push({ attrs, content });
+		i = end + 1;
+	}
+	return out;
 }
 
 export function applyHead(headHtml: string): void {
@@ -257,43 +387,43 @@ export function applyHead(headHtml: string): void {
 
 	if (!headHtml) return;
 
-	const titleMatch = headHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-	if (titleMatch) {
+	const titleTag = findHeadTags(headHtml, 'title')[0];
+	if (titleTag) {
 		const t = document.createElement('title');
-		t.textContent = decodeHeadText(titleMatch[1]);
+		t.textContent = decodeHeadText(titleTag.content);
 		t.setAttribute(HEAD_MARKER, '');
 		head.appendChild(t);
 	}
 
-	for (const m of headHtml.matchAll(/<meta\b([^>]*)>/gi)) {
+	for (const m of findHeadTags(headHtml, 'meta')) {
 		const meta = document.createElement('meta');
-		applyHeadAttrs(meta, m[1] || '');
+		applyHeadAttrs(meta, m.attrs);
 		if (!meta.hasAttributes()) continue;
 		meta.setAttribute(HEAD_MARKER, '');
 		head.appendChild(meta);
 	}
 
-	for (const m of headHtml.matchAll(/<link\b([^>]*)>/gi)) {
+	for (const m of findHeadTags(headHtml, 'link')) {
 		const link = document.createElement('link');
-		applyHeadAttrs(link, m[1] || '');
+		applyHeadAttrs(link, m.attrs);
 		if (!link.hasAttributes()) continue;
 		link.setAttribute(HEAD_MARKER, '');
 		head.appendChild(link);
 	}
 
-	const baseMatch = headHtml.match(/<base\b([^>]*)>/i);
-	if (baseMatch) {
+	const baseTag = findHeadTags(headHtml, 'base')[0];
+	if (baseTag) {
 		const base = document.createElement('base');
-		applyHeadAttrs(base, baseMatch[1] || '');
+		applyHeadAttrs(base, baseTag.attrs);
 		if (base.hasAttributes()) {
 			base.setAttribute(HEAD_MARKER, '');
 			head.appendChild(base);
 		}
 	}
 
-	for (const m of headHtml.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
+	for (const m of findHeadTags(headHtml, 'style')) {
 		const style = document.createElement('style');
-		style.textContent = decodeHeadText(m[2]);
+		style.textContent = decodeHeadText(m.content);
 		style.setAttribute(HEAD_MARKER, '');
 		head.appendChild(style);
 	}
@@ -386,12 +516,12 @@ export function Link(
 		return claimed ? document.createDocumentFragment() : a;
 	}
 	const attrs = [
-		`href="${href.replace(/"/g, '&quot;')}"`,
-		props.class ? `class="${String(props.class).replace(/"/g, '&quot;')}"` : '',
-		props.style ? `style="${String(props.style).replace(/"/g, '&quot;')}"` : '',
-		props.target ? `target="${String(props.target).replace(/"/g, '&quot;')}"` : '',
-		props.rel ? `rel="${String(props.rel).replace(/"/g, '&quot;')}"` : '',
-		...passThroughAttrs(props).map(([key, value]) => `${key}="${value.replace(/"/g, '&quot;')}"`),
+		`href="${escapeAttr(href)}"`,
+		props.class ? `class="${escapeAttr(String(props.class))}"` : '',
+		props.style ? `style="${escapeAttr(String(props.style))}"` : '',
+		props.target ? `target="${escapeAttr(String(props.target))}"` : '',
+		props.rel ? `rel="${escapeAttr(String(props.rel))}"` : '',
+		...passThroughAttrs(props).map(([key, value]) => `${key}="${escapeAttr(value)}"`),
 	].filter(Boolean).join(' ');
 	let childStr = '';
 	if (props.children != null) {
@@ -593,7 +723,7 @@ export function useSearchParams(): [URLSearchParams, (next: Record<string, strin
 	const s =
 		routed ||
 		(typeof window !== 'undefined' && window.location?.search
-			? window.location.search.replace(/^\?/, '')
+			? (window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search)
 			: '');
 	const sp = new URLSearchParams(s || '');
 	const setter = (next: Record<string, string> | string) => {

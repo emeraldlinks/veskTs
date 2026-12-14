@@ -1,6 +1,21 @@
 import { resolve, dirname } from 'node:path';
-import { prepareApiRouteGraph } from '@vesk/compiler/src/api-module-prepare';
+import { collectSpecifiers, prepareApiRouteGraph } from '@vesk/compiler/src/api-module-prepare';
+import { parseGeneratedJs } from '@vesk/compiler/src/parser';
 import type { ApiRouteNode, ApiFunctionOptions } from '@vesk/adapter/src/types';
+
+function rewriteRuntimeSpecifiers(code: string): string {
+  const ast = parseGeneratedJs(code);
+  if (!ast) return code;
+  const edits: Array<{ start: number; end: number }> = [];
+  for (const spec of collectSpecifiers(ast.body as unknown[])) {
+    if (spec.value === '@vesk/runtime' || spec.value.startsWith('@vesk/runtime/')) {
+      edits.push({ start: spec.start, end: spec.end });
+    }
+  }
+  edits.sort((a, b) => b.start - a.start);
+  for (const edit of edits) code = code.slice(0, edit.start) + "'../runtime.js'" + code.slice(edit.end);
+  return code;
+}
 
 function apiRouteName(fullPath: string): string {
   const parts = fullPath.split('/').filter(Boolean);
@@ -32,11 +47,7 @@ export async function generateApiFunction(
   );
   let routeSrc = prepared.code;
 
-  routeSrc = routeSrc
-    .replace(/from\s+['"]@vesk\/runtime['"]\s*;?/g, "from '../runtime.js';")
-    .replace(/from\s+['"]@vesk\/runtime\/(\w+)['"]\s*;?/g, () => {
-      return "from '../runtime.js';";
-    });
+  routeSrc = rewriteRuntimeSpecifiers(routeSrc);
 
   // fullPath carries the leading "/api" mount prefix; the request's urlParts
   // is built from url.pathname with "/api" already removed. Drop it here so
@@ -78,7 +89,8 @@ export async function generateApiFunction(
   // header wrong.
   const sharedBody: string[] = [
     "  const url = new URL(request.url);",
-    "  const urlParts = url.pathname.replace(/^\\/api\\/?/, '/').split('/').filter(Boolean);",
+    "  const __urlPath = url.pathname.startsWith('/api/') ? url.pathname.slice(4) : (url.pathname === '/api' ? '/' : url.pathname);",
+    "  const urlParts = __urlPath.split('/').filter(Boolean);",
     "  const method = request.method || 'GET';",
     `${paramsCode}`,
     '  __veskInstallTypedHelpers(request, params, __veskMaxBodyBytes);',

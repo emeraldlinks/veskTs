@@ -36,7 +36,13 @@ export function apiRouteName(fullPath: string): string {
 }
 
 export function toId(s: string): string {
-  return s.replace(/[^a-zA-Z0-9_]/g, '_').replace(/^_/, '');
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    const ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_';
+    out += ok ? c : '_';
+  }
+  return out.startsWith('_') ? out.slice(1) : out;
 }
 
 function findCompilerSrc(appDir: string): string {
@@ -74,8 +80,18 @@ export function generatePlatformHandlerSource(input: PlatformHandlerInput): stri
   const routeEntries: RouteEntry[] = [];
 
   const routeSpecificity = (path: string): number => {
-    if (/:path\b|:rest\b|\[\.\.\./.test(path)) return 3; // catch-all
-    if (/:/.test(path)) return 2; // dynamic param
+    const isCatchAllParam = (name: string): boolean => {
+      let idx = path.indexOf(name);
+      while (idx !== -1) {
+        const after = path[idx + name.length];
+        const boundary = after === undefined || !((after >= 'a' && after <= 'z') || (after >= 'A' && after <= 'Z') || (after >= '0' && after <= '9') || after === '_');
+        if (boundary) return true;
+        idx = path.indexOf(name, idx + 1);
+      }
+      return false;
+    };
+    if (isCatchAllParam(':path') || isCatchAllParam(':rest') || path.includes('[...')) return 3; // catch-all
+    if (path.includes(':')) return 2; // dynamic param
     return 1; // static
   };
 
@@ -377,7 +393,7 @@ export async function bundlePlatformHandler(options: BundlePlatformOptions): Pro
           // async_hooks needs a usable AsyncLocalStorage shape (constructor +
           // run/getStore), not a callable-Proxy stub — the runtime's
           // per-request SSR data isolation instantiates it.
-          if (/async_hooks$/.test(args.path)) {
+          if (args.path.endsWith('async_hooks')) {
             return {
               contents: `
 export class AsyncLocalStorage {

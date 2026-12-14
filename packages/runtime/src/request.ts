@@ -10,6 +10,7 @@ import type {
 } from '@vesk/types';
 import { setSecurityOverride, getSecurityOverrides } from './security-overrides.js';
 import { resolvePreviousRoute } from './previous-route.js';
+import { hasUrlScheme } from './text-utils.js';
 
 interface RequestContext {
 	_request?: Request;
@@ -1015,7 +1016,7 @@ export class VeskRequest extends ServerRequest {
 	 * fetches (e.g. `/api/...`) work during server rendering.
 	 */
 	resolveUrl(url: string): string {
-		if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return url;
+		if (hasUrlScheme(url) || url.startsWith('//')) return url;
 		return new URL(url, this.origin).href;
 	}
 

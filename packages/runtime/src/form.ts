@@ -1,4 +1,5 @@
 import type { HydrateWalker } from '@vesk/runtime/src/hydrate';
+import { escapeAttr, escapeHtml, isValidEmail } from './text-utils.js';
 
 export interface ValidationRule {
 	validate: (v: unknown) => boolean;
@@ -43,14 +44,6 @@ function formIsSSR(): boolean {
 	return typeof document === 'undefined';
 }
 
-function escapeHtml(s: string): string {
-	return s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;');
-}
-
 function actionUrl(action: unknown): string {
 	if (typeof action === 'string') return action;
 	if (action && typeof action === 'object') {
@@ -69,7 +62,7 @@ export function required(msg?: string): ValidationRule {
 }
 
 export function email(msg?: string): ValidationRule {
-	return { validate: (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v as string), message: msg || 'Invalid email address' };
+	return { validate: (v) => !v || isValidEmail(v as string), message: msg || 'Invalid email address' };
 }
 
 export function minLength(n: number, msg?: string): ValidationRule {
@@ -99,9 +92,9 @@ export function Field(props: FieldProps, registry?: Map<string, unknown>, hydrat
 		const errText = serverErr ? escapeHtml(serverErr) : '';
 		const errCls = errorClass ? ` class="${errorClass}"` : '';
 		const wrapCls = className ? ` class="${className}"` : '';
-		const wrapStyle = style ? ` style="${String(style).replace(/"/g, '&quot;')}"` : '';
+		const wrapStyle = style ? ` style="${escapeAttr(String(style))}"` : '';
 		const fieldAttrs = ` data-vsk-field="${name}"`;
-		const extra = Object.entries(rest).filter(([, v]) => v != null && v !== false).map(([k, v]) => ` ${k}="${String(v).replace(/"/g, '&quot;')}"`).join('');
+		const extra = Object.entries(rest).filter(([, v]) => v != null && v !== false).map(([k, v]) => ` ${k}="${escapeAttr(String(v))}"`).join('');
 		return `<div${fieldAttrs}${wrapCls}${wrapStyle}${extra}>${labelHtml}${children || ''}<div data-vsk-error style="${errStyle}"${errCls}>${errText}</div></div>`;
 	}
 
@@ -263,7 +256,7 @@ export function Form(props: FormProps, registry?: Map<string, unknown>, hydrate?
 		}
 		const attrStr = Object.entries(attrs)
 			.filter(([, v]) => v != null && v !== false)
-			.map(([k, v]) => v === true ? k : `${k}="${String(v).replace(/"/g, '&quot;')}"`)
+			.map(([k, v]) => v === true ? k : `${k}="${escapeAttr(String(v))}"`)
 			.join(' ');
 		return `<form ${attrStr}>${children || ''}</form>`;
 	}

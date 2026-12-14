@@ -74,42 +74,62 @@ export function getVirtualCode(
   return { virtualCode, sourceUri, sourceScript, sourceMap };
 }
 
-const IMPORT_EXPORT_REGEX = {
-  import: {
-    findBefore: /import\s+(?:\{[^}]*|\*\s+as\s+\w*|\w*)$/s,
-    sameLine: /^import\s/,
-  },
-  export: {
-    findBefore: /export\s+(?:\{[^}]*|\*\s+as\s+\w*|\w*)$/s,
-    sameLine: /^export\s/,
-  },
-  from: /from\s*['"][^'"]*['"]\s*;?/,
-};
+function isSpace(c: string | undefined): boolean {
+  return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f';
+}
+
+function isIdentChar(c: string | undefined): boolean {
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '$');
+}
+
+function findKeyword(text: string, keyword: 'import' | 'export', before: number): number {
+  let i = before - keyword.length;
+  while (i >= 0) {
+    const idx = text.lastIndexOf(keyword, i);
+    if (idx === -1) return -1;
+    const prev = text[idx - 1];
+    const next = text[idx + keyword.length];
+    if ((prev && isIdentChar(prev)) || (next && isIdentChar(next))) {
+      i = idx - 1;
+      continue;
+    }
+    if (isSpace(next)) return idx;
+    i = idx - 1;
+  }
+  return -1;
+}
 
 function isInsideImportOrExport(
   type: 'import' | 'export',
   text: string,
   start: number,
 ): boolean {
-  const textBeforeCursor = text.slice(0, start);
+  const importStart = findKeyword(text, type, start);
+  if (importStart === -1) return false;
 
-  const lastMatch = textBeforeCursor.match(IMPORT_EXPORT_REGEX[type].findBefore);
-  if (!lastMatch) {
-    const lineStart = textBeforeCursor.lastIndexOf('\n') + 1;
-    const lineBeforeCursor = textBeforeCursor.slice(lineStart);
-    return IMPORT_EXPORT_REGEX[type].sameLine.test(lineBeforeCursor.trim());
+  let i = importStart + type.length;
+  while (i < text.length) {
+    const idx = text.indexOf('from', i);
+    if (idx === -1) return true;
+    const prev = text[idx - 1];
+    const next = text[idx + 4];
+    if ((prev && isIdentChar(prev)) || (next && isIdentChar(next))) {
+      i = idx + 4;
+      continue;
+    }
+    let p = idx + 4;
+    while (isSpace(text[p])) p++;
+    const quote = text[p];
+    if (quote !== '"' && quote !== "'") return true;
+    p++;
+    while (p < text.length && text[p] !== quote) p++;
+    if (p >= text.length) return true;
+    p++;
+    while (isSpace(text[p])) p++;
+    if (text[p] === ';') p++;
+    return start < p;
   }
-
-  const importStart = textBeforeCursor.lastIndexOf(type);
-  const textFromImport = text.slice(importStart);
-
-  const fromMatch = textFromImport.match(IMPORT_EXPORT_REGEX.from);
-  if (!fromMatch || fromMatch.index === undefined) {
-    return true;
-  }
-
-  const importEndOffset = importStart + fromMatch.index + fromMatch[0].length;
-  return start < importEndOffset;
+  return true;
 }
 
 export function isInsideImport(text: string, start: number): boolean {
@@ -120,7 +140,9 @@ export function isInsideExport(text: string, start: number): boolean {
   return isInsideImportOrExport('export', text, start);
 }
 
-const charAllowedWordRegex = /[\w\-$#]/;
+function isWordChar(c: string | undefined): boolean {
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '-' || c === '$' || c === '#');
+}
 
 /**
  * Find the word around a character offset in a text.
@@ -130,9 +152,9 @@ export function getWordFromPosition(
   start: number,
 ): { word: string; start: number; end: number } {
   let s = start;
-  while (s > 0 && charAllowedWordRegex.test(text[s - 1])) s--;
+  while (s > 0 && isWordChar(text[s - 1])) s--;
   let e = start;
-  while (e < text.length && charAllowedWordRegex.test(text[e])) e++;
+  while (e < text.length && isWordChar(text[e])) e++;
   return { word: text.slice(s, e), start: s, end: e };
 }
 
