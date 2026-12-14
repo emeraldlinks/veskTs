@@ -56,11 +56,7 @@ async function main() {
   const compilerDist = () => join(tmpRoot, 'node_modules', '@vesk', 'compiler', 'dist');
   function stageAdapter() {
     mkdirSync(adapterDir(), { recursive: true });
-    cpSync(resolve(__dirname, '..', 'dist', 'platform-handler.js'), join(adapterDir(), 'platform-handler.js'));
-    // platform-handler imports the branded fallback pages; stage the sibling too.
-    cpSync(resolve(__dirname, '..', 'dist', 'default-pages.js'), join(adapterDir(), 'default-pages.js'));
-    cpSync(resolve(__dirname, '..', 'dist', 'route-match.js'), join(adapterDir(), 'route-match.js'));
-    cpSync(resolve(__dirname, '..', 'dist', 'ssr-data.js'), join(adapterDir(), 'ssr-data.js'));
+    cpSync(resolve(__dirname, '..', 'dist'), adapterDir(), { recursive: true });
   }
   function stageCompiler() {
     mkdirSync(compilerDist(), { recursive: true });

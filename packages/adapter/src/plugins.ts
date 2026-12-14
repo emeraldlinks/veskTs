@@ -744,10 +744,15 @@ function dtsName(token: CodeToken | undefined): string | null {
   return value;
 }
 
+function dtsTokenText(token: CodeToken | undefined): string {
+  if (!token) return '';
+  return String(token.value || token.label || '');
+}
+
 function dtsExportList(tokens: CodeToken[], start: number): string[] {
   const names: string[] = [];
   let i = start;
-  while (i < tokens.length && tokens[i].value !== '}') {
+  while (i < tokens.length && tokens[i].label !== '}') {
     const token = tokens[i];
     if (token.value === ',' || token.value === 'type') { i++; continue; }
     if (tokens[i + 1]?.value === 'as') {
@@ -765,14 +770,13 @@ function dtsExportList(tokens: CodeToken[], start: number): string[] {
 
 function dtsDeclarationNames(tokens: CodeToken[], start: number): string[] {
   const names: string[] = [];
-  const isOpen = (v: string | undefined) => v === '{' || v === '(' || v === '[';
-  const isClose = (v: string | undefined) => v === '}' || v === ')' || v === ']';
+  const isOpen = (v: string) => v === '{' || v === '(' || v === '[';
+  const isClose = (v: string) => v === '}' || v === ')' || v === ']';
   let depth = 0;
   let seenEquals = false;
   let inType = false;
   for (let i = start; i < tokens.length; i++) {
-    const token = tokens[i];
-    const value = token.value;
+    const value = dtsTokenText(tokens[i]);
     if (value === ';') break;
     if (inType) {
       if (value === '=' && depth === 0) { inType = false; seenEquals = true; }
@@ -792,7 +796,7 @@ function dtsDeclarationNames(tokens: CodeToken[], start: number): string[] {
       continue;
     }
     if (!seenEquals) {
-      const name = dtsName(token);
+      const name = dtsName(tokens[i]);
       if (name) names.push(name);
     }
   }
@@ -802,7 +806,7 @@ function dtsDeclarationNames(tokens: CodeToken[], start: number): string[] {
 function dtsExportStatement(tokens: CodeToken[], start: number): string[] {
   let idx = start;
   while (idx < tokens.length && DTS_MODIFIERS.has(String(tokens[idx].value))) idx++;
-  const kw = tokens[idx]?.value;
+  const kw = dtsTokenText(tokens[idx]);
   if (kw === '{') return dtsExportList(tokens, idx + 1);
   if (kw === '*') {
     if (tokens[idx + 1]?.value === 'as') {
@@ -821,7 +825,7 @@ function dtsExportStatement(tokens: CodeToken[], start: number): string[] {
   }
   if (kw === 'default') return ['default'];
   if (kw === 'type') {
-    if (tokens[idx + 1]?.value === '{') return dtsExportList(tokens, idx + 2);
+    if (dtsTokenText(tokens[idx + 1]) === '{') return dtsExportList(tokens, idx + 2);
     const name = dtsName(tokens[idx + 1]);
     return name ? [name] : [];
   }
@@ -836,7 +840,7 @@ function dtsExportStatement(tokens: CodeToken[], start: number): string[] {
   if (kw === 'function' || kw === 'class' || kw === 'interface'
     || kw === 'enum' || kw === 'namespace' || kw === 'module') {
     let nameIdx = idx + 1;
-    if (tokens[nameIdx]?.value === '*') nameIdx++;
+    if (dtsTokenText(tokens[nameIdx]) === '*') nameIdx++;
     const name = dtsName(tokens[nameIdx]);
     return name ? [name] : [];
   }
