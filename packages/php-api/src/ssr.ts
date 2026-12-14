@@ -17,6 +17,12 @@ import { Emitter, phpString, PhpCompileError } from './emitter.js';
 
 const RT = '\\Vesk\\Rt\\';
 
+function trimTrailingNewlines(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '\n') end -= 1;
+  return value.slice(0, end);
+}
+
 export interface PhpSsrPageInput {
   routePath: string;
   pageFile: string;
@@ -336,7 +342,7 @@ class SsrCompiler {
       lines.push(`    $__out[] = ${phpString(comp.style)};`);
       lines.push(`    $__out[] = ${phpString('</style>')};`);
     }
-    lines.push(this.emitNodes(comp.body, scope, '$__out', '    ', false).replace(/\n+$/, ''));
+    lines.push(trimTrailingNewlines(this.emitNodes(comp.body, scope, '$__out', '    ', false)));
     lines.push("    return implode('', $__out);");
     lines.push('  };');
     return lines.join('\n');
@@ -496,7 +502,7 @@ class SsrCompiler {
       while (updateSource.endsWith(';')) updateSource = updateSource.slice(0, -1).trimEnd();
       const update = updateSource ? this.emitter.compileExpression(parseExpression(updateSource, this.file), bodyScope) : '';
       const lines: string[] = [];
-      if (init) lines.push(init.replace(/\n+$/, ''));
+      if (init) lines.push(trimTrailingNewlines(init));
       lines.push(`${indent}for (; ${cond}; ${update}) {`);
       lines.push(this.emitNodes(node.bodyTemplate, bodyScope, outVar, indent + '  ', foreign));
       lines.push(`${indent}}`);
@@ -514,7 +520,7 @@ class SsrCompiler {
         throw new PhpCompileError('SSR_UNSUPPORTED_STATEMENT', `SSR statement has no AST: ${node.raw}`, this.file, 0, 0);
       }
       const code = this.emitter.compileStatements([node.ast], scope, indent);
-      return code.replace(/\n+$/, '');
+      return trimTrailingNewlines(code);
     }
     if (node instanceof IR.AwaitBoundary) {
       return this.emitNode(node.statement, scope, outVar, indent, foreign);

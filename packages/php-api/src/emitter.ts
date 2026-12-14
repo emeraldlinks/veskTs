@@ -7,11 +7,17 @@
  * a PhpCompileError with a source location instead of producing a placeholder.
  */
 import { PhpCompileError, unsupported } from './errors.js';
+import type { PhpModuleMap } from '@vesk/types';
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
 
 const RT = '\\Vesk\\Rt\\';
+
+export interface EmitterOptions {
+  /** Bare import specifier → native PHP symbol mapping from a Vesk plugin. */
+  modules?: PhpModuleMap;
+}
 
 export interface ModuleSource {
   file: string;
@@ -34,6 +40,13 @@ const STRING_METHODS = new Set([
 ]);
 
 const NUMBER_METHODS = new Set(['toFixed', 'toPrecision']);
+
+const DATE_METHODS = new Set([
+  'toISOString', 'toJSON', 'getTime', 'valueOf', 'getFullYear', 'getUTCFullYear',
+  'getMonth', 'getUTCMonth', 'getDate', 'getUTCDate', 'getDay', 'getUTCDay',
+  'getHours', 'getUTCHours', 'getMinutes', 'getUTCMinutes', 'getSeconds',
+  'getUTCSeconds', 'getMilliseconds', 'getUTCMilliseconds',
+]);
 
 const ARRAY_METHODS = new Set([
   'map', 'filter', 'forEach', 'reduce', 'some', 'every', 'find', 'findIndex',
@@ -109,8 +122,14 @@ function isMethodName(name: string): name is HttpMethod {
 export class Emitter {
   private tempCounter = 0;
   private moduleVars: string[] = [];
+  private readonly moduleMap: PhpModuleMap;
+  private readonly importValues = new Map<string, string>();
+  private readonly namespaceImports = new Map<string, Record<string, string>>();
+  private readonly pluginVars = new Set<string>();
 
-  constructor(private readonly file: string) {}
+  constructor(private readonly file: string, options: EmitterOptions = {}) {
+    this.moduleMap = options.modules || {};
+  }
 
   /** Create an empty expression scope for callers outside this module. */
   newScope(): Scope {
@@ -171,6 +190,48 @@ export class Emitter {
     const resolved = scope.get(n.name);
     if (resolved === '$req') return true;
     return n.name === 'req' || n.name === 'request';
+  }
+
+  /**
+   * True when an expression evaluates to a plugin-provided PHP object (for
+   * example an ORM manager or model). Those objects own methods that may share
+   * names with JS array/string helpers (`find`, `get`, `includes`, ...), so the
+   * emitter must prefer the instance call instead of the collection helper.
+   */
+  private isPluginValue(input: any, scope: Scope): boolean {
+    let node = unwrapChain(input);
+    while (node) {
+      if (node.type === 'AwaitExpression') {
+        node = unwrapChain(node.argument);
+        continue;
+      }
+      if (isIdentifier(node)) {
+        return this.pluginVars.has(node.name)
+          || this.importValues.has(node.name)
+          || this.namespaceImports.has(node.name);
+      }
+      if (node.type === 'MemberExpression') {
+        node = unwrapChain(node.object);
+        continue;
+      }
+      if (node.type === 'CallExpression') {
+        const callee = unwrapChain(node.callee);
+        if (isIdentifier(callee)) {
+          return this.importValues.has(callee.name) || this.namespaceImports.has(callee.name);
+        }
+        if (callee && callee.type === 'MemberExpression') {
+          node = unwrapChain(callee.object);
+          continue;
+        }
+        return false;
+      }
+      if (node.type === 'NewExpression') {
+        const callee = unwrapChain(node.callee);
+        return isIdentifier(callee) && (this.importValues.has(callee.name) || this.namespaceImports.has(callee.name));
+      }
+      return false;
+    }
+    return false;
   }
 
   private captureList(scope: Scope, exclude: Set<string>, byRef = false): string {
@@ -257,6 +318,8 @@ export class Emitter {
     const name = node.name;
     const bound = scope.get(name);
     if (bound) return bound;
+    const imported = this.importValues.get(name);
+    if (imported) return imported;
     if (name === 'undefined') return 'null';
     if (name === 'NaN') return 'NAN';
     if (name === 'Infinity') return 'INF';
@@ -325,6 +388,12 @@ export class Emitter {
       return RT + `prop(${this.expr(node.object, scope)}, ${this.expr(node.property, scope)})`;
     }
     const propName = node.property.name;
+    if (isIdentifier(node.object) && this.namespaceImports.has(node.object.name)) {
+      const ns = this.namespaceImports.get(node.object.name)!;
+      const symbol = ns[propName];
+      if (!symbol) this.fail(`"${propName}" is not available from the PHP module namespace "${node.object.name}".`, node);
+      return symbol;
+    }
     if (this.isRequest(node.object, scope)) {
       return `$req->${propName}`;
     }
@@ -392,8 +461,7 @@ export class Emitter {
       case 'withValidation':
         return RT + `withValidation(${args.join(', ')})`;
       case 'fetch':
-        this.fail('`fetch` is not implemented on the PHP target yet. Use a PHP HTTP adapter or move this call behind a supported helper.', node);
-        break;
+        return RT + `fetch_request(${args.join(', ')})`;
       case 'setTimeout':
       case 'setInterval':
       case 'clearTimeout':
@@ -401,6 +469,8 @@ export class Emitter {
         this.fail(`\`${name}\` is not supported in synchronous PHP handlers.`, node);
         break;
     }
+    const imported = this.importValues.get(name);
+    if (imported) return `${imported}(${args.join(', ')})`;
     const bound = scope.get(name);
     if (bound) return `${bound}(${args.join(', ')})`;
     return `$${sanitizeIdent(name)}(${args.join(', ')})`;
@@ -458,6 +528,14 @@ export class Emitter {
       return RT + `header_get(${this.expr(objNode.object, scope)}->headers, ${args[0] ?? "''"})`;
     }
 
+    // Plugin-mapped namespace imports (`import * as orm from "slintorm"`).
+    if (isIdentifier(objNode) && this.namespaceImports.has(objNode.name)) {
+      const ns = this.namespaceImports.get(objNode.name)!;
+      const symbol = propName ? ns[propName] : undefined;
+      if (!symbol) this.fail(`"${String(propName)}" is not available from the PHP module namespace "${objNode.name}".`, node);
+      return `${symbol}(${args.join(', ')})`;
+    }
+
     // Static namespaces.
     if (isIdentifier(objNode)) {
       if (objNode.name === 'Response' || objNode.name === 'VeskResponse') {
@@ -501,6 +579,14 @@ export class Emitter {
     }
 
     if (!propName) this.fail('Computed method calls are not supported on the PHP target.', node);
+
+    if (this.isPluginValue(objNode, scope)) {
+      return `${this.instanceTarget(objNode, scope)}->${propName}(${args.join(', ')})`;
+    }
+
+    if (DATE_METHODS.has(propName)) {
+      return RT + `date_${propName}(${this.expr(objNode, scope)})`;
+    }
 
     if (NUMBER_METHODS.has(propName)) {
       return RT + `number_${propName}(${this.expr(objNode, scope)}${args.length ? ', ' + args.join(', ') : ''})`;
@@ -626,7 +712,22 @@ export class Emitter {
   }
 
   private newExpression(node: any, scope: Scope): string {
-    const callee = node.callee;
+    const callee = unwrapChain(node.callee);
+    if (isIdentifier(callee, 'Date')) {
+      const arg = node.arguments?.[0];
+      return RT + `date_from_ms(${arg ? this.expr(arg, scope) : 'now_ms()'})`;
+    }
+    if (callee && callee.type === 'Identifier' && this.importValues.has(callee.name)) {
+      const args = node.arguments.map((a: any) => this.expr(a, scope));
+      return `new ${this.importValues.get(callee.name)}(${args.join(', ')})`;
+    }
+    if (callee && callee.type === 'MemberExpression' && !callee.computed && isIdentifier(callee.object) && this.namespaceImports.has(callee.object.name)) {
+      const ns = this.namespaceImports.get(callee.object.name)!;
+      const symbol = ns[callee.property.name];
+      if (!symbol) this.fail(`"${callee.property.name}" is not available from the PHP module namespace "${callee.object.name}".`, node);
+      const args = node.arguments.map((a: any) => this.expr(a, scope));
+      return `new ${symbol}(${args.join(', ')})`;
+    }
     if (isIdentifier(callee, 'Response') || isIdentifier(callee, 'VeskResponse')) {
       const args = node.arguments.map((a: any) => this.expr(a, scope));
       return RT + `VeskResponse::make(${args.join(', ')})`;
@@ -708,7 +809,8 @@ export class Emitter {
           NotFoundError: '\\Vesk\\Rt\\NotFoundException',
         };
         if (name === 'Map' || name === 'Set' || name === 'WeakMap' || name === 'WeakSet') return 'true';
-        const cls = classes[name] ?? `\\${name || 'stdClass'}`;
+        const imported = name ? this.importValues.get(name) : undefined;
+        const cls = imported ?? classes[name] ?? `\\${name || 'stdClass'}`;
         return `(${left} instanceof ${cls})`;
       }
     }
@@ -824,9 +926,38 @@ export class Emitter {
     const local = new Map(scope);
     const bodyLines: string[] = [];
     const params = this.emitParams(fn.params, local, bodyLines);
-    const captures = this.captureList(scope, new Set(Array.from(local.keys())), byRef);
+    const declared = new Set<string>();
+    for (const param of fn.params ?? []) this.bindingNames(param, declared);
+    const captures = this.captureList(scope, declared, byRef);
     const inner = this.emitFunctionBody(fn, local, bodyLines);
     return `function (${params.join(', ')})${captures} {\n${inner}}`;
+  }
+
+  private bindingNames(node: any, out: Set<string>): void {
+    if (!node) return;
+    switch (node.type) {
+      case 'Identifier':
+        out.add(node.name);
+        return;
+      case 'AssignmentPattern':
+        this.bindingNames(node.left, out);
+        return;
+      case 'RestElement':
+        this.bindingNames(node.argument, out);
+        return;
+      case 'ObjectPattern':
+        for (const prop of node.properties ?? []) {
+          if (prop.type === 'RestElement') this.bindingNames(prop.argument, out);
+          else this.bindingNames(prop.value, out);
+        }
+        return;
+      case 'ArrayPattern':
+        for (const element of node.elements ?? []) this.bindingNames(element, out);
+        return;
+      case 'TSParameterProperty':
+        this.bindingNames(node.parameter, out);
+        return;
+    }
   }
 
   private emitParams(params: any[], scope: Scope, prelude: string[]): string[] {
@@ -984,7 +1115,9 @@ export class Emitter {
   private variableDeclaration(node: any, scope: Scope, out: string[], indent: string): void {
     for (const decl of node.declarations) {
       const init = decl.init ? this.expr(decl.init, scope) : 'null';
+      const pluginInit = decl.init ? this.isPluginValue(decl.init, scope) : false;
       if (isIdentifier(decl.id)) {
+        if (pluginInit) this.pluginVars.add(decl.id.name);
         const v = this.bind(decl.id.name, scope);
         this.line(out, indent, `${v} = ${init};`);
         continue;
@@ -1138,7 +1271,37 @@ export class Emitter {
     this.line(out, indent, '};');
   }
 
+  private collectImports(modules: ModuleSource[]): void {
+    for (const mod of modules) {
+      for (const statement of mod.program.body) {
+        if (!statement || statement.type !== 'ImportDeclaration' || statement.importKind === 'type') continue;
+        const spec = statement.source.value;
+        const binding = this.moduleMap[spec];
+        if (!binding) continue;
+        for (const specifier of statement.specifiers || []) {
+          if (specifier.type === 'ImportDefaultSpecifier') {
+            if (!binding.default) this.fail(`Default import from "${spec}" has no PHP mapping.`, specifier);
+            this.importValues.set(specifier.local.name, binding.default);
+            continue;
+          }
+          if (specifier.type === 'ImportNamespaceSpecifier') {
+            const ns = binding.namespace || binding.named;
+            if (!ns || Object.keys(ns).length === 0) this.fail(`Namespace import from "${spec}" has no PHP mapping.`, specifier);
+            this.namespaceImports.set(specifier.local.name, ns);
+            continue;
+          }
+          if (specifier.importKind === 'type') continue;
+          const imported = specifier.imported && (specifier.imported.name ?? specifier.imported.value);
+          const symbol = imported ? binding.named?.[String(imported)] : undefined;
+          if (!symbol) this.fail(`Import "${String(imported)}" from "${spec}" has no PHP mapping.`, specifier);
+          this.importValues.set(specifier.local.name, symbol);
+        }
+      }
+    }
+  }
+
   emitModule(modules: ModuleSource[]): CompiledModule {
+    this.collectImports(modules);
     const scope: Scope = new Map();
     const routeModule = modules[modules.length - 1];
     const dependencyModules = modules.slice(0, -1);
@@ -1448,8 +1611,8 @@ function isSleepPromise(node: any): boolean {
 }
 
 /** Compile one route module (dependencies first, route last) to a PHP handler file. */
-export function compileModule(modules: ModuleSource[]): CompiledModule {
-  const emitter = new Emitter(modules[modules.length - 1].file);
+export function compileModule(modules: ModuleSource[], options: EmitterOptions = {}): CompiledModule {
+  const emitter = new Emitter(modules[modules.length - 1].file, options);
   return emitter.emitModule(modules);
 }
 

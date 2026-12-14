@@ -269,6 +269,45 @@ export interface RenderPluginContext {
   [key: string]: unknown;
 }
 
+/** One TS import specifier mapped onto native PHP symbols. */
+export interface PhpModuleBinding {
+  /** PHP class/function for `import X from "specifier"`. */
+  default?: string;
+  /** PHP symbols for named imports: `{ createORM: "\\Slintorm\\createORM" }`. */
+  named?: Record<string, string>;
+  /** Allowed named exports for `import * as ns from "specifier"`. */
+  namespace?: Record<string, string>;
+}
+
+/** `import specifier → PHP symbol` map contributed by a plugin for `--target php`. */
+export type PhpModuleMap = Record<string, PhpModuleBinding>;
+
+/** Build-time context passed to a plugin's `php` contribution. */
+export interface PhpPluginContext {
+  projectRoot: string;
+  appDir: string;
+  publicDir: string;
+  /** Resolved PHP deployment directory, e.g. `<project>/dist-php`. */
+  distDir: string;
+  config: VeskConfig;
+}
+
+/** Files and compiler bindings a plugin contributes to the PHP target. */
+export interface PhpPluginOutput {
+  /** Bare imports the PHP compiler may accept, with their PHP symbols. */
+  modules?: PhpModuleMap;
+  /** Deployment-relative files to write, e.g. `{"vesk/orm/runtime.php": "<?php ..."}`. */
+  files?: Record<string, string>;
+  /** Deployment-relative PHP files to `require_once` before request dispatch. */
+  extensions?: string[];
+}
+
+/**
+ * Static PHP contribution, or a build-time factory that can inspect the project
+ * and existing schema/config before emitting runtime files.
+ */
+export type PhpPluginContribution = PhpPluginOutput | ((ctx: PhpPluginContext) => PhpPluginOutput | Promise<PhpPluginOutput>);
+
 export interface VeskPlugin {
   name: string;
   provides?: Record<string, (() => unknown | Promise<unknown>) | unknown>;
@@ -278,6 +317,8 @@ export interface VeskPlugin {
   onTransformJS?: (code: string, filePath: string) => string | null | Promise<string | null>;
   onBuildStart?: () => void | Promise<void>;
   onBuildEnd?: () => void | Promise<void>;
+  /** Native PHP deployment contribution (`--target php` only). */
+  php?: PhpPluginContribution;
   /**
    * Runs once when a dev/start server boots, before it begins listening (and,
    * on serverless/edge targets, once per isolate before the first request).

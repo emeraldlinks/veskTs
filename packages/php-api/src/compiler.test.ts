@@ -104,6 +104,22 @@ it('allows Vesk runtime bare imports and rejects others', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+it('allows plugin-mapped bare imports', () => {
+  const { root, write } = tempApp();
+  const file = write('api/db/route.ts', `
+    import { createORM } from 'slintorm';
+    export function GET() {
+      const orm = createORM({ driver: 'sqlite' });
+      return Response.json({ ok: !!orm });
+    }
+  `);
+  const out = compileRouteFile(file, {
+    modules: { 'slintorm': { named: { createORM: '\\\\Slintorm\\\\createORM' } } },
+  });
+  assert(out.php.includes('\\\\Slintorm\\\\createORM('), 'mapped call in PHP output');
+  rmSync(root, { recursive: true, force: true });
+});
+
 it('detects circular imports', () => {
   const { root, write } = tempApp();
   write('cycle/a.ts', `import { b } from './b'; export const a = () => b;`);

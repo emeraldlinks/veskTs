@@ -26,7 +26,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/emitter.test.ts && tsx src/compiler.test.ts",
+    "test": "tsx src/emitter.test.ts && tsx src/compiler.test.ts && tsx src/runtime.test.ts",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

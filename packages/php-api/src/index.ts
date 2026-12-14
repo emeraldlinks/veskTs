@@ -5,7 +5,7 @@
  * the returned artefacts into the deployment directory. Consumers can also use
  * `compileRouteFile` directly for tooling and tests.
  */
-import { compileRouteFile, phpHandlerName, PhpCompileError, type CompiledRoute, type HttpMethod } from './compiler.js';
+import { compileRouteFile, phpHandlerName, PhpCompileError, type CompiledRoute, type CompileOptions, type HttpMethod } from './compiler.js';
 import { compileStandaloneFunction } from './emitter.js';
 import { PHP_API_RUNTIME } from './runtime.js';
 import { parse } from '@vesk/compiler/src/parser';
@@ -41,7 +41,7 @@ export interface PhpApiOutput {
  * Fails loudly when two routes would collide on the same handler filename —
  * silently overwriting one handler would make a route unreachable.
  */
-export function compilePhpApi(routes: PhpApiRouteInput[]): PhpApiOutput {
+export function compilePhpApi(routes: PhpApiRouteInput[], options: CompileOptions = {}): PhpApiOutput {
   const handlers: PhpApiHandler[] = [];
   const unsupported: PhpApiOutput['unsupported'] = [];
   const seen = new Map<string, string>();
@@ -59,7 +59,7 @@ export function compilePhpApi(routes: PhpApiRouteInput[]): PhpApiOutput {
     }
     let compiled: CompiledRoute;
     try {
-      compiled = compileRouteFile(route.filePath);
+      compiled = compileRouteFile(route.filePath, options);
     } catch (err) {
       if (err instanceof PhpCompileError) {
         unsupported.push({ routePath: route.routePath, filePath: route.filePath, message: err.message });
@@ -81,7 +81,7 @@ export function compilePhpApi(routes: PhpApiRouteInput[]): PhpApiOutput {
 }
 
 export { compileRouteFile, phpHandlerName, PhpCompileError, PHP_API_RUNTIME };
-export type { CompiledRoute, HttpMethod };
+export type { CompiledRoute, CompileOptions, HttpMethod };
 export { compilePhpSsrPage } from './ssr.js';
 export type { PhpSsrPageInput, PhpSsrPageOutput } from './ssr.js';
 

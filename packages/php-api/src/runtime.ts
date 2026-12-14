@@ -434,6 +434,147 @@ function now_ms(): int {
     return (int)floor(microtime(true) * 1000);
 }
 
+function date_from_ms(mixed $ms): \DateTimeImmutable {
+    $value = (int)to_num($ms);
+    $seconds = intdiv($value, 1000);
+    $millis = $value % 1000;
+    if ($millis < 0) { $millis += 1000; $seconds -= 1; }
+    $dt = \DateTimeImmutable::createFromFormat('U.u', sprintf('%d.%06d', $seconds, $millis * 1000));
+    if ($dt === false) throw new \RuntimeException('Invalid Date value');
+    return $dt->setTimezone(new \DateTimeZone('UTC'));
+}
+
+function date_to_dt(mixed $value): \DateTimeImmutable {
+    if ($value instanceof \DateTimeImmutable) return $value;
+    if ($value instanceof \DateTimeInterface) return \DateTimeImmutable::createFromInterface($value);
+    if (is_int($value) || is_float($value)) return date_from_ms($value);
+    if (is_string($value) && $value !== '') {
+        try { return new \DateTimeImmutable($value, new \DateTimeZone('UTC')); }
+        catch (\Throwable $e) { return date_from_ms(now_ms()); }
+    }
+    return date_from_ms(now_ms());
+}
+
+function date_toISOString(mixed $value): string {
+    return date_to_dt($value)->format('Y-m-d\TH:i:s.v\Z');
+}
+
+function date_toJSON(mixed $value): string {
+    return date_toISOString($value);
+}
+
+function date_getTime(mixed $value): int {
+    $dt = date_to_dt($value);
+    return (int)$dt->format('U') * 1000 + (int)$dt->format('v');
+}
+
+function date_valueOf(mixed $value): int {
+    return date_getTime($value);
+}
+
+function date_getFullYear(mixed $value): int { return (int)date_to_dt($value)->format('Y'); }
+function date_getUTCFullYear(mixed $value): int { return (int)date_to_dt($value)->format('Y'); }
+function date_getMonth(mixed $value): int { return (int)date_to_dt($value)->format('n') - 1; }
+function date_getUTCMonth(mixed $value): int { return (int)date_to_dt($value)->format('n') - 1; }
+function date_getDate(mixed $value): int { return (int)date_to_dt($value)->format('j'); }
+function date_getUTCDate(mixed $value): int { return (int)date_to_dt($value)->format('j'); }
+function date_getDay(mixed $value): int { return (int)date_to_dt($value)->format('w'); }
+function date_getUTCDay(mixed $value): int { return (int)date_to_dt($value)->format('w'); }
+function date_getHours(mixed $value): int { return (int)date_to_dt($value)->format('G'); }
+function date_getUTCHours(mixed $value): int { return (int)date_to_dt($value)->format('G'); }
+function date_getMinutes(mixed $value): int { return (int)date_to_dt($value)->format('i'); }
+function date_getUTCMinutes(mixed $value): int { return (int)date_to_dt($value)->format('i'); }
+function date_getSeconds(mixed $value): int { return (int)date_to_dt($value)->format('s'); }
+function date_getUTCSeconds(mixed $value): int { return (int)date_to_dt($value)->format('s'); }
+function date_getMilliseconds(mixed $value): int { return (int)date_to_dt($value)->format('v'); }
+function date_getUTCMilliseconds(mixed $value): int { return (int)date_to_dt($value)->format('v'); }
+
+final class FetchHeaders {
+    private array $values;
+    public function __construct(array $values) {
+        $this->values = [];
+        foreach ($values as $name => $value) $this->values[strtolower((string)$name)] = (string)$value;
+    }
+    public function get(mixed $name): ?string {
+        $key = strtolower(to_str($name));
+        return array_key_exists($key, $this->values) ? $this->values[$key] : null;
+    }
+    public function has(mixed $name): bool {
+        return array_key_exists(strtolower(to_str($name)), $this->values);
+    }
+    public function entries(): array {
+        return $this->values;
+    }
+}
+
+final class FetchResponse {
+    public int $status;
+    public bool $ok;
+    public FetchHeaders $headers;
+    public string $url;
+    private string $body;
+    public function __construct(int $status, string $body, array $headers, string $url) {
+        $this->status = $status;
+        $this->ok = $status >= 200 && $status < 300;
+        $this->body = $body;
+        $this->headers = new FetchHeaders($headers);
+        $this->url = $url;
+    }
+    public function text(): string { return $this->body; }
+    public function json(): mixed { return json_decode_value($this->body); }
+    public function arrayBuffer(): string { return $this->body; }
+}
+
+function fetch_request(mixed $input, mixed $init = null): FetchResponse {
+    $url = to_str($input);
+    $options = to_array($init);
+    $method = strtoupper(to_str($options['method'] ?? 'GET'));
+    $headers = [];
+    $rawHeaders = $options['headers'] ?? [];
+    if ($rawHeaders instanceof PhpObject) $rawHeaders = $rawHeaders->getArrayCopy();
+    if (is_array($rawHeaders)) {
+        foreach ($rawHeaders as $name => $value) {
+            if (is_int($name) && is_array($value)) {
+                $headers[(string)($value[0] ?? '')] = (string)($value[1] ?? '');
+            } else {
+                $headers[(string)$name] = to_str($value);
+            }
+        }
+    }
+    $body = $options['body'] ?? null;
+    $payload = $body === null ? null : (is_string($body) ? $body : to_str($body));
+    $curl = curl_init($url);
+    if ($curl === false) throw new \RuntimeException('fetch failed to initialize: ' . $url);
+    $responseHeaders = [];
+    $headerLines = [];
+    foreach ($headers as $name => $value) $headerLines[] = $name . ': ' . $value;
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 15);
+    curl_setopt($curl, CURLOPT_TIMEOUT, 30);
+    if ($headerLines) curl_setopt($curl, CURLOPT_HTTPHEADER, $headerLines);
+    if ($payload !== null) curl_setopt($curl, CURLOPT_POSTFIELDS, $payload);
+    curl_setopt($curl, CURLOPT_HEADERFUNCTION, function ($handle, string $line) use (&$responseHeaders): int {
+        $pos = strpos($line, ':');
+        if ($pos !== false) {
+            $name = strtolower(trim(substr($line, 0, $pos)));
+            $value = trim(substr($line, $pos + 1));
+            $responseHeaders[$name] = $value;
+        }
+        return strlen($line);
+    });
+    $text = curl_exec($curl);
+    if ($text === false) {
+        $error = curl_error($curl);
+        curl_close($curl);
+        throw new \RuntimeException('fetch failed: ' . $error . ' (' . $method . ' ' . $url . ')');
+    }
+    $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    curl_close($curl);
+    return new FetchResponse($status, (string)$text, $responseHeaders, $url);
+}
+
 function sleep_ms(mixed $ms): null {
     $value = (int)to_num($ms);
     if ($value > 0) usleep($value * 1000);
@@ -562,9 +703,25 @@ function clone_value(mixed $v): mixed {
 
 const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 
+function json_normalize(mixed $v): mixed {
+    if ($v instanceof \DateTimeInterface) return $v->format('Y-m-d\TH:i:s.v\Z');
+    if ($v instanceof PhpObject) $v = $v->getArrayCopy();
+    if (is_array($v)) {
+        $out = [];
+        foreach ($v as $key => $item) $out[$key] = json_normalize($item);
+        return $out;
+    }
+    if (is_object($v)) {
+        $out = [];
+        foreach (get_object_vars($v) as $key => $item) $out[$key] = json_normalize($item);
+        return $out;
+    }
+    return $v;
+}
+
 function json_encode_value(mixed $v): string {
     if ($v === null) return 'null';
-    $encoded = json_encode($v, JSON_FLAGS);
+    $encoded = json_encode(json_normalize($v), JSON_FLAGS);
     return $encoded === false ? 'null' : $encoded;
 }
 

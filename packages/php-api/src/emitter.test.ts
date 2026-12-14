@@ -16,10 +16,10 @@ function it(name: string, fn: () => void) {
   catch (e) { failed++; console.log(`  FAIL ${name}\n    ${(e as Error).message}`); }
 }
 
-function compile(src: string, deps: { file: string; src: string }[] = []): string {
+function compile(src: string, deps: { file: string; src: string }[] = [], options: { modules?: Record<string, { default?: string; named?: Record<string, string>; namespace?: Record<string, string> }> } = {}): string {
   const modules = deps.map((d) => ({ file: d.file, program: parse(d.src, { filename: d.file }) }));
   modules.push({ file: 'route.ts', program: parse(src, { filename: 'route.ts' }) });
-  return compileModule(modules).php;
+  return compileModule(modules, options).php;
 }
 
 function expectError(src: string, code: string): PhpCompileError {
@@ -199,9 +199,19 @@ it('rejects unsupported constructs with a location', () => {
   assert(err.line >= 1, `expected a line number, got ${err.line}`);
 });
 
-it('rejects classes and fetch', () => {
+it('rejects classes', () => {
   expectError(`class Foo {}\nexport function GET() { return Response.json({}); }`, 'UNSUPPORTED');
-  expectError(`export function GET() { return fetch('http://x'); }`, 'UNSUPPORTED');
+});
+
+it('maps fetch to the synchronous HTTP helper', () => {
+  const php = compile(`
+    export async function GET() {
+      const res = await fetch('https://example.com', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      return Response.json({ ok: res.ok, status: res.status, body: await res.json() });
+    }
+  `);
+  assert(php.includes('\\Vesk\\Rt\\fetch_request('), 'fetch maps to helper');
+  assert(php.includes('->json()'), 'response body stays an instance call');
 });
 
 it('parenthesizes new-expression method targets', () => {
@@ -213,6 +223,111 @@ it('parenthesizes new-expression method targets', () => {
   `);
   assert(php.includes('(new \\Vesk\\Rt\\Url('), 'new-expression receiver is parenthesized');
   assert(!php.includes('new \\Vesk\\Rt\\Url($req->url)->'), 'no unparenthesized new receiver');
+});
+
+it('maps plugin bare imports onto PHP symbols', () => {
+  const modules = {
+    'slintorm': {
+      named: {
+        createORM: '\\Slintorm\\createORM',
+        db: '\\Slintorm\\db',
+      },
+      default: '\\Slintorm\\OrmManager',
+    },
+  };
+  const php = compile(`
+    import ORMManager, { createORM, db } from 'slintorm';
+    export function GET() {
+      const orm = createORM({ driver: 'sqlite' });
+      const manager = new ORMManager({ driver: 'sqlite' });
+      return Response.json({ ok: db(orm), manager });
+    }
+  `, [], { modules });
+  assert(php.includes('\\Slintorm\\createORM('), 'named function mapping');
+  assert(php.includes('new \\Slintorm\\OrmManager('), 'default class mapping');
+  assert(php.includes('\\Slintorm\\db('), 'second named mapping');
+});
+
+it('maps namespace imports and mapped constructors', () => {
+  const modules = {
+    'slintorm': {
+      namespace: {
+        ORMManager: '\\Slintorm\\OrmManager',
+        createORM: '\\Slintorm\\createORM',
+      },
+    },
+  };
+  const php = compile(`
+    import * as orm from 'slintorm';
+    export function GET() {
+      const manager = new orm.ORMManager({ driver: 'sqlite' });
+      const instance = orm.createORM({ driver: 'sqlite' });
+      return Response.json({ manager, instance });
+    }
+  `, [], { modules });
+  assert(php.includes('new \\Slintorm\\OrmManager('), 'namespace new mapping');
+  assert(php.includes('\\Slintorm\\createORM('), 'namespace call mapping');
+});
+
+it('prefers plugin instance methods over same-named array helpers', () => {
+  const modules = { 'slintorm': { default: '\\Slintorm\\OrmManager' } };
+  const php = compile(`
+    import ORMManager from 'slintorm';
+    export function GET() {
+      const orm = new ORMManager();
+      const found = orm.DB.User.find(1);
+      const listed = orm.DB.User.where('id', 1).get();
+      const first = [1, 2].find((v) => v === 2);
+      return Response.json({ found, listed, first });
+    }
+  `, [], { modules });
+  assert(php.includes('->find(1)'), 'plugin model find must call the instance method');
+  assert(php.includes('->get()'), 'plugin query get must call the instance method');
+  assert(php.includes('find_value('), 'array find must still use the array helper');
+});
+
+it('maps Date construction and accessors', () => {
+  const php = compile(`
+    export function GET() {
+      const now = new Date();
+      const epoch = new Date(0);
+      return Response.json({ iso: now.toISOString(), ms: epoch.getTime(), year: epoch.getUTCFullYear(), value: Date.now() });
+    }
+  `);
+  assert(php.includes('date_from_ms(now_ms())'), 'new Date() maps to date helper');
+  assert(php.includes('date_toISOString('), 'toISOString maps to helper');
+  assert(php.includes('date_getTime('), 'getTime maps to helper');
+  assert(php.includes('date_getUTCFullYear('), 'getUTCFullYear maps to helper');
+});
+
+it('captures outer variables in nested closures', () => {
+  const modules = { 'slintorm': { default: '\\Slintorm\\OrmManager' } };
+  const php = compile(`
+    import ORMManager from 'slintorm';
+    export async function GET() {
+      const orm = new ORMManager();
+      const row = await orm.transaction(async () => {
+        return await orm.DB.User.create({ name: 'Ada' });
+      });
+      return Response.json(row);
+    }
+  `, [], { modules });
+  assert(php.includes('function () use ($orm)'), 'closure must capture outer orm');
+  assert(php.includes('$orm->transaction'), 'outer call uses orm');
+});
+
+it('rejects unknown names from a mapped module', () => {
+  const err = (() => {
+    try {
+      compile(`
+        import { missing } from 'slintorm';
+        export function GET() { return Response.json({}); }
+      `, [], { modules: { 'slintorm': { named: {} } } });
+    } catch (e) { return e as PhpCompileError; }
+    return null;
+  })();
+  assert(err instanceof PhpCompileError, 'expected PhpCompileError');
+  assert(err.message.includes('missing'), `message: ${err.message}`);
 });
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);

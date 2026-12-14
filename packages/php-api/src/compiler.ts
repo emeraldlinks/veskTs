@@ -12,6 +12,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { parse } from '@vesk/compiler/src/parser';
 import { PhpCompileError, unsupported } from './errors.js';
 import { compileModule, type HttpMethod, type ModuleSource } from './emitter.js';
+import type { PhpModuleMap } from '@vesk/types';
 
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '.jsx'];
 
@@ -28,6 +29,11 @@ const ALLOWED_BARE = new Set([
   '@vesk/reactivity',
 ]);
 
+export interface CompileOptions {
+  /** Bare imports a Vesk plugin maps onto native PHP symbols. */
+  modules?: PhpModuleMap;
+}
+
 export interface CompiledRoute {
   /** Generated PHP source for the handler file. */
   php: string;
@@ -43,7 +49,8 @@ function isRelativeSpecifier(spec: string): boolean {
   return spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('/');
 }
 
-function isAllowedBare(spec: string): boolean {
+function isAllowedBare(spec: string, modules?: PhpModuleMap): boolean {
+  if (modules && Object.prototype.hasOwnProperty.call(modules, spec)) return true;
   if (ALLOWED_BARE.has(spec)) return true;
   for (const prefix of ALLOWED_BARE) {
     if (spec.startsWith(prefix + '/')) return true;
@@ -126,7 +133,7 @@ const EMPTY_IMPORT_NAMES = new Set([
   'withValidation', 'cors', 'getServerContext', 'setServerContext',
 ]);
 
-function collectModules(routeFile: string): CollectedModule[] {
+function collectModules(routeFile: string, options: CompileOptions = {}): CollectedModule[] {
   const absoluteRoute = resolve(routeFile);
   const order: CollectedModule[] = [];
   const visited = new Set<string>();
@@ -153,7 +160,7 @@ function collectModules(routeFile: string): CollectedModule[] {
         visit(resolved);
         continue;
       }
-      if (isAllowedBare(ref.spec)) continue;
+      if (isAllowedBare(ref.spec, options.modules)) continue;
       throw unsupported(
         `Import "${ref.spec}" cannot be compiled to PHP. Only local modules and the Vesk runtime (` +
           `"@vesk/runtime", "@vesk/runtime/server") are supported. Move the logic into a local module or a PHP helper.`,
@@ -174,10 +181,10 @@ function collectModules(routeFile: string): CollectedModule[] {
  * Compile a single `api/route.ts` (and everything it imports locally) to a PHP
  * handler file. Throws `PhpCompileError` for constructs PHP cannot represent.
  */
-export function compileRouteFile(routeFile: string): CompiledRoute {
-  const modules = collectModules(routeFile);
+export function compileRouteFile(routeFile: string, options: CompileOptions = {}): CompiledRoute {
+  const modules = collectModules(routeFile, options);
   const sources: ModuleSource[] = modules.map((mod) => ({ file: mod.file, program: mod.program }));
-  const compiled = compileModule(sources);
+  const compiled = compileModule(sources, { modules: options.modules });
   return {
     php: compiled.php,
     handlers: compiled.handlers,
