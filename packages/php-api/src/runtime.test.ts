@@ -30,7 +30,7 @@ async function runPhp(source: string): Promise<string> {
     writeFileSync(runtime, PHP_API_RUNTIME, 'utf-8');
     writeFileSync(script, `<?php\nrequire ${JSON.stringify(runtime)};\n${source}\n`, 'utf-8');
     try {
-      const result = await run('php', ['-d', 'display_errors=1', '-d', 'error_reporting=E_ALL', script], { encoding: 'utf-8' }) as unknown as { stdout: string };
+      const result = await run('php', ['-d', 'display_errors=stderr', '-d', 'error_reporting=E_ALL', script], { encoding: 'utf-8' }) as unknown as { stdout: string };
       return result.stdout;
     } catch (e) {
       const err = e as { stdout?: string; stderr?: string };
