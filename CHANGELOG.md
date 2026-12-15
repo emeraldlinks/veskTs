@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.11.0 — 2026-12-15
+
+_No breaking changes._
+
+### Features
+
+- centralize PHP database migration in CLI
+
+### Fixes
+
+- centralize app db locals and typed request access
+
 ## 0.10.4 — 2026-12-14
 
 _No breaking changes._
