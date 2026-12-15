@@ -6,7 +6,7 @@
  * `compileRouteFile` directly for tooling and tests.
  */
 import { compileRouteFile, phpHandlerName, PhpCompileError, type CompiledRoute, type CompileOptions, type HttpMethod } from './compiler.js';
-import { compileStandaloneFunction } from './emitter.js';
+import { compileStandaloneFunction, type EmitterOptions } from './emitter.js';
 import { PHP_API_RUNTIME } from './runtime.js';
 import { parse } from '@vesk/compiler/src/parser';
 
@@ -120,7 +120,7 @@ function sanitizePhpName(value: string): string {
 }
 
 /** Compile `_events.ts` exports (`onStart`/`onRequest`/`onStop`/`onError`) to PHP. */
-export function compilePhpEvents(file: string, source: string): string | null {
+export function compilePhpEvents(file: string, source: string, options: EmitterOptions = {}): string | null {
   const program = parse(source, { filename: file });
   const handlers: Array<[string, string]> = [
     ['onStart', '__vesk_onStart'],
@@ -131,7 +131,7 @@ export function compilePhpEvents(file: string, source: string): string | null {
   const functions: string[] = [];
   const entries: string[] = [];
   for (const [exportName, phpName] of handlers) {
-    const php = compileStandaloneFunction(program, file, exportName, phpName);
+    const php = compileStandaloneFunction(program, file, exportName, phpName, options);
     if (!php) continue;
     functions.push(php);
     entries.push(`'${exportName}' => '${phpName}'`);

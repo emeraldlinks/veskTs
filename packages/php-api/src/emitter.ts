@@ -1271,7 +1271,7 @@ export class Emitter {
     this.line(out, indent, '};');
   }
 
-  private collectImports(modules: ModuleSource[]): void {
+  collectImports(modules: ModuleSource[]): void {
     for (const mod of modules) {
       for (const statement of mod.program.body) {
         if (!statement || statement.type !== 'ImportDeclaration' || statement.importKind === 'type') continue;
@@ -1375,13 +1375,15 @@ export class Emitter {
     }
     this.emitModuleStatements(routeModule.program.body, scope, lines);
 
+    const moduleScope = new Map<string, string>();
+    for (const name of declaredVars) moduleScope.set(name, '$' + sanitizeIdent(name));
     const handlerCode: string[] = [];
     const available: HttpMethod[] = [];
     for (const method of HTTP_METHODS) {
       const handler = handlers.get(method);
       if (!handler) continue;
       available.push(method);
-      handlerCode.push(this.emitHandler(method, handler, scope));
+      handlerCode.push(this.emitHandler(method, handler, scope, moduleScope));
     }
 
     const config: any = configNode ? this.literalObject(configNode) : null;
@@ -1479,8 +1481,7 @@ export class Emitter {
     return `function ${phpName}(${params.join(', ')}) {\n${body.join('')}}\n`;
   }
 
-  private emitHandler(method: HttpMethod, fn: any, moduleScope: Scope): string {
-    const scope = new Map(moduleScope);
+  private emitHandler(method: HttpMethod, fn: any, scope: Scope, moduleScope: Scope = new Map()) {
     const prelude: string[] = [];
     const params = this.emitHandlerParams(fn.params || [], scope, prelude);
     const captures = this.captureList(moduleScope, new Set(), false);
@@ -1617,8 +1618,9 @@ export function compileModule(modules: ModuleSource[], options: EmitterOptions =
 }
 
 /** Compile one exported function from a parsed module to a plain PHP function. */
-export function compileStandaloneFunction(program: any, file: string, exportName: string, phpName: string): string | null {
-  const emitter = new Emitter(file);
+export function compileStandaloneFunction(program: any, file: string, exportName: string, phpName: string, options: EmitterOptions = {}): string | null {
+  const emitter = new Emitter(file, options);
+  emitter.collectImports([{ file, program }]);
   for (const statement of program.body || []) {
     const decl = statement && statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
     if (!decl) continue;

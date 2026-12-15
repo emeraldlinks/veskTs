@@ -495,7 +495,7 @@ export async function emitPhpTarget(
       console.error(`vesk build: php-mw → vesk/middleware/${handlerName}.php (route-local)`);
     }
     if (phpExtras?.events) {
-      const events = phpApi.compilePhpEvents(phpExtras.events.file, phpExtras.events.source);
+      const events = phpApi.compilePhpEvents(phpExtras.events.file, phpExtras.events.source, { modules: phpExtras?.modules });
       if (events) {
         writeText(resolve(distDir, 'vesk', 'events.php'), events);
         console.error('vesk build: php-evt → vesk/events.php');
