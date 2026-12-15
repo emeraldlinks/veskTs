@@ -8,9 +8,17 @@ export interface PhpDatabaseResult {
   databaseUrl: string;
 }
 
+export function resolveSlintormConfigPath(projectDir: string): string | null {
+  const jsConfigPath = resolve(projectDir, 'slintorm.config.js');
+  const tsConfigPath = resolve(projectDir, 'slintorm.config.ts');
+  if (existsSync(jsConfigPath)) return jsConfigPath;
+  if (existsSync(tsConfigPath)) return tsConfigPath;
+  return null;
+}
+
 export async function preparePhpDatabase(projectDir: string, deployOutDir: string): Promise<PhpDatabaseResult | null> {
-  const configPath = resolve(projectDir, 'slintorm.config.js');
-  if (!existsSync(configPath)) return null;
+  const configPath = resolveSlintormConfigPath(projectDir);
+  if (!configPath) return null;
 
   const projectRequire = createRequire(resolve(projectDir, 'package.json'));
   let slintormEntry: string;

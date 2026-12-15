@@ -1316,7 +1316,7 @@ function scaffoldSharedPhp() {
 		`app/layout.vsk            root layout`,
 		`app/api/users/route.ts    GET/POST users through SlintORM`,
 		`src/models.ts             annotated SlintORM models`,
-		`slintorm.config.js        local Node SQLite config`,
+		`slintorm.config.js|ts     local Node SQLite config`,
 		`vesk.config.ts            PHP deployment + SlintORM plugin`,
 		'```',
 		'',
