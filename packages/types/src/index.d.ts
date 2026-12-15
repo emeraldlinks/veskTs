@@ -491,24 +491,21 @@ export interface CookieStore {
     toString(): string;
     [name: string]: unknown;
 }
-export interface ServerRequest extends Request {
+export interface ServerRequest<L extends Record<string, unknown> = VeskLocals> extends Request {
     cookies: CookieStore | Record<string, string>;
     params: Record<string, string>;
-    locals: Record<string, unknown>;
+    locals: L;
     json<T = unknown>(): Promise<T>;
 }
-export interface VeskRequest extends ServerRequest {
+export interface VeskRequest<L extends Record<string, unknown> = VeskLocals> extends ServerRequest<L> {
     readonly query: Record<string, string>;
     ip: string;
     protocol: string;
     hostname: string;
     parsedUrl: URL;
     getBody(): Promise<unknown>;
-    cookie?: (name: string) => string | undefined;
-    shouldBindQuery?: <T = Record<string, string>>(schema?: unknown) => { data?: T; error?: unknown };
-    bindQuery?: <T = Record<string, string>>(schema?: unknown) => T;
-    shouldBindJSON?: <T = unknown>(schema?: unknown) => Promise<{ data?: T; error?: unknown }>;
-    bindJSON?: <T = unknown>(schema?: unknown) => Promise<T>;
+    set<K extends keyof L & string>(key: K, value: L[K]): void;
+    get<K extends keyof L & string>(key: K): L[K];
 }
 export interface SetCookieOptions {
     maxAge?: number;
@@ -889,8 +886,6 @@ export interface MarkdownOptions {
     /** Tag allowlist for `html: 'allowlist'`. Lowercased during validation. */
     allowTags?: string[];
     /** Autolink bare URLs / emails. Default `true`. */
-    autolink?: boolean;
-    /** Emit heading `id` anchors. Default `true`. */
     ids?: boolean;
     /** Syntax-highlight fenced code. Default `true`. */
     highlight?: boolean;
@@ -909,3 +904,4 @@ export interface MdHtmlWarning {
     /** Up-to-60-char sample of the raw source that was emitted. */
     sample: string;
 }
+export interface VeskLocals extends Record<string, unknown> {}

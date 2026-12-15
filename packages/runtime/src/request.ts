@@ -1024,8 +1024,8 @@ export class VeskRequest extends ServerRequest {
 	set(key: string, value: unknown): void {
 		this._locals[key] = value;
 	}
-	get(key: string): unknown {
-		return this._locals[key];
+	get<T = any>(key: string): T | undefined {
+		return this._locals[key] as T | undefined;
 	}
 
 	/** Read a single cookie by name (additive helper). */

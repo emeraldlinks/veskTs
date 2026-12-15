@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "types": ["node"],
     "paths": {
       "@vesk/compiler": ["./src/index.ts"],
       "@vesk/compiler/src/*": ["./src/*"],

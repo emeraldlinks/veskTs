@@ -181,6 +181,9 @@ const sharedAgents = readFileSync(join(shared, 'AGENTS.md'), 'utf8');
 const sharedReadme = readFileSync(join(shared, 'README.md'), 'utf8');
 const models = readFileSync(join(shared, 'src', 'models.ts'), 'utf8');
 const route = readFileSync(join(shared, 'app', 'api', 'users', 'route.ts'), 'utf8');
+const sharedEvents = readFileSync(join(shared, 'app', '_events.ts'), 'utf8');
+const sharedLocals = readFileSync(join(shared, 'src', 'vesk-locals.d.ts'), 'utf8');
+const sharedRegister = readFileSync(join(shared, 'src', 'register.ts'), 'utf8');
 const phpDb = readFileSync(join(shared, 'scripts', 'php-db.mjs'), 'utf8');
 const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
 const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
@@ -206,14 +209,20 @@ check('shared-php config wires the PHP target and SlintORM plugin', () => {
   assert.ok(sharedConfig.includes('slintormPhp()'));
 });
 
-check('shared-php model and API use canonical SlintORM access', () => {
+check('shared-php model and API use app-level request locals', () => {
   assert.ok(models.includes('interface User'));
   assert.ok(models.includes('// @auto'));
   assert.ok(models.includes('// @softDelete'));
-  assert.ok(route.includes("import ORMManager from 'slintorm'"));
-  assert.ok(route.includes('new ORMManager<Models>()'));
-  assert.ok(route.includes('orm.DB.User.getAll()'));
-  assert.ok(route.includes('orm.DB.User.insert('));
+  assert.ok(sharedRegister.includes("import type { ModelMap } from './schema/generated'"));
+  assert.ok(sharedRegister.includes("orm.defineModel('users', 'User')"));
+  assert.ok(sharedEvents.includes("ctx.set('db', orm.DB)"));
+  assert.ok(sharedLocals.includes('interface VeskLocals'));
+  assert.ok(sharedLocals.includes("db: ORMManager<ModelMap>['DB']"));
+  assert.ok(route.includes('export async function GET(req: VeskRequest)'));
+  assert.ok(route.includes("const db = req.get('db')"));
+  assert.ok(route.includes('db.User.getAll()'));
+  assert.ok(route.includes('db.User.insert('));
+  assert.ok(!route.includes('new ORMManager'));
   assert.ok(route.includes('await req.json<CreateUser>()'));
 });
 

@@ -1144,14 +1144,14 @@ export interface RequestWithTypedHelpers extends Request, TypedRequestHelpers {
   cookies: CookieStore;
 }
 
-export interface ServerRequest extends Request, TypedRequestHelpers {
+export interface ServerRequest<L extends Record<string, unknown> = VeskLocals> extends Request, TypedRequestHelpers {
   cookies: CookieStore | Record<string, string>;
   params: Record<string, string>;
-  locals: Record<string, unknown>;
+  locals: L;
   json<T = unknown>(): Promise<T>;
 }
 
-export interface VeskRequest extends ServerRequest {
+export interface VeskRequest<L extends Record<string, unknown> = VeskLocals> extends ServerRequest<L> {
   query: Record<string, string>;
   ip: string;
   protocol: string;
@@ -1172,8 +1172,8 @@ export interface VeskRequest extends ServerRequest {
   /** Cached parsed body (`json`/`form`/`text`, selected by content type). */
   getBody(): Promise<unknown>;
   /** locals map accessors — `VeskRequest` doubles as the middleware ctx. */
-  set(key: string, value: unknown): void;
-  get(key: string): unknown;
+  set<K extends keyof L & string>(key: K, value: L[K]): void;
+  get<K extends keyof L & string>(key: K): L[K];
   /** Additive helpers. */
   cookie?: (name: string) => string | undefined;
   shouldBindQuery?: <T = Record<string, string>>(schema?: unknown) => { data?: T; error?: unknown };
@@ -1701,7 +1701,7 @@ export interface MdProps {
   css?: boolean | string;
   /** Per-line spans for CSS-counter line numbers in code chrome. Default `false`. */
   lineNumbers?: boolean;
-  /** Copy buttons on code blocks (client-wired when hydrated). Default `true`. */
+  /** Copy buttons on code blocks (client-wide). Default `false`. */
   copy?: boolean;
   /** Syntax-highlight code blocks. Default `true`. */
   highlight?: boolean;

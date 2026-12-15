@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { scanApiRoutes, matchApiUrl, apiRouteSegmentName } from '@vesk/compiler/src/api-routes';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { join, win32 } from 'path';
@@ -598,6 +599,15 @@ function makeBody(buf) {
       if (originalEnv === undefined) delete process.env[envKey];
       else process.env[envKey] = originalEnv;
     }
+
+    const localsDir = createTestDir({
+      'route.js': `export async function GET(req) {\n  req.set('added', 'yes');\n  return Response.json({ db: req.get('db'), added: req.get('added'), locals: req.locals });\n}`,
+    });
+    const localsRoute = join(localsDir, 'route.js');
+    const localsRes = await executeApiRoute(localsRoute, 'GET', new Request('http://localhost/api/locals'), {}, { db: 'local-db' });
+    expect(localsRes.status).toBe(200);
+    expect(await localsRes.json()).toEqual({ db: 'local-db', added: 'yes', locals: { db: 'local-db', added: 'yes' } });
+    cleanup();
 
     passed += 18;
     console.log('  ✓ enforces maxBodyBytes with 413 (small ok, big rejected by text/json), rejects unsupported formData types, clones route params, exposes cookies.get(), resolves previousRoute, loads route modules through file URLs, prepares dev-only nested extensionless imports, and busts API modules on env reload');

@@ -478,6 +478,18 @@ export async function executeApiRoute(
     get: () => locals,
     enumerable: true,
   });
+  Object.defineProperty(request, 'get', {
+    value: (key: string) => locals[key],
+    writable: true,
+    configurable: true,
+  });
+  Object.defineProperty(request, 'set', {
+    value: (key: string, value: unknown) => {
+      locals[key] = value;
+    },
+    writable: true,
+    configurable: true,
+  });
 
   const prev = (globalThis as Record<string, unknown>).__vesk_request;
   (globalThis as Record<string, unknown>).__vesk_request = ctx;
