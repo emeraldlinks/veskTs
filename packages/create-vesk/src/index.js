@@ -997,18 +997,6 @@ function scaffoldSharedPhp() {
 		'',
 	].join('\n'))
 
-	writeFileSync(join(targetDir, 'src', 'vesk-locals.d.ts'), [
-		`import type ORMManager from 'slintorm';`,
-		`import type { ModelMap } from './schema/generated';`,
-		``,
-		`declare module '@vesk/types' {`,
-		`\tinterface VeskLocals {`,
-		`\t\tdb: ORMManager<ModelMap>['DB'];`,
-		`\t}`,
-		`}`,
-		'',
-	].join('\n'))
-
 	writeFileSync(join(appDirPath, '_events.ts'), [
 		`import type { ServerEventContext } from '@vesk/types';`,
 		`import ORMManager from 'slintorm';`,
