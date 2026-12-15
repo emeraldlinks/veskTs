@@ -184,7 +184,6 @@ const route = readFileSync(join(shared, 'app', 'api', 'users', 'route.ts'), 'utf
 const sharedEvents = readFileSync(join(shared, 'app', '_events.ts'), 'utf8');
 const sharedLocals = readFileSync(join(shared, 'src', 'vesk-locals.d.ts'), 'utf8');
 const sharedRegister = readFileSync(join(shared, 'src', 'register.ts'), 'utf8');
-const phpDb = readFileSync(join(shared, 'scripts', 'php-db.mjs'), 'utf8');
 const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
 const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
 
@@ -196,7 +195,6 @@ check('shared-php template emits SlintORM and PHP scripts', () => {
     '"start:php"',
     '"deploy:php"',
     '--target php',
-    'scripts/php-db.mjs',
   ]) {
     assert.ok(sharedPackage.includes(snippet), `missing ${snippet} from package.json`);
   }
@@ -227,13 +225,8 @@ check('shared-php model and API use app-level request locals', () => {
 });
 
 check('shared-php build creates a SQLite database in dist-php', () => {
-  assert.ok(phpDb.includes("resolve('dist-php')"));
-  assert.ok(phpDb.includes("resolve(dist, 'storage')"));
-  assert.ok(phpDb.includes('process.env.DATABASE_URL'));
-  assert.ok(phpDb.includes('process.env.DB_DRIVER'));
-  assert.ok(!phpDb.includes('SLINTORM_DB'), 'template must not use the old SLINTORM_DB alias');
   assert.ok(existsSync(join(shared, 'storage', '.gitkeep')));
-  assert.ok(phpDb.includes('await orm.migrate()'));
+  assert.ok(!existsSync(join(shared, 'scripts', 'php-db.mjs')));
 });
 
 check('shared-php database config uses DATABASE_URL and DB_DRIVER', () => {

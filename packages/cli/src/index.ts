@@ -263,6 +263,14 @@ if (cmd === 'build') {
       console.error(`vesk build: --force cleared ${cleared.length > 0 ? cleared.join(', ') : 'no caches'}`);
     }
     await build(appDirPath, opts);
+    if (target === 'php') {
+      const { preparePhpDatabase } = await import('./php-db');
+      const deployOutDir = typeof opts.deployOutDir === 'string'
+        ? opts.deployOutDir
+        : resolve(projectDir, 'dist-php');
+      const database = await preparePhpDatabase(projectDir, deployOutDir);
+      if (database) console.error(`vesk build: PHP database ready (${database.driver}): ${database.databaseUrl}`);
+    }
     const { drainMdHtmlWarnings } = await import('@vesk/runtime/src/md') as { drainMdHtmlWarnings: () => Array<{ tag: string }> };
     const drained = drainMdHtmlWarnings();
     if (drained.length > 0) {
