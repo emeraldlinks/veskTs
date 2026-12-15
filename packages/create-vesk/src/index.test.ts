@@ -213,6 +213,8 @@ check('shared-php model and API use app-level request locals', () => {
   assert.ok(models.includes('// @softDelete'));
   assert.ok(sharedRegister.includes("import type { ModelMap } from './schema/generated'"));
   assert.ok(sharedRegister.includes("orm.defineModel('users', 'User')"));
+  assert.ok(sharedEvents.includes("generated.json' with { type: 'json' }"));
+  assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema })"));
   assert.ok(sharedEvents.includes("ctx.set('db', orm.DB)"));
   assert.ok(sharedLocals.includes('interface VeskLocals'));
   assert.ok(sharedLocals.includes("db: ORMManager<ModelMap>['DB']"));
