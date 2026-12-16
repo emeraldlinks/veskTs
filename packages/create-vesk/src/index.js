@@ -896,7 +896,7 @@ function scaffoldSharedPhp() {
 		`\t},`,
 		`\tplugins: [`,
 		`\t\ttailwindcss({ entry: 'app/global.css', appDir: 'app' }),`,
-		`\t\tslintormPhp(),`,
+		`\t\tslintormPhp() as unknown as import('@vesk/types').VeskPlugin,`,
 		`\t],`,
 		`});`,
 		'',
@@ -985,9 +985,9 @@ function scaffoldSharedPhp() {
 		'',
 	].join('\n'))
 
-	writeFileSync(join(targetDir, 'src', 'vesk-locals.d.ts'), [
+	writeFileSync(join(targetDir, 'vesk-locals.d.ts'), [
 		`import type ORMManager from 'slintorm';`,
-		`import type { ModelMap } from './schema/generated';`,
+		`import type { ModelMap } from './src/schema/generated';`,
 		``,
 		`declare module '@vesk/types' {`,
 		`\tinterface VeskLocals {`,
@@ -1000,12 +1000,12 @@ function scaffoldSharedPhp() {
 	writeFileSync(join(appDirPath, '_events.ts'), [
 		`import type { ServerEventContext } from '@vesk/types';`,
 		`import ORMManager from 'slintorm';`,
-		`import schema from '../src/schema/generated.json' with { type: 'json' };`,
-		`import type { ModelMap } from '../src/schema/generated.ts';`,
+		`import { schema, type ModelMap } from '../src/schema/generated.ts';`,
 		`import { registerModels } from '../src/register.ts';`,
 		``,
 		`export async function onStart(ctx: ServerEventContext) {`,
-		`\tconst orm = new ORMManager<ModelMap>({ schema });`,
+		`\tconst runtimeSchema = JSON.parse(JSON.stringify(schema));`,
+		`\tconst orm = new ORMManager<ModelMap>({ schema: runtimeSchema });`,
 		`\tawait registerModels(orm);`,
 		`\tctx.set('db', orm.DB);`,
 		`}`,

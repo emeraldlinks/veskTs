@@ -182,7 +182,7 @@ const sharedReadme = readFileSync(join(shared, 'README.md'), 'utf8');
 const models = readFileSync(join(shared, 'src', 'models.ts'), 'utf8');
 const route = readFileSync(join(shared, 'app', 'api', 'users', 'route.ts'), 'utf8');
 const sharedEvents = readFileSync(join(shared, 'app', '_events.ts'), 'utf8');
-const sharedLocals = readFileSync(join(shared, 'src', 'vesk-locals.d.ts'), 'utf8');
+const sharedLocals = readFileSync(join(shared, 'vesk-locals.d.ts'), 'utf8');
 const sharedRegister = readFileSync(join(shared, 'src', 'register.ts'), 'utf8');
 const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
 const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
@@ -205,6 +205,7 @@ check('shared-php config wires the PHP target and SlintORM plugin', () => {
   assert.ok(sharedConfig.includes("output: 'dist-php'"));
   assert.ok(sharedConfig.includes("minimumVersion: '8.2'"));
   assert.ok(sharedConfig.includes('slintormPhp()'));
+  assert.ok(sharedConfig.includes("slintormPhp() as unknown as import('@vesk/types').VeskPlugin"));
 });
 
 check('shared-php model and API use app-level request locals', () => {
@@ -213,10 +214,11 @@ check('shared-php model and API use app-level request locals', () => {
   assert.ok(models.includes('// @softDelete'));
   assert.ok(sharedRegister.includes("import type { ModelMap } from './schema/generated'"));
   assert.ok(sharedRegister.includes("orm.defineModel('users', 'User')"));
-  assert.ok(sharedEvents.includes("generated.json' with { type: 'json' }"));
-  assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema })"));
+
+  assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema: runtimeSchema })"));
   assert.ok(sharedEvents.includes("ctx.set('db', orm.DB)"));
   assert.ok(sharedLocals.includes('interface VeskLocals'));
+  assert.ok(sharedLocals.includes("from './src/schema/generated'"));
   assert.ok(sharedLocals.includes("db: ORMManager<ModelMap>['DB']"));
   assert.ok(route.includes('export async function GET(req: VeskRequest)'));
   assert.ok(route.includes("const db = req.get('db')"));
