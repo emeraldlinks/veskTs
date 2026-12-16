@@ -55,6 +55,18 @@ function parsePortArg(args: string[], def = 3000): number {
       if (Number.isFinite(n) && n > 0) return n;
     }
   }
+  const takesValue = new Set(['--target', '--platform', '--out', '--from', '--to', '--host', '-H']);
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i];
+    if (a.startsWith('-')) {
+      if (!a.includes('=') && takesValue.has(a)) i++;
+      continue;
+    }
+    if (/^\d+$/.test(a)) {
+      const n = parseInt(a, 10);
+      if (Number.isFinite(n) && n > 0 && n <= 65535) return n;
+    }
+  }
   return def;
 }
 

@@ -187,6 +187,15 @@ const sharedRegister = readFileSync(join(shared, 'src', 'register.ts'), 'utf8');
 const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
 const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
 
+const sharedNode = join(temp, 'shared-node');
+const sharedNodeResult = spawnSync(process.execPath, [script, sharedNode, '--template', 'shared-php-node'], {
+  cwd: temp,
+  encoding: 'utf8',
+});
+assert.equal(sharedNodeResult.status, 0, sharedNodeResult.stderr || sharedNodeResult.stdout);
+const sharedNodeConfig = readFileSync(join(sharedNode, 'vesk.config.ts'), 'utf8');
+const sharedNodePackage = readFileSync(join(sharedNode, 'package.json'), 'utf8');
+
 check('shared-php template emits SlintORM and PHP scripts', () => {
   for (const snippet of [
     '"slintorm":',
@@ -206,6 +215,15 @@ check('shared-php config wires the PHP target and SlintORM plugin', () => {
   assert.ok(sharedConfig.includes("minimumVersion: '8.2'"));
   assert.ok(sharedConfig.includes('slintormPhp()'));
   assert.ok(sharedConfig.includes("slintormPhp() as unknown as import('@vesk/types').VeskPlugin"));
+});
+
+check('shared-php-node template keeps PHP wiring but comments out PHP build target', () => {
+  assert.ok(sharedNodePackage.includes('"slintorm-php":'));
+  assert.ok(sharedNodePackage.includes('"build:php"'));
+  assert.ok(sharedNodeConfig.includes("slintormPhp() as unknown as import('@vesk/types').VeskPlugin"));
+  assert.ok(sharedNodeConfig.includes("// deployment: {"));
+  assert.ok(sharedNodeConfig.includes("// \ttarget: 'php',"));
+  assert.ok(!/^\s*deployment:\s*{[\s\S]*target:\s*'php'/m.test(sharedNodeConfig));
 });
 
 check('shared-php model and API use app-level request locals', () => {

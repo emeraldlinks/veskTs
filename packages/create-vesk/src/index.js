@@ -24,16 +24,16 @@ for (let i = 0; i < rawArgs.length; i++) {
 const projectName = positional[0]
 
 if (!projectName || templateArg === 'help') {
-	console.error('Usage: npx create-vesk@latest <project-name> [--template <starter|shared-php>]')
+	console.error('Usage: npx create-vesk@latest <project-name> [--template <starter|shared-php|shared-php-node>]')
 	exit(projectName ? 0 : 1)
 }
 
-const TEMPLATES = ['starter', 'shared-php']
+const TEMPLATES = ['starter', 'shared-php', 'shared-php-node']
 
 async function chooseTemplate() {
 	if (templateArg) {
 		if (!TEMPLATES.includes(templateArg)) {
-			console.error(`Error: unknown template "${templateArg}". Choose starter or shared-php.`)
+			console.error(`Error: unknown template "${templateArg}". Choose starter, shared-php, or shared-php-node.`)
 			exit(1)
 		}
 		return templateArg
@@ -43,9 +43,10 @@ async function chooseTemplate() {
 
 	const rl = createInterface({ input: stdin, output: stdout })
 	try {
-		const answer = (await rl.question('\n  Choose a template:\n    1. starter (default)\n    2. shared-php — PHP shared hosting + SlintORM + SQLite\n\n  Template [1]: ')).trim()
+		const answer = (await rl.question('\n  Choose a template:\n    1. starter (default)\n    2. shared-php — PHP shared hosting + SlintORM + SQLite (PHP target)\n    3. shared-php-node — same as shared-php, PHP build commented out\n\n  Template [1]: ')).trim()
 		if (!answer || answer === '1' || answer.toLowerCase() === 'starter') return 'starter'
 		if (answer === '2' || answer.toLowerCase() === 'shared-php') return 'shared-php'
+		if (answer === '3' || answer.toLowerCase() === 'shared-php-node') return 'shared-php-node'
 		console.error(`Error: unknown template "${answer}".`)
 		exit(1)
 	} finally {
@@ -836,7 +837,7 @@ writeFileSync(join(targetDir, 'AGENTS.md'), [
 ].join('\n'))
 }
 
-function scaffoldSharedPhp() {
+function scaffoldSharedPhp({ phpTarget = true } = {}) {
 	const dirs = [
 		appDirPath,
 		join(appDirPath, 'api', 'users'),
@@ -878,6 +879,23 @@ function scaffoldSharedPhp() {
 		},
 	}, null, 2) + '\n')
 
+	const deploymentLines = phpTarget
+		? [
+			`\tdeployment: {`,
+			`\t\ttarget: 'php',`,
+			`\t\toutput: 'dist-php',`,
+			`\t\tphp: { minimumVersion: '8.2' },`,
+			`\t},`,
+		]
+		: [
+			`\t// Uncomment to build for PHP shared hosting:`,
+			`\t// deployment: {`,
+			`\t// \ttarget: 'php',`,
+			`\t// \toutput: 'dist-php',`,
+			`\t// \tphp: { minimumVersion: '8.2' },`,
+			`\t// },`,
+		];
+
 	writeFileSync(join(targetDir, 'vesk.config.ts'), [
 		`import { defineConfig, preset } from '@vesk/compiler'`,
 		`import tailwindcss from '@vesk/plugin-tailwind'`,
@@ -889,11 +907,7 @@ function scaffoldSharedPhp() {
 		`\tpublicDir: './public',`,
 		`\tsecurity: preset('production', { trustProxy: true }),`,
 		`\tlogs: true,`,
-		`\tdeployment: {`,
-		`\t\ttarget: 'php',`,
-		`\t\toutput: 'dist-php',`,
-		`\t\tphp: { minimumVersion: '8.2' },`,
-		`\t},`,
+		...deploymentLines,
 		`\tplugins: [`,
 		`\t\ttailwindcss({ entry: 'app/global.css', appDir: 'app' }),`,
 		`\t\tslintormPhp() as unknown as import('@vesk/types').VeskPlugin,`,
@@ -1310,7 +1324,9 @@ function scaffoldSharedPhp() {
 }
 
 if (template === 'shared-php') {
-	scaffoldSharedPhp()
+	scaffoldSharedPhp({ phpTarget: true })
+} else if (template === 'shared-php-node') {
+	scaffoldSharedPhp({ phpTarget: false })
 } else {
 	scaffoldStarter()
 }
@@ -1320,7 +1336,7 @@ console.log(`  ${pkgName} created successfully (${template})!`)
 console.log('')
 console.log(`  cd ${projectName}`)
 console.log('  npm install')
-if (template === 'shared-php') {
+if (template === 'shared-php' || template === 'shared-php-node') {
 	console.log('  npm run db:setup')
 	console.log('  npm run dev')
 } else {
