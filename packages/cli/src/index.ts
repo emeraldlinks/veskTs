@@ -62,7 +62,12 @@ function parsePortArg(args: string[], def = 3000): number {
       if (!a.includes('=') && takesValue.has(a)) i++;
       continue;
     }
-    if (/^\d+$/.test(a)) {
+    let numeric = a.length > 0;
+    for (let j = 0; j < a.length; j++) {
+      const c = a.charCodeAt(j);
+      if (c < 48 || c > 57) { numeric = false; break; }
+    }
+    if (numeric) {
       const n = parseInt(a, 10);
       if (Number.isFinite(n) && n > 0 && n <= 65535) return n;
     }
