@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.11.3 — 2026-12-16
+
+_No breaking changes._
+
+### Features
+
+- add node-first shared template and bare port arg
+
+### Fixes
+
+- avoid regex in cli port parsing
+
 ## 0.11.2 — 2026-12-16
 
 _No breaking changes._
