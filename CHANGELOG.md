@@ -2,6 +2,22 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.11.1 — 2026-12-16
+
+_No breaking changes._
+
+### Features
+
+- support TS slintorm config for PHP builds
+
+### Fixes
+
+- avoid capturing handler locals in PHP API closures
+- align generated PHP app locals with Anchor
+- deduplicate shared PHP locals template
+- pass generated schema to shared PHP ORM
+- complete PHP event and database migration support
+
 ## 0.11.0 — 2026-12-15
 
 _No breaking changes._
