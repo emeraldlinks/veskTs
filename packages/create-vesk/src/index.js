@@ -979,10 +979,10 @@ function scaffoldSharedPhp() {
 		`import type { User } from './models';`,
 		`import type { ModelMap } from './schema/generated';`,
 		``,
-		`// SlintORM's schema generator reads defineModel<T>('table') calls from source.`,
+		`// SlintORM's schema generator reads defineModel<T>('table', 'ModelName') calls from source.`,
 		`// Register each model here so both generation and runtime see it.`,
 		`export async function registerModels(orm: ORMManager<ModelMap>) {`,
-		`\tawait orm.defineModel<User>('users');`,
+		`\tawait orm.defineModel<User>('users', 'User');`,
 		`}`,
 		'',
 	].join('\n'))
