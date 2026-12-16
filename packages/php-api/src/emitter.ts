@@ -1383,7 +1383,7 @@ export class Emitter {
       const handler = handlers.get(method);
       if (!handler) continue;
       available.push(method);
-      handlerCode.push(this.emitHandler(method, handler, scope, moduleScope));
+      handlerCode.push(this.emitHandler(method, handler, new Map(moduleScope), moduleScope));
     }
 
     const config: any = configNode ? this.literalObject(configNode) : null;
@@ -1393,7 +1393,7 @@ export class Emitter {
     lines.push('return [');
     lines.push(`  'config' => ${configPhp},`);
     lines.push(`  'methods' => [${available.map((m) => phpString(m)).join(', ')}],`);
-    lines.push("  'handle' => " + this.emitDispatcher(available, beforeNode, afterNode, scope, handlerCode));
+    lines.push("  'handle' => " + this.emitDispatcher(available, beforeNode, afterNode, moduleScope, handlerCode));
     lines.push('];');
     lines.push('');
 
