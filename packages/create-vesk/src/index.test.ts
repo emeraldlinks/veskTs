@@ -212,8 +212,9 @@ check('shared-php model and API use app-level request locals', () => {
   assert.ok(models.includes('interface User'));
   assert.ok(models.includes('// @auto'));
   assert.ok(models.includes('// @softDelete'));
-  assert.ok(sharedRegister.includes("import type { ModelMap } from './schema/generated'"));
-  assert.ok(sharedRegister.includes("orm.defineModel('users', 'User')"));
+  assert.ok(sharedRegister.includes("import type { User } from './models'"));
+  assert.ok(sharedRegister.includes("defineModel<User>('users')"));
+  assert.ok(sharedRegister.includes('export async function registerModels'));
 
   assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema: runtimeSchema })"));
   assert.ok(sharedEvents.includes("ctx.set('db', orm.DB)"));

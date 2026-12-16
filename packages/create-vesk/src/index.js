@@ -976,11 +976,12 @@ function scaffoldSharedPhp() {
 
 	writeFileSync(join(targetDir, 'src', 'register.ts'), [
 		`import ORMManager from 'slintorm';`,
-		`import type { ModelMap } from './schema/generated';`,
+		`import type { User } from './models';`,
 		``,
-		`// SlintORM's schema generator reads defineModel() calls from source.`,
-		`export function registerModels(orm: ORMManager<ModelMap>) {`,
-		`\treturn orm.defineModel('users', 'User');`,
+		`// SlintORM's schema generator reads defineModel<T>('table') calls from source.`,
+		`// Register each model here so both generation and runtime see it.`,
+		`export async function registerModels(orm: ORMManager<Record<string, unknown>>) {`,
+		`\tawait orm.defineModel<User>('users');`,
 		`}`,
 		'',
 	].join('\n'))
