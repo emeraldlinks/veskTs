@@ -2,6 +2,16 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.11.2 — 2026-12-16
+
+_No breaking changes._
+
+### Fixes
+
+- register shared-php scaffold models by name
+- type shared-php scaffold model registration
+- scaffold slintorm register for schema generation
+
 ## 0.11.1 — 2026-12-16
 
 _No breaking changes._
