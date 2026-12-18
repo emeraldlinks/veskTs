@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compileRouteFile, phpHandlerName, PhpCompileError } from './compiler.js';
-import { compilePhpApi, compilePhpMiddleware } from './index.js';
+import { compilePhpApi, compilePhpEvents, compilePhpMiddleware } from './index.js';
 
 let passed = 0;
 let failed = 0;
@@ -167,6 +167,62 @@ it('emits middleware chains as anonymous closures to avoid redeclare collisions'
   assert(first.includes('return ['), 'returns callable array');
   assert(first.includes('static function'), 'uses a closure');
   assert(!first.includes('function __vesk_mw_'), 'does not declare a global function');
+});
+
+it('compiles server events with local imports into scoped closures', () => {
+  const { root, write } = tempApp();
+  write('src/schema/generated.ts', `export const schema = { User: { table: 'users' } };`);
+  write('src/register.ts', `export async function registerModels(orm: any) { await orm.defineModel('users', 'User'); }`);
+  const source = `
+    import ORMManager from 'slintorm';
+    import { schema } from '../src/schema/generated';
+    import { registerModels } from '../src/register';
+    export async function onStart(ctx: any) {
+      const runtimeSchema = JSON.parse(JSON.stringify(schema));
+      const orm = new ORMManager({ schema: runtimeSchema });
+      await registerModels(orm);
+      ctx.set('db', orm.DB);
+    }
+  `;
+  const file = write('app/_events.ts', source);
+  const php = compilePhpEvents(file, source, {
+    modules: { slintorm: { default: '\\\\Slintorm\\\\OrmManager' } },
+  }) ?? '';
+  assert(php.includes('$schema = null;'), 'local module state emitted');
+  assert(php.includes("$registerModels($orm);"), 'local import callable');
+  assert(php.includes("'onStart' => static function($ctx) use (&$schema"), 'handler captures module state');
+  assert(!php.includes('function __vesk_onStart'), 'handler is a scoped closure');
+  rmSync(root, { recursive: true, force: true });
+});
+
+it('inlines multiple model definitions with single quotes', () => {
+  const { root, write } = tempApp();
+  write('src/schema/generated.ts', `export const schema = { User: { table: 'user' }, Post: { table: 'posts' } };`);
+  write('src/register.ts', `export async function registerModels(orm: any) {
+    await orm.defineModel<User>('user', 'User');
+    await orm.defineModel<Post>('posts', 'Post');
+  }`);
+  const source = `
+    import ORMManager from 'slintorm';
+    import { schema } from '../src/schema/generated';
+    import { registerModels } from '../src/register';
+    export async function onStart(ctx: any) {
+      const runtimeSchema = JSON.parse(JSON.stringify(schema));
+      const orm = new ORMManager({ schema: runtimeSchema });
+      await registerModels(orm);
+      ctx.set('db', orm.DB);
+    }
+  `;
+  const file = write('app/_events.ts', source);
+  const php = compilePhpEvents(file, source, {
+    modules: { slintorm: { default: '\\\\Slintorm\\\\OrmManager' } },
+  }) ?? '';
+  assert(php.includes("$orm->defineModel('user', 'User');"), 'first single-quoted definition');
+  assert(php.includes("$orm->defineModel('posts', 'Post');"), 'second single-quoted definition');
+  assert(php.includes("'Post' =>"), 'second model schema');
+  assert(php.includes("$registerModels($orm);"), 'local registration callable');
+  assert(!php.includes('function __vesk_onStart'), 'handler remains a scoped closure');
+  rmSync(root, { recursive: true, force: true });
 });
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);

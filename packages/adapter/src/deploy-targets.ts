@@ -482,14 +482,14 @@ export async function emitPhpTarget(
     }
     // Middleware chains (root + route-local) compiled to PHP callables.
     if (phpExtras?.middleware) {
-      const chain = phpApi.compilePhpMiddleware([phpExtras.middleware]);
+      const chain = phpApi.compilePhpMiddleware([phpExtras.middleware], { modules: phpExtras?.modules });
       if (chain) {
         writeText(resolve(distDir, 'vesk', 'middleware.php'), chain);
         console.error('vesk build: php-mw → vesk/middleware.php');
       }
     }
     for (const [handlerName, sources] of Object.entries(phpExtras?.routeMiddleware || {})) {
-      const chain = phpApi.compilePhpMiddleware(sources);
+      const chain = phpApi.compilePhpMiddleware(sources, { modules: phpExtras?.modules });
       if (!chain) continue;
       writeText(resolve(distDir, 'vesk', 'middleware', `${handlerName}.php`), chain);
       console.error(`vesk build: php-mw → vesk/middleware/${handlerName}.php (route-local)`);
@@ -521,7 +521,7 @@ export async function emitPhpTarget(
         usedNames.add(name);
         if (page.middleware && page.middleware.length > 0) {
           try {
-            const chain = phpApi.compilePhpMiddleware(page.middleware);
+            const chain = phpApi.compilePhpMiddleware(page.middleware, { modules: phpExtras?.modules });
             if (chain) {
               const rel = `vesk/middleware/ssr_${name}.php`;
               writeText(resolve(distDir, rel), chain);
@@ -1300,6 +1300,14 @@ function vesk_handle_request(string $root): void {
     return;
   }
   require_once $runtimeFile;
+  // Load SlintORM/schema extension before lifecycle events so onStart can
+  // use the DB/ORM runtime. (index.php loads extensions earlier, but the
+  // bootstrap may also be invoked directly.)
+  foreach ((array)($cfg['extensions'] ?? []) as $__veskExt) {
+    if (!is_string($__veskExt) || $__veskExt === '') continue;
+    $__veskExtFile = $root . '/' . ltrim($__veskExt, '/');
+    if (is_file($__veskExtFile)) require_once $__veskExtFile;
+  }
 
   $__maxBody = (int)($cfg['maxBodyBytes'] ?? 1048576);
   if ($__maxBody > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $__maxBody) {
@@ -1370,12 +1378,20 @@ function vesk_handle_request(string $root): void {
   if (is_file($eventsFile)) {
     try { $loaded = require $eventsFile; if (is_array($loaded)) $events = $loaded; } catch (\\Throwable $e) { $events = []; }
   }
-  if (isset($events['onStart']) && !\\Vesk\\Rt\\getServerContext('__vesk_events_started')) {
-    \\Vesk\\Rt\\setServerContext('__vesk_events_started', true);
-    try { \\Vesk\\Rt\\run_event_handler($events['onStart'], new \\Vesk\\Rt\\ServerEventContext($req)); } catch (\\Throwable $e) {}
+  if (isset($events['onStart']) && empty($GLOBALS['__vesk_events_started'])) {
+    $GLOBALS['__vesk_events_started'] = true;
+    try {
+      \\Vesk\\Rt\\run_event_handler($events['onStart'], new \\Vesk\\Rt\\ServerEventContext($req));
+    } catch (\\Throwable $e) {
+      error_log('[vesk] onStart failed: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+    }
   }
   if (isset($events['onRequest'])) {
-    try { \\Vesk\\Rt\\run_event_handler($events['onRequest'], new \\Vesk\\Rt\\ServerEventContext($req)); } catch (\\Throwable $e) {}
+    try {
+      \\Vesk\\Rt\\run_event_handler($events['onRequest'], new \\Vesk\\Rt\\ServerEventContext($req));
+    } catch (\\Throwable $e) {
+      error_log('[vesk] onRequest failed: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+    }
   }
 
   $serverLocals = \\Vesk\\Rt\\server_store_all();

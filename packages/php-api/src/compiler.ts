@@ -133,7 +133,7 @@ const EMPTY_IMPORT_NAMES = new Set([
   'withValidation', 'cors', 'getServerContext', 'setServerContext',
 ]);
 
-function collectModules(routeFile: string, options: CompileOptions = {}): CollectedModule[] {
+export function collectModules(routeFile: string, options: CompileOptions = {}): CollectedModule[] {
   const absoluteRoute = resolve(routeFile);
   const order: CollectedModule[] = [];
   const visited = new Set<string>();

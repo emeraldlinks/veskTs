@@ -1198,6 +1198,16 @@ final class VeskRequest {
         return array_key_exists($name, $this->cookies) ? (string)$this->cookies[$name] : null;
     }
 
+    /** Locals accessors (mirrors Node VeskRequest.get/set). */
+    public function set(mixed $key, mixed $value): mixed {
+        $this->locals[(string)$key] = $value;
+        return $value;
+    }
+
+    public function get(mixed $key): mixed {
+        return array_key_exists((string)$key, $this->locals) ? $this->locals[(string)$key] : null;
+    }
+
     public function text(): string {
         return $this->rawBody;
     }
@@ -1609,7 +1619,7 @@ function useBody(): mixed {
     return $req ? $req->getBody() : null;
 }
 
-// ── Server context (persisted across PHP requests) ────────────────────────
+// ── Server context (in-memory per request + JSON-safe persistence) ────────
 
 function server_store_file(): string {
     $dir = getenv('VESK_STORAGE_DIR');
@@ -1620,11 +1630,16 @@ function server_store_file(): string {
 
 function server_store_all(): array {
     $file = server_store_file();
-    if (!is_file($file)) return [];
-    $raw = @file_get_contents($file);
-    if (!is_string($raw) || trim($raw) === '') return [];
-    $decoded = json_decode($raw, true);
-    return is_array($decoded) ? $decoded : [];
+    $disk = [];
+    if (is_file($file)) {
+        $raw = @file_get_contents($file);
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) $disk = $decoded;
+        }
+    }
+    $mem = $GLOBALS['__vesk_server_context_mem'] ?? null;
+    return is_array($mem) ? array_merge($disk, $mem) : $disk;
 }
 
 function server_store_write(array $data): void {
@@ -1634,14 +1649,24 @@ function server_store_write(array $data): void {
 }
 
 function getServerContext(string $key): mixed {
+    $mem = $GLOBALS['__vesk_server_context_mem'] ?? null;
+    if (is_array($mem) && array_key_exists($key, $mem)) return $mem[$key];
     $all = server_store_all();
     return array_key_exists($key, $all) ? $all[$key] : null;
 }
 
 function setServerContext(string $key, mixed $value): mixed {
+    if (!is_array($GLOBALS['__vesk_server_context_mem'] ?? null)) $GLOBALS['__vesk_server_context_mem'] = [];
+    $GLOBALS['__vesk_server_context_mem'][$key] = $value;
+    // Persist only JSON-safe values. Runtime objects (DB/ORM proxies, connections)
+    // cannot survive JSON serialization and must remain in-memory only.
     $all = server_store_all();
-    $all[$key] = $value;
-    server_store_write($all);
+    if (is_object($value)) {
+        if (array_key_exists($key, $all)) { unset($all[$key]); server_store_write($all); }
+    } else {
+        $all[$key] = $value;
+        server_store_write($all);
+    }
     return $value;
 }
 
@@ -1817,12 +1842,17 @@ final class ServerEventContext {
     }
 
     public function get(mixed $key): mixed {
-        $all = server_store_all();
-        return array_key_exists((string)$key, $all) ? $all[(string)$key] : ($this->locals[(string)$key] ?? null);
+        $value = getServerContext((string)$key);
+        if ($value !== null || array_key_exists((string)$key, $GLOBALS['__vesk_server_context_mem'] ?? [])) return $value;
+        return $this->locals[(string)$key] ?? null;
     }
 
     public function __get(string $name): mixed {
-        if ($name === 'serverLocals') return server_store_all();
+        if ($name === 'serverLocals') {
+            $mem = $GLOBALS['__vesk_server_context_mem'] ?? null;
+            $all = server_store_all();
+            return is_array($mem) ? array_merge($all, $mem) : $all;
+        }
         return $this->get($name);
     }
 }

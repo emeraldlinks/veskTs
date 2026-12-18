@@ -141,6 +141,11 @@ export class Emitter {
     return this.bind(name, scope);
   }
 
+  /** Public params emitter for standalone module compilation. */
+  emitParamsPublic(params: any[], scope: Scope, prelude: string[]): string[] {
+    return this.emitParams(params, scope, prelude);
+  }
+
   /** Compile a single expression node to PHP. */
   compileExpression(node: any, scope: Scope): string {
     return this.expr(node, scope);
@@ -747,6 +752,10 @@ export class Emitter {
     if (isIdentifier(callee, 'Response') || isIdentifier(callee, 'VeskResponse')) {
       const args = node.arguments.map((a: any) => this.expr(a, scope));
       return `${RT}VeskResponse::make(${args.join(', ')})`;
+    }
+    // SlintORM (PHP target): schema-driven manager, no ctor args needed.
+    if (isIdentifier(callee, 'ORMManager') || isIdentifier(callee, 'OrmManager')) {
+      return `new \\Slintorm\\OrmManager()`;
     }
     const collections: Record<string, string> = {
       TrackedArray: 'tracked_array',
