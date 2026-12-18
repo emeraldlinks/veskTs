@@ -2,6 +2,23 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**Dev `_events.ts` loading fix (2026-12-18):**
+
+- [x] **`loadEvents` bundles before importing.** A raw `import()` of
+      `app/_events.ts` leaned on Node type stripping, which cannot resolve
+      extensionless relative imports (`../src/schema/generated`) — the error
+      was swallowed, `onStart` silently never ran, and every lifecycle local
+      (e.g. SlintORM `db`) was `undefined` in Node dev while PHP/prod builds
+      worked. `loadEvents` now esbuild-bundles the events file (native → wasm
+      fallback, Node builtins external) and logs failures instead of returning
+      `{}` silently. Tests: `packages/compiler/src/events.test.ts` 13/13
+      (incl. extensionless-import and error-reporting regressions).
+- [x] **create-vesk scaffold updated.** The `shared-php*` `_events.ts`
+      template now resolves `driver`/`databaseUrl` from `DATABASE_URL` /
+      `VESK_DB_DSN` / `DB_DRIVER` (mirroring `slintorm.config.js`) instead of
+      letting ORMManager fall back to `:memory:`; the users route template
+      400s on missing `email` (SlintORM makes `@unique` columns NOT NULL).
+
 **SlintORM PHP runtime parity (2026-12-13):**
 
 - [x] **Native SlintORM runtime parity for API routes.** `slintorm-php`
@@ -2443,6 +2460,17 @@ Phase 6 is docs + examples; the items below should be closed first (blockers / i
 - [x] Port `.vsk` parser + IR transforms to Go **CLOSED — parked with haul.**
 - [x] Optional vesk-owned tree-shaker/minifier behind differential gate **CLOSED — parked with haul.**
 - [x] Full suite green with sidecar off **CLOSED — parked with haul.**
+
+---
+
+## PHP API event/runtime parity (2026-12-18)
+
+- [x] **Standalone server events.** `@vesk/php-api` now inlines local imports and emits handlers as scoped closures that capture `schema`/`registerModels`/`onStart`, fixing null registrations when `events.php` is required inside a function. Added compiler regression; php-api compiler 11/11 and emitter 18/18.
+- [x] **`slintorm-php` runtime parity.** `OrmManager` accepts `array|object` config (Vesk's PHP `VeskObject`) and exposes typed `defineModel(table, modelName?, hooks?)`; rebuilt `slintorm/php/dist/runtime.js`.
+- [x] **Exact shared-php source shape.** The template and `/root/anchor` use extensionless imports, `JSON.parse(JSON.stringify(schema))`, `new ORMManager<ModelMap>({ schema })`, `await registerModels(orm)`, `ctx.set('db', orm.DB)`, and `defineModel<User>("user", "User")` with no `as any`/guards. create-vesk 19/19.
+- [x] **PHP SQLite build path.** `vesk build --target php` creates the generated schema's `user` table in `dist-php/storage/database.sqlite`; fresh build + PHP server smoke: `GET []` 200, valid `POST` 201, second `GET` 200 with row, invalid `POST` 400. `vesk start --target php -p 3915` binds and serves the same route.
+- [x] Validation: anchor `tsc --noEmit` green, root `npm run typecheck` green, packages rebuilt and anchor deps refreshed, compiler 11/11, emitter 18/18, create-vesk 19/19.
+- [x] Multiple definitions / quote-style coverage: generator emits two typed models from single-quoted `defineModel<T>()` calls; php-api compiler inlines both single-quoted registrations; SlintORM PHP runtime assigns both tables and exercises CRUD for both models from object config.
 
 ---
 

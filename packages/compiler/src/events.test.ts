@@ -90,6 +90,44 @@ test('loadEvents extracts onStart/onRequest/onStop handlers', async () => {
 	cleanup(tmp);
 });
 
+test('loadEvents resolves extensionless relative imports in a TS events file', async () => {
+	// Regression: a raw import() of app/_events.ts fails on extensionless
+	// relative imports (Node type stripping does not resolve them), the error
+	// was swallowed, onStart never ran, and request locals stayed empty in dev.
+	const tmp = createFixture({
+		'src/helpers.ts': 'export const tag = "seeded";',
+		'app/_events.ts': [
+			"import { tag } from '../src/helpers';",
+			"export async function onStart(ctx) { ctx.set('booted', tag); }",
+		].join('\n'),
+	});
+	const handlers = await loadEvents(join(tmp, 'app/_events.ts'));
+	expect(typeof handlers.onStart).toBe('function');
+	const ctx: Record<string, unknown> = { locals: {}, set(k: string, v: unknown) { this.locals[k] = v; }, get(k: string) { return this.locals[k]; } };
+	await runEventHandlers(handlers, 'onStart', ctx);
+	expect((ctx.locals as Record<string, unknown>).booted).toBe('seeded');
+	cleanup(tmp);
+});
+
+test('loadEvents reports a broken events file instead of failing silently', async () => {
+	const tmp = createFixture({
+		// Syntax error: fails the esbuild bundle AND the raw-import fallback.
+		// (An unused unresolvable import would NOT do — esbuild tree-shakes it.)
+		'app/_events.ts': 'export function onStart( { this is not valid',
+	});
+	const original = console.error;
+	let logged = '';
+	console.error = (...args: unknown[]) => { logged += args.map(String).join(' '); };
+	try {
+		const handlers = await loadEvents(join(tmp, 'app/_events.ts'));
+		expect(handlers.onStart).toBe(undefined);
+	} finally {
+		console.error = original;
+	}
+	expect(logged.includes('failed to load events file')).toBe(true);
+	cleanup(tmp);
+});
+
 test('loadEvents returns {} for a file without handlers', async () => {
 	const tmp = createFixture({ 'app/_events.ts': 'export const foo = 1;' });
 	const handlers = await loadEvents(join(tmp, 'app/_events.ts'));

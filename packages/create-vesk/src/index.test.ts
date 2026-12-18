@@ -231,10 +231,14 @@ check('shared-php model and API use app-level request locals', () => {
   assert.ok(models.includes('// @auto'));
   assert.ok(models.includes('// @softDelete'));
   assert.ok(sharedRegister.includes("import type { User } from './models'"));
-  assert.ok(sharedRegister.includes("defineModel<User>('users', 'User')"));
+  assert.ok(sharedRegister.includes('defineModel<User>("user", "User")'));
   assert.ok(sharedRegister.includes('export async function registerModels'));
 
-  assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema: runtimeSchema })"));
+  assert.ok(sharedEvents.includes('type SqlDriver ='));
+  assert.ok(sharedEvents.includes("env.DATABASE_URL || env.VESK_DB_DSN || 'sqlite:./storage/database.sqlite'"));
+  assert.ok(sharedEvents.includes('env.DB_DRIVER'));
+  assert.ok(sharedEvents.includes("new ORMManager<ModelMap>({ schema: runtimeSchema, driver, databaseUrl })"));
+  assert.ok(!sharedEvents.includes('{ schema: runtimeSchema }'));
   assert.ok(sharedEvents.includes("ctx.set('db', orm.DB)"));
   assert.ok(sharedLocals.includes('interface VeskLocals'));
   assert.ok(sharedLocals.includes("from './src/schema/generated'"));
@@ -243,6 +247,10 @@ check('shared-php model and API use app-level request locals', () => {
   assert.ok(route.includes("const db = req.get('db')"));
   assert.ok(route.includes('db.User.getAll()'));
   assert.ok(route.includes('db.User.insert('));
+  // SlintORM makes @unique columns NOT NULL — the route must 400 on a
+  // missing email instead of letting the insert fail with a 500 ORMError.
+  assert.ok(route.includes("typeof input.email !== 'string' || input.email.trim() === ''"));
+  assert.ok(route.includes("{ error: 'email is required' }, { status: 400 }"));
   assert.ok(!route.includes('new ORMManager'));
   assert.ok(route.includes('await req.json<CreateUser>()'));
 });
@@ -253,8 +261,9 @@ check('shared-php build creates a SQLite database in dist-php', () => {
 });
 
 check('shared-php database config uses DATABASE_URL and DB_DRIVER', () => {
-  assert.ok(sharedSlintormConfig.includes('process.env.DATABASE_URL'));
-  assert.ok(sharedSlintormConfig.includes('process.env.DB_DRIVER'));
+  assert.ok(sharedSlintormConfig.includes('(globalThis).process?.env'));
+  assert.ok(sharedSlintormConfig.includes('env.DATABASE_URL'));
+  assert.ok(sharedSlintormConfig.includes('env.DB_DRIVER'));
   assert.ok(sharedSlintormConfig.includes("url.startsWith('sqlite:')"));
   assert.ok(sharedEnv.includes('DATABASE_URL=sqlite:storage/database.sqlite'));
   assert.ok(sharedEnv.includes('# DB_DRIVER=sqlite'));
