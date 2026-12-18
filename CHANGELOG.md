@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.12.0 — 2026-12-18
+
+_No breaking changes._
+
+### Features
+
+- PHP standalone module compilation; harden events bootstrap
+
+### Fixes
+
+- bundle _events.ts before import; wire DB config in scaffold
+
 ## 0.11.3 — 2026-12-16
 
 _No breaking changes._
