@@ -148,6 +148,10 @@ if (!hasPhp()) {
       ].join('\n'));
       assert(html.includes('<p>Fetched</p>'), `into-cell value rendered (not the fallback)\n${html.slice(0, 300)}`);
       assert(!html.includes('fallback'), 'fallback must not render when the into-cell received data');
+      // Hydration handoff: the resolved value is embedded so client resources
+      // with the same key settle from the payload instead of refetching.
+      assert(html.includes('globalThis.__vsk_ssr_data'), 'hydration data script embedded in the head');
+      assert(html.includes('"v":{"title":"Fetched"}'), `keyed payload recorded (key 'v')\n${html.slice(0, 500)}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

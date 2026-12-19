@@ -721,6 +721,7 @@ class SsrCompiler {
     lines.push('  \'components\' => $__components,');
     lines.push('  \'render\' => function (array $props) use ($__components, $__page, $__layouts, $__documentOptions): string {');
     lines.push('    $GLOBALS[\'__vesk_head_html\'] = [];');
+    lines.push('    $GLOBALS[\'__vesk_ssr_data_store\'] = [];');
     lines.push(`    $body = ${RT}ssr_component($props, $__components, $__page);`);
     lines.push('    for ($i = count($__layouts) - 1; $i >= 1; $i--) {');
     lines.push('      $body = ' + RT + 'ssr_component([\'params\' => $props[\'params\'] ?? [], \'children\' => $body], $__components, $__layouts[$i]);');

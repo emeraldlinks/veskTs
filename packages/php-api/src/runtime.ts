@@ -664,6 +664,32 @@ function prop(mixed $obj, mixed $key): mixed {
  * so page data fetches never loop back into the PHP web server. Throws
  * HttpError for non-2xx responses, matching @vesk/runtime on the Node target.
  */
+/**
+ * Per-request SSR data store. useFetch records resolved values keyed by
+ * resource key; ssr_document embeds the store as globalThis.__vsk_ssr_data
+ * so client resources settle from the payload on hydration instead of
+ * refetching (parity with Node's setSsrData / resolveSsrResources handoff).
+ * The compiled page render closure resets the store per request.
+ */
+function ssr_set_data(string $key, mixed $value): void {
+    if (!isset($GLOBALS['__vesk_ssr_data_store']) || !is_array($GLOBALS['__vesk_ssr_data_store'])) {
+        $GLOBALS['__vesk_ssr_data_store'] = [];
+    }
+    $GLOBALS['__vesk_ssr_data_store'][$key] = $value;
+}
+
+/** The hydration data script, or '' when no useFetch resolved this request. */
+function ssr_data_script(): string {
+    $store = $GLOBALS['__vesk_ssr_data_store'] ?? [];
+    if (!is_array($store) || count($store) === 0) return '';
+    $json = json_encode_value($store);
+    // safeJsonForScript parity: escape '<' (script-context breakout) and the
+    // JS-invalid line separators (JSON_FLAGS keeps UNESCAPED_UNICODE on).
+    $safe = str_replace('<', '\\u003c', $json);
+    $safe = str_replace(["\u{2028}", "\u{2029}"], ['\\u2028', '\\u2029'], $safe);
+    return '<script>globalThis.__vsk_ssr_data = ' . $safe . ';</script>';
+}
+
 function useFetch(mixed $url, mixed $options = []): mixed {
     $fetcher = $GLOBALS['__vesk_ssr_internal_fetch'] ?? null;
     if (!is_callable($fetcher)) {
@@ -700,6 +726,12 @@ function useFetch(mixed $url, mixed $options = []): mixed {
     // and pages silently rendered their fallbacks).
     $into = $options['into'] ?? null;
     if ($into instanceof VeskSsrCell) $into->set($value);
+    // Record the resolved value for the hydration handoff (parity with Node's
+    // setSsrData): ssr_document embeds the store as globalThis.__vsk_ssr_data
+    // and client resources with the same key settle from the payload instead
+    // of refetching. Key matches the client resourceKey: options.key ?? url.
+    $resourceKey = (isset($options['key']) && $options['key'] !== '') ? (string)$options['key'] : (string)$url;
+    ssr_set_data($resourceKey, $value);
     return $value;
 }
 
@@ -2141,6 +2173,8 @@ function ssr_document(string $body, string $head, array $options = []): string {
     if (!str_contains($lower, 'viewport')) $parts[] = '<meta name="viewport" content="width=device-width, initial-scale=1" />';
     foreach ($cssUrls as $url) $parts[] = '<link rel="stylesheet" href="' . ssr_escape_text($url) . '" />';
     if ($head !== '') $parts[] = $head;
+    $dataScript = ssr_data_script();
+    if ($dataScript !== '') $parts[] = $dataScript;
     $script = '';
     if ($clientScriptUrl !== '') {
         $script = '<script type="module" src="' . ssr_escape_text($clientScriptUrl) . '"';

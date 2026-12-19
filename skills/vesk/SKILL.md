@@ -748,12 +748,11 @@ as a JSON-escaped data script; hydration reads it without refetching. Failed
 SSR fetches memoize per render token; explicit `refresh()` bypasses. Relative
 URLs resolve against the current request URL.
 
-**Node/edge targets only:** the SSR→client data transfer (`setSsrData` /
-`resolveSsrResources` data script) is a Node/edge runtime feature. The PHP SSR
-runtime has no equivalent and embeds no data script — on the PHP target client
-resources **refetch on hydration** (the SSR HTML itself is correct). For
-mostly-static pages that is an acceptable trade-off; expect duplicate network
-requests in the Network panel and don't mistake them for a bug.
+The PHP target embeds the same handoff: every server-resolved `useFetch` value
+is recorded under its resource key (`options.key ?? url`) and `ssr_document`
+writes `globalThis.__vsk_ssr_data = {...}` into the head — client resources
+with a matching key settle from the payload instead of refetching. Keys must
+match between the server call and the client `useFetch` (same `key` option).
 
 ## Forms & Server Actions
 
@@ -1467,10 +1466,10 @@ Rules:
 - `vesk build --target php` **recreates `dist-php/storage/database.sqlite`** —
   live SQLite data must use an absolute `DATABASE_URL` outside `dist-php/`
   (or be backed up/restored across deploys). MySQL/PostgreSQL avoid this.
-- **No SSR→client data transfer:** the PHP SSR runtime lacks the
-  `setSsrData`/data-script mechanism, so client `useFetch` resources refetch
-  on hydration (SSR HTML is still correct). Node/edge-only feature — see
-  Data Fetching → SSR behavior.
+- **SSR→client data transfer:** server-resolved `useFetch` values are embedded
+  as `globalThis.__vsk_ssr_data` (keyed by `options.key ?? url`), so client
+  resources settle from the payload on hydration instead of refetching — the
+  server and client calls must use the same `key`.
 
 ## SlintORM & Database Wiring
 
