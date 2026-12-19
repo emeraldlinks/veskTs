@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.13.0 — 2026-12-19
+
+_No breaking changes._
+
+### Features
+
+- **php-api:** SSR→client data transfer for useFetch (bug #9)
+
+### Chores
+
+- sync nested vite adapter to published 0.12.2 [skip ci]
+
 ## 0.12.2 — 2026-12-19
 
 _No breaking changes._
