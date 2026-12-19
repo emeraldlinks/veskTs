@@ -509,11 +509,28 @@ class SsrCompiler {
       return lines.join('\n');
     }
     if (node instanceof IR.TrackDecl) {
-      const name = node.rawName || node.name;
-      let bound = scope.get(name);
-      if (!bound || bound.startsWith(RT)) bound = this.emitter.bindName(name, scope);
-      const value = this.emitter.compileExpression(parseExpression(node.init, this.file), scope);
-      return `${indent}${bound} = ${value};`;
+      // `let &[value, cell] = track(init)`: node.name is the VALUE binding,
+      // node.rawName the explicit CELL binding. Binding only one name (the
+      // old `rawName || name`) left the other variable undefined — the
+      // into-cell pattern rendered fallbacks and `data` reads were PHP
+      // notices. Two bindings: a real cell plus a live reference to its
+      // value slot, so useFetch `into` writes are visible to later reads and
+      // reactive assignments write through. Single binding: plain value.
+      const valueName = node.name;
+      const cellName = node.rawName;
+      const init = this.emitter.compileExpression(parseExpression(node.init, this.file), scope);
+      if (!cellName) {
+        let bound = scope.get(valueName);
+        if (!bound || bound.startsWith(RT)) bound = this.emitter.bindName(valueName, scope);
+        return `${indent}${bound} = ${init};`;
+      }
+      let cellBound = scope.get(cellName);
+      if (!cellBound || cellBound.startsWith(RT)) cellBound = this.emitter.bindName(cellName, scope);
+      let valueBound = scope.get(valueName);
+      if (!valueBound || valueBound.startsWith(RT)) valueBound = this.emitter.bindName(valueName, scope);
+      const lines = [`${indent}${cellBound} = ${RT}ssr_cell(${init});`];
+      if (valueBound !== cellBound) lines.push(`${indent}${valueBound} = &${cellBound}->value;`);
+      return lines.join('\n');
     }
     if (node instanceof IR.RuntimeStatement) {
       if (!node.ast) {

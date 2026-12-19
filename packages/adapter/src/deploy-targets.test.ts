@@ -195,6 +195,32 @@ echo $pg . '|' . $dsn . '|' . $pdo->query('SELECT name FROM canonical')->fetchCo
 	rmSync(root, { recursive: true, force: true });
 });
 
+it('compiles each api route file once when flat nodes still carry children', async () => {
+	const { root, buildOut, appDir, publicDir } = setupBuildOut();
+	const out = resolve(root, 'dist-php-nested');
+	const newsDir = resolve(appDir, 'api', 'news');
+	mkdirSync(resolve(newsDir, '[slug]'), { recursive: true });
+	const routeSrc = [
+		"import { VeskResponse } from '@vesk/runtime/server';",
+		"export async function GET() { return VeskResponse.json({ ok: true }); }",
+		'',
+	].join('\n');
+	writeFileSync(resolve(newsDir, 'route.ts'), routeSrc, 'utf-8');
+	writeFileSync(resolve(newsDir, '[slug]', 'route.ts'), routeSrc, 'utf-8');
+	const slugNode = { path: ':slug', fullPath: '/news/:slug', isDynamic: true, isCatchAll: false, filePath: resolve(newsDir, '[slug]', 'route.ts'), children: [] };
+	// build() collects a FLAT list of route nodes that still carry their
+	// original `.children`. Walking it as a tree visited the nested node twice
+	// (once under /news, once top-level) and the PHP compiler rejected the
+	// valid app with a duplicate-handler-name error.
+	await emitPhpTarget(buildOut, makeManifest(), { outDir: out, appDir, publicDir, target: 'php', basePath: '/' }, [], [
+		{ path: 'news', fullPath: '/news', isDynamic: false, isCatchAll: false, filePath: resolve(newsDir, 'route.ts'), children: [slugNode] },
+		slugNode,
+	]);
+	assert(existsSync(resolve(out, 'vesk', 'api', 'news.php')), 'news handler missing');
+	assert(existsSync(resolve(out, 'vesk', 'api', 'news__slug.php')), 'nested slug handler missing');
+	rmSync(root, { recursive: true, force: true });
+});
+
 it('generated PHP router matches static, dynamic and catch-all routes without regex', async () => {
 	let phpAvailable = true;
 	try { execFileSync('php', ['-v'], { stdio: 'ignore' }); } catch { phpAvailable = false; }

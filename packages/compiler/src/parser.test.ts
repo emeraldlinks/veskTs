@@ -1322,6 +1322,27 @@ describe('For-of key/index clauses and #empty blocks', () => {
 			}
 		}
 	});
+
+	it('rejects HTML comments with an actionable error', () => {
+		try {
+			parse(`component App {
+	<div>
+		<!-- TODO: replace with real content -->
+		<p>hi</p>
+	</div>
+}`);
+			throw new Error('expected VeskError for HTML comment');
+		} catch (e) {
+			expect(e.name).toBe('VeskError');
+			if (!e.message.includes('HTML comment')) {
+				throw new Error(`expected "HTML comment" in message, got: ${e.message}`);
+			}
+			const hints = [...(e.nextSteps ?? []), ...(e.suggestions ?? [])].join('\n');
+			if (!hints.includes('{/* ... */}')) {
+				throw new Error(`expected JSX comment suggestion in hints, got: ${hints || e.message}`);
+			}
+		}
+	});
 });
 
 // ============================================================

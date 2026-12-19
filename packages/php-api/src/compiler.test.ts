@@ -2,7 +2,7 @@
  * Route compiler + handler-name tests.
  * Run: npx tsx packages/php-api/src/compiler.test.ts
  */
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compileRouteFile, phpHandlerName, PhpCompileError } from './compiler.js';
@@ -167,6 +167,29 @@ it('emits middleware chains as anonymous closures to avoid redeclare collisions'
   assert(first.includes('return ['), 'returns callable array');
   assert(first.includes('static function'), 'uses a closure');
   assert(!first.includes('function __vesk_mw_'), 'does not declare a global function');
+});
+
+it('inlines local imports and module consts into middleware with local imports', () => {
+  const { root, write } = tempApp();
+  write('src/helpers.ts', `export const TAG = 'mw';\nexport function note(s: string): string { return TAG + ':' + s; }\n`);
+  const mwPath = write('app/middleware.ts', `
+import { note } from '../src/helpers';
+export async function middleware(ctx: any, next: any) {
+  (ctx as any).tag = note('x');
+  return next();
+}
+`);
+  try {
+    const chain = compilePhpMiddleware([{ file: mwPath, source: readFileSync(mwPath, 'utf8') }]);
+    assert(!!chain, 'chain compiles');
+    assert(chain!.includes('note'), 'imported helper inlined');
+    assert(chain!.includes('TAG'), 'imported const inlined');
+    assert(chain!.includes('static function'), 'closure emitted');
+    assert(chain!.includes('return ['), 'returns callable array');
+    assert(!chain!.includes("'middleware' =>"), 'chain is a bare ordered array, not an export map');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 it('compiles server events with local imports into scoped closures', () => {

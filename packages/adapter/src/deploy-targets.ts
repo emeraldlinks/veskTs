@@ -307,6 +307,19 @@ function phpRouteSegments(routePath: string): Array<{ kind: string; value: strin
   });
 }
 
+/** Append the source position of a PhpCompileError so build warnings are actionable. */
+function phpErrDetail(err: unknown): string {
+  const e = err as { message?: unknown; file?: unknown; line?: unknown; column?: unknown };
+  const msg = typeof e?.message === 'string' ? e.message : String(err);
+  if (e && typeof e.file === 'string' && e.file !== '') {
+    const line = typeof e.line === 'number' ? e.line : 0;
+    const col = typeof e.column === 'number' ? e.column : 0;
+    const where = line ? `${e.file}:${line}${col ? `:${col}` : ''}` : e.file;
+    return `${msg} at ${where}`;
+  }
+  return msg;
+}
+
 export async function emitPhpTarget(
   buildOutDir: string,
   manifest: Manifest,
@@ -426,9 +439,17 @@ export async function emitPhpTarget(
   const apiStubDir = resolve(distDir, 'vesk', 'api');
   ensureDir(apiStubDir);
   const apiCompileInputs: Array<{ routePath: string; filePath: string }> = [];
+  // The caller may pass a flat list of route nodes that still carry their
+  // original `.children` (build() collects exactly this shape). Walking it
+  // as a tree would visit every non-root node twice — once as a child of its
+  // parent and once as a top-level entry — which made the PHP compiler reject
+  // valid apps with "routes ... both map to ..." duplicate-name errors.
+  // Dedupe by file path so flat and tree inputs both yield each route once.
+  const seenApiFiles = new Set<string>();
   const collectApiNodes = (nodes: ApiRouteNode[]): void => {
     for (const node of nodes) {
-      if (node.filePath) {
+      if (node.filePath && !seenApiFiles.has(node.filePath)) {
+        seenApiFiles.add(node.filePath);
         const mountPath = node.fullPath === '/' ? '/api' : `/api${node.fullPath}`;
         apiCompileInputs.push({ routePath: mountPath, filePath: node.filePath });
       }
@@ -474,7 +495,7 @@ export async function emitPhpTarget(
         for (const item of compiled.unsupported) {
           const name = phpApi.phpHandlerName(item.routePath);
           writeText(resolve(apiStubDir, `${name}.php`), phpNodeFallbackHandler(name));
-          console.error(`vesk build: php-api ⚠ ${item.routePath} needs Node fallback (${item.message})`);
+          console.error(`vesk build: php-api ⚠ ${item.routePath} needs Node fallback (${item.message} at ${item.filePath})`);
           const bundled = await bundleSidecarHandler(sidecarDir, name);
           console.error(`vesk build: php-api → vesk/api/${name}.php (node sidecar${bundled ? ', bundled' : ''})`);
         }
@@ -529,7 +550,7 @@ export async function emitPhpTarget(
               console.error(`vesk build: php-mw → ${rel} (${page.routePath})`);
             }
           } catch (err) {
-            console.error(`vesk build: php-mw ⚠ ${page.routePath} (${(err as Error).message})`);
+            console.error(`vesk build: php-mw ⚠ ${page.routePath} (${phpErrDetail(err)})`);
           }
         }
         try {
@@ -552,7 +573,7 @@ export async function emitPhpTarget(
         } catch (err) {
           const message = (err as Error).message;
           ssrUnsupported.push({ routePath: page.routePath, filePath: page.pageFile, message });
-          console.error(`vesk build: php-ssr ⚠ ${page.routePath} (${message})`);
+          console.error(`vesk build: php-ssr ⚠ ${page.routePath} (${phpErrDetail(err)})`);
         }
       }
       if (ssrUnsupported.length > 0) {

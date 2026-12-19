@@ -127,6 +127,32 @@ if (!hasPhp()) {
     }
   });
 
+  it('writes useFetch into-cell results into the TrackDecl value binding', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-php-into-'));
+    try {
+      const pageFile = resolve(dir, 'page.vsk');
+      writeFileSync(pageFile, [
+        'component IntoPage() {',
+        '	let &[data, dataCell] = track(null)',
+        "	useFetch('/api/value', { key: 'v', into: dataCell })",
+        "	<p>{data ? data.title : 'fallback'}</p>",
+        '}',
+      ].join('\n'), 'utf-8');
+      const out = compilePhpSsrPage({ routePath: '/', pageFile, layoutFiles: [], appDir: dir, name: 'index' });
+      assert(out.php.includes('ssr_cell('), 'TrackDecl emits a real cell');
+      assert(out.php.includes('= &$dataCell->value;'), 'value binding references the cell value slot');
+      const html = runPhp(out.php, [
+        "$GLOBALS['__vesk_ssr_internal_fetch'] = function (string $url, array $options = []): array {",
+        "  return ['status' => 200, 'body' => '{\"title\":\"Fetched\"}', 'contentType' => 'application/json'];",
+        '};',
+      ].join('\n'));
+      assert(html.includes('<p>Fetched</p>'), `into-cell value rendered (not the fallback)\n${html.slice(0, 300)}`);
+      assert(!html.includes('fallback'), 'fallback must not render when the into-cell received data');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('registers a compiled defineAction and validates input like Node', () => {
     const out = compilePhpSsrPage({
       routePath: '/actions',

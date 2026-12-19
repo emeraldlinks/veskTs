@@ -2,6 +2,36 @@
 
 > Living task tracker. Read at start of every session. Update after every unit of work.
 
+**PHP target bug-fix batch (2026-12-19):**
+
+- [x] **PHP SSR `useFetch` honors `into`; TrackDecl cells are real.**
+      `useFetch` ignored `into` (returned the value instead), and
+      `let &[value, cell] = track(v)` compiled only one binding — the value
+      variable stayed undefined, so the into-cell pattern silently rendered
+      fallbacks in PHP production. TrackDecl now compiles to `ssr_cell()` +
+      a live PHP reference to the value slot; `useFetch` normalizes
+      `PhpObject` options and writes the cell. Integration test added.
+- [x] **PHP emitter fixes.** Browser globals (`window`/`document`/
+      `globalThis`) inside nested closures compile to a descriptive
+      `browser_missing()` stub instead of hard-failing the build (top-level
+      occurrences still fail; `typeof window` → `'undefined'`). TS optional
+      parameters without defaults get `= null` (they were required params →
+      ArgumentCountError on short calls). Argument-less `new Date()` uses the
+      RT-prefixed `now_ms()` fallback.
+- [x] **PHP middleware inlines local imports.** `compilePhpMiddleware`
+      compiled only the `middleware` export, leaving local helpers/consts
+      unresolvable; it now uses the standalone-module graph mechanism (the
+      same one `_events.ts` uses).
+- [x] **PHP API route double-count fixed.** `build()` passes a flat route-node
+      list that still carries `.children`; the PHP emitter walked it as a
+      tree and visited nested `[param]` nodes twice, rejecting valid apps
+      (`route.ts` next to `[slug]/route.ts`) with duplicate-handler errors.
+- [x] **Parse diagnostics actionable.** `.vsk` parse errors from typecheck/
+      build now carry the real line/column, a code frame, and suggestions
+      (was hardcoded (1,1) + bare acorn message); HTML comments (`<!-- -->`)
+      get targeted advice; JSX attribute types include `ref`; build warnings
+      include the error location.
+
 **Dev `_events.ts` loading fix (2026-12-18):**
 
 - [x] **`loadEvents` bundles before importing.** A raw `import()` of

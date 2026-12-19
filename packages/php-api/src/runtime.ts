@@ -378,6 +378,16 @@ function to_array(mixed $v): array {
     return [$v];
 }
 
+/**
+ * Stand-in for browser globals inside compiled PHP. Nested closures
+ * (event handlers, callbacks) never run during SSR, so 'window' and
+ * friends compile to this call; if the server ever does execute one, the
+ * developer gets a descriptive error instead of an opaque fatal.
+ */
+function browser_missing(string $name): never {
+    throw new \RuntimeException('Vesk: ' . $name . ' is not available in the PHP runtime — browser-only code executed on the server. Keep it inside an event handler that never runs during SSR, or move it into a client island / {#client} block.');
+}
+
 function type_of(mixed $v): string {
     if ($v === null) return 'object';
     if (is_bool($v)) return 'boolean';
@@ -654,11 +664,16 @@ function prop(mixed $obj, mixed $key): mixed {
  * so page data fetches never loop back into the PHP web server. Throws
  * HttpError for non-2xx responses, matching @vesk/runtime on the Node target.
  */
-function useFetch(mixed $url, array $options = []): mixed {
+function useFetch(mixed $url, mixed $options = []): mixed {
     $fetcher = $GLOBALS['__vesk_ssr_internal_fetch'] ?? null;
     if (!is_callable($fetcher)) {
         throw new \RuntimeException('useFetch is unavailable during PHP SSR');
     }
+    // Compiled pages pass options as a PhpObject; the internal fetcher expects
+    // an array. Normalize once so both shapes work.
+    if ($options instanceof PhpObject) $options = $options->getArrayCopy();
+    elseif (is_object($options)) $options = (array) $options;
+    if (!is_array($options)) $options = [];
     $result = $fetcher((string)$url, $options);
     if (!is_array($result)) {
         throw new \RuntimeException('PHP SSR useFetch returned an invalid response');
@@ -670,13 +685,22 @@ function useFetch(mixed $url, array $options = []): mixed {
     $body = (string)($result['body'] ?? '');
     $contentType = strtolower((string)($result['contentType'] ?? ''));
     $mode = (string)($options['as'] ?? 'json');
-    if ($mode === 'text' || str_starts_with($contentType, 'text/plain')) return $body;
-    if ($body === '') return null;
-    try {
-        return json_decode_value($body);
-    } catch (\Throwable $e) {
-        throw new \RuntimeException('PHP SSR useFetch could not decode JSON: ' . $e->getMessage());
+    $value = null;
+    if ($mode === 'text' || str_starts_with($contentType, 'text/plain')) {
+        $value = $body;
+    } elseif ($body !== '') {
+        try {
+            $value = json_decode_value($body);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('PHP SSR useFetch could not decode JSON: ' . $e->getMessage());
+        }
     }
+    // 'into: cell' writes the resolved value into the TrackDecl cell so the
+    // value binding sees it (Node parity — previously the option was ignored
+    // and pages silently rendered their fallbacks).
+    $into = $options['into'] ?? null;
+    if ($into instanceof VeskSsrCell) $into->set($value);
+    return $value;
 }
 
 function has_key(mixed $obj, mixed $key): bool {
@@ -1921,6 +1945,20 @@ function run_event_handler(mixed $handler, mixed $ctx): void {
 // ── SSR helpers ───────────────────────────────────────────────────────────
 
 function ssr_track(mixed $value = null): mixed { return $value; }
+
+/**
+ * Real cell for TrackDecl bindings in PHP SSR. The value binding of
+ * 'let &[value, cell] = track(v)' is a live PHP reference to a VeskSsrCell's
+ * $value slot, so a useFetch(..., { into: cell }) write is visible to
+ * every later read of the binding within the same render pass.
+ */
+class VeskSsrCell {
+    public mixed $value = null;
+    public function __construct(mixed $v = null) { $this->value = $v; }
+    public function get(): mixed { return $this->value; }
+    public function set(mixed $v): void { $this->value = $v; }
+}
+function ssr_cell(mixed $value = null): VeskSsrCell { return new VeskSsrCell($value); }
 function ssr_derived(mixed $fn = null): mixed {
     if (is_callable($fn)) return $fn();
     return $fn;

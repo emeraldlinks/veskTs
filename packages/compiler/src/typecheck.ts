@@ -40,6 +40,11 @@ declare namespace JSX {
     tabIndex?: number;
     tabindex?: number | string;
     role?: string;
+    // Generic DOM callback attachment point: the compiler invokes the function
+    // with the created element. The return value is ignored at runtime, but
+    // cleanup-style returns type-check (TS lets any return value assign to a
+    // void-returning function type).
+    ref?: (el: any) => void;
   }
   interface VeskEventAttributes {
     onClick?: VeskEventHandler<MouseEvent>;
@@ -945,12 +950,22 @@ export function typecheckProject(projectRoot: string, opts: TypecheckOptions = {
         vskFiles.set(f, src);
         vskAsts.set(f, ast);
       } catch (e) {
+        // VeskError carries the real position and a code frame; falling back
+        // to (1,1) with a bare acorn message hid the actual cause of the
+        // failure (e.g. an HTML comment deep in the file).
+        const veskErr = e as { line?: number; column?: number; frame?: string; nextSteps?: string[]; suggestions?: string[] };
+        const line = typeof veskErr.line === 'number' && veskErr.line > 0 ? veskErr.line : 1;
+        const column = typeof veskErr.column === 'number' && veskErr.column > 0 ? veskErr.column : 1;
+        const steps = Array.isArray(veskErr.nextSteps) && veskErr.nextSteps.length > 0
+          ? veskErr.nextSteps
+          : (Array.isArray(veskErr.suggestions) ? veskErr.suggestions : []);
+        const hints = steps.length > 0 ? `\n  → ${steps.join('\n  → ')}` : '';
         parseErrors.push({
           file: relative(projectRoot, f),
-          line: 1,
-          column: 1,
+          line,
+          column,
           code: 'vesk-parse',
-          message: `could not parse .vsk file: ${(e as Error).message}`,
+          message: `could not parse .vsk file: ${(e as Error).message}${hints}${veskErr.frame ? `\n${veskErr.frame}` : ''}`,
         });
         continue;
       }

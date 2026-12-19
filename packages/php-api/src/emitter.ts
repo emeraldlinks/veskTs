@@ -121,6 +121,13 @@ function isMethodName(name: string): name is HttpMethod {
 
 export class Emitter {
   private tempCounter = 0;
+  /**
+   * Nesting depth of compiled function bodies: 0 = module top level,
+   * 1 = component/handler body, 2+ = nested closures (event handlers,
+   * callbacks). Browser globals are only tolerated at depth 2+, where they
+   * are usually dead code during PHP SSR.
+   */
+  private fnDepth = 0;
   private moduleVars: string[] = [];
   private readonly moduleMap: PhpModuleMap;
   private readonly importValues = new Map<string, string>();
@@ -334,6 +341,12 @@ export class Emitter {
     if (name === 'VeskRequest' || name === 'Request') return RT + 'VeskRequest';
     if (name === 'process') return RT + 'process()';
     if (name === 'globalThis' || name === 'window' || name === 'document') {
+      // Nested closures (depth 2+: event handlers, callbacks) never run
+      // during PHP SSR — compile them to a stub that throws a descriptive
+      // error if the server ever does execute them. Top-level and
+      // component-body occurrences run on the server and stay compile
+      // errors.
+      if (this.fnDepth >= 2) return `${RT}browser_missing(${phpString(name)})`;
       this.fail(`\`${name}\` is not available in the PHP runtime.`, node);
     }
     return '$' + sanitizeIdent(name);
@@ -720,7 +733,7 @@ export class Emitter {
     const callee = unwrapChain(node.callee);
     if (isIdentifier(callee, 'Date')) {
       const arg = node.arguments?.[0];
-      return RT + `date_from_ms(${arg ? this.expr(arg, scope) : 'now_ms()'})`;
+      return RT + `date_from_ms(${arg ? this.expr(arg, scope) : RT + 'now_ms()'})`;
     }
     if (callee && callee.type === 'Identifier' && this.importValues.has(callee.name)) {
       const args = node.arguments.map((a: any) => this.expr(a, scope));
@@ -844,6 +857,14 @@ export class Emitter {
   }
 
   private unary(node: any, scope: Scope): string {
+    if (node.operator === 'typeof') {
+      const a = node.argument;
+      if (a && a.type === 'Identifier' && (a.name === 'window' || a.name === 'document' || a.name === 'globalThis')) {
+        // Browser globals are undefined during PHP SSR, so the classic
+        // `typeof window !== 'undefined'` guard keeps working.
+        return `'undefined'`;
+      }
+    }
     const arg = this.expr(node.argument, scope);
     switch (node.operator) {
       case '!': return `(!${RT}truthy(${arg}))`;
@@ -938,7 +959,13 @@ export class Emitter {
     const declared = new Set<string>();
     for (const param of fn.params ?? []) this.bindingNames(param, declared);
     const captures = this.captureList(scope, declared, byRef);
-    const inner = this.emitFunctionBody(fn, local, bodyLines);
+    this.fnDepth++;
+    let inner: string;
+    try {
+      inner = this.emitFunctionBody(fn, local, bodyLines);
+    } finally {
+      this.fnDepth--;
+    }
     return `function (${params.join(', ')})${captures} {\n${inner}}`;
   }
 
@@ -983,6 +1010,13 @@ export class Emitter {
         const v = this.bind(param.name, scope);
         if (p.type === 'AssignmentPattern') {
           out.push(`${v} = ${this.expr(p.right, scope)}`);
+        } else if (p.optional) {
+          // TS optional parameter (`b?: T`) without a default: PHP keeps a
+          // parameter required unless it has an explicit default, so a call
+          // with fewer arguments would fatal with ArgumentCountError even
+          // though the TypeScript call site type-checks. `null` mirrors the
+          // JS `undefined` semantics closely enough for PHP-side code.
+          out.push(`${v} = null`);
         } else {
           out.push(v);
         }
@@ -1273,8 +1307,13 @@ export class Emitter {
     const params = this.emitParams(node.params, local, prelude);
     const captures = this.captureList(scope, new Set(), true);
     const body: string[] = prelude;
-    if (node.body.type === 'BlockStatement') this.stmts(node.body.body, local, body, indent + '  ');
-    else body.push(`${indent}  return ${this.expr(node.body, local)};\n`);
+    this.fnDepth++;
+    try {
+      if (node.body.type === 'BlockStatement') this.stmts(node.body.body, local, body, indent + '  ');
+      else body.push(`${indent}  return ${this.expr(node.body, local)};\n`);
+    } finally {
+      this.fnDepth--;
+    }
     this.line(out, indent, `${v} = function (${params.join(', ')})${captures} {`);
     for (const b of body) out.push(b);
     this.line(out, indent, '};');
@@ -1485,8 +1524,13 @@ export class Emitter {
     const prelude: string[] = [];
     const params = this.emitParams(fn.params || [], scope, prelude);
     const body: string[] = prelude;
-    if (fn.body && fn.body.type === 'BlockStatement') this.stmts(fn.body.body, scope, body, '    ');
-    else if (fn.body) body.push(`    return ${this.expr(fn.body, scope)};\n`);
+    this.fnDepth++;
+    try {
+      if (fn.body && fn.body.type === 'BlockStatement') this.stmts(fn.body.body, scope, body, '    ');
+      else if (fn.body) body.push(`    return ${this.expr(fn.body, scope)};\n`);
+    } finally {
+      this.fnDepth--;
+    }
     return `function ${phpName}(${params.join(', ')}) {\n${body.join('')}}\n`;
   }
 
@@ -1495,8 +1539,13 @@ export class Emitter {
     const params = this.emitHandlerParams(fn.params || [], scope, prelude);
     const captures = this.captureList(moduleScope, new Set(), false);
     const body: string[] = prelude;
-    if (fn.body && fn.body.type === 'BlockStatement') this.stmts(fn.body.body, scope, body, '    ');
-    else if (fn.body) body.push(`    return ${this.expr(fn.body, scope)};\n`);
+    this.fnDepth++;
+    try {
+      if (fn.body && fn.body.type === 'BlockStatement') this.stmts(fn.body.body, scope, body, '    ');
+      else if (fn.body) body.push(`    return ${this.expr(fn.body, scope)};\n`);
+    } finally {
+      this.fnDepth--;
+    }
     return [
       `    ${phpString(method)} => function (\\Vesk\\Rt\\VeskRequest $req, array $params)${captures} {`,
       body.join(''),

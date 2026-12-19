@@ -590,6 +590,20 @@ function detectForeignTemplateSyntax(source: string, line: number, column: numbe
     break;
   }
 
+  // HTML comments are valid in raw HTML/JSX-adjacent templates but not in
+  // .vsk (a TypeScript superset). Without this the parse dies on `<` with a
+  // bare "Unexpected token" and no hint of the real cause.
+  if (text.includes('<!--')) {
+    return {
+      label: 'HTML comment',
+      message: 'HTML comments (`<!-- -->`) are not valid in .vsk files — .vsk is a TypeScript superset, not raw HTML.',
+      suggestions: [
+        'Use `//` or `/* */` for comments in component code.',
+        'Use {/* ... */} for comments inside JSX markup.',
+      ],
+    };
+  }
+
   for (const keyword of ['let &', 'const &', 'var &']) {
     const at = text.indexOf(keyword);
     if (at < 0) continue;

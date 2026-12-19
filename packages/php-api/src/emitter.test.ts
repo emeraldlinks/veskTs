@@ -294,7 +294,7 @@ it('maps Date construction and accessors', () => {
       return Response.json({ iso: now.toISOString(), ms: epoch.getTime(), year: epoch.getUTCFullYear(), value: Date.now() });
     }
   `);
-  assert(php.includes('date_from_ms(now_ms())'), 'new Date() maps to date helper');
+  assert(php.includes('date_from_ms(\\Vesk\\Rt\\now_ms())'), 'new Date() maps to the RT-prefixed date helper');
   assert(php.includes('date_toISOString('), 'toISOString maps to helper');
   assert(php.includes('date_getTime('), 'getTime maps to helper');
   assert(php.includes('date_getUTCFullYear('), 'getUTCFullYear maps to helper');
@@ -328,6 +328,68 @@ it('rejects unknown names from a mapped module', () => {
   })();
   assert(err instanceof PhpCompileError, 'expected PhpCompileError');
   assert(err.message.includes('missing'), `message: ${err.message}`);
+});
+
+it('compiles browser globals inside nested closures to a runtime stub', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const go = async (e: Event) => { window.location.assign('/'); };
+  return go;
+}
+`);
+  assert(out.includes('browser_missing'), 'window inside a handler compiles to the stub');
+});
+
+it('still rejects browser globals at module top level', () => {
+  let err: unknown = null;
+  try {
+    compile(`export const x = window.location;`);
+  } catch (e) { err = e; }
+  assert(err instanceof PhpCompileError, 'top-level window must fail');
+  assert((err as PhpCompileError).message.includes('not available'), `message: ${(err as PhpCompileError).message}`);
+});
+
+it('compiles typeof on browser globals to the undefined literal', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const go = async () => { if (typeof window !== 'undefined') { window.location.reload(); } };
+  return go;
+}
+`);
+  assert(out.includes("'undefined'"), 'typeof window guard');
+  assert(out.includes('browser_missing'), 'direct use still stubbed');
+});
+
+it('gives TS optional parameters without defaults a null default in PHP', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const writeAudit = async (a: number, b: number, details?: Record<string, unknown>) => { return details; };
+  return writeAudit(1, 2);
+}
+`);
+  assert(/\$details = null/.test(out), `optional param must default to null: ${out}`);
+  assert(!/function \(\$a, \$b, \$details\)/.test(out), 'param must not stay required');
+});
+
+it('keeps explicit parameter defaults', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const f = async (a: number, details: Record<string, unknown> = { ok: true }) => { return details; };
+  return f(1);
+}
+`);
+  assert(out.includes('$details ='), 'explicit default must be emitted');
+  assert(!/\$details = null/.test(out), 'explicit default must not be replaced by null');
+});
+
+it('compiles argument-less new Date() with the namespaced now_ms fallback', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const now = new Date();
+  return { now };
+}
+`);
+  assert(out.includes('date_from_ms(\\Vesk\\Rt\\now_ms())'), `no-arg Date must use the RT-prefixed fallback: ${out}`);
 });
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);

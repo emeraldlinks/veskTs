@@ -124,6 +124,44 @@ export component Page() {
   } finally { f.cleanup(); }
 });
 
+test('typecheck: .vsk parse errors carry the real position and an actionable message', () => {
+  const f = fixture({
+    'app/page.vsk': `component Page() {
+	<p>ok</p>
+	<!-- HTML comment is not valid .vsk -->
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const parseError = errors.find((e) => e.code === 'vesk-parse');
+    if (!parseError) throw new Error(`expected a vesk-parse error, got: ${formatTypecheckErrors(errors) || '(none)'}`);
+    if (parseError.line !== 3) throw new Error(`expected the comment's line (3), got ${parseError.line}`);
+    if (!parseError.message.includes('HTML comment')) {
+      throw new Error(`expected "HTML comment" in message, got: ${parseError.message}`);
+    }
+    if (!parseError.message.includes('{/* ... */}')) {
+      throw new Error(`expected the JSX comment suggestion in the message, got: ${parseError.message}`);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('typecheck: ref callbacks on elements are accepted, including cleanup-style returns', () => {
+  const f = fixture({
+    'app/page.vsk': `component Page() {
+	<input type="text" ref={(node: HTMLElement) => { node.focus(); return () => {}; }} />
+	<button ref={(el) => { el.focus(); }}>go</button>
+	<p>ok</p>
+}
+`,
+  });
+  try {
+    const { errors } = typecheckProject(f.root);
+    const msgs = formatTypecheckErrors(errors);
+    if (msgs !== '') throw new Error(`expected a clean typecheck, got:\n${msgs}`);
+  } finally { f.cleanup(); }
+});
+
 test('typecheck: createLocals links keys to their value types', () => {
   const f = fixture({
     'app/page.vsk': `import { createLocals } from '@vesk/runtime';
