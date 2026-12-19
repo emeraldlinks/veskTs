@@ -4,7 +4,9 @@ An advanced, framework-grounded skill for building with
 [Vesk](https://vesk.dev), the compiler-first post-VDOM framework. Covers the
 full documented surface: `.vsk` components, both body modes, `track()`
 reactivity, file-based routing, data fetching, forms/actions, API routes,
-server helpers, middleware, security, SSG/ISR, configuration, and the CLI.
+server helpers, middleware, security, SSG/ISR, configuration, deployment
+targets (node/edge/static/php, shared-hosting PHP packages), SlintORM database
+wiring, and the CLI.
 
 Every claim is grounded in the official guide
 (`vesk-docs/public/docs/guide/`) — no invented APIs. `SKILL.md` follows the
