@@ -748,6 +748,13 @@ as a JSON-escaped data script; hydration reads it without refetching. Failed
 SSR fetches memoize per render token; explicit `refresh()` bypasses. Relative
 URLs resolve against the current request URL.
 
+**Node/edge targets only:** the SSR→client data transfer (`setSsrData` /
+`resolveSsrResources` data script) is a Node/edge runtime feature. The PHP SSR
+runtime has no equivalent and embeds no data script — on the PHP target client
+resources **refetch on hydration** (the SSR HTML itself is correct). For
+mostly-static pages that is an acceptable trade-off; expect duplicate network
+requests in the Network panel and don't mistake them for a bug.
+
 ## Forms & Server Actions
 
 Progressive-enhancement: work without JS (native POST + server-rendered
@@ -1460,6 +1467,10 @@ Rules:
 - `vesk build --target php` **recreates `dist-php/storage/database.sqlite`** —
   live SQLite data must use an absolute `DATABASE_URL` outside `dist-php/`
   (or be backed up/restored across deploys). MySQL/PostgreSQL avoid this.
+- **No SSR→client data transfer:** the PHP SSR runtime lacks the
+  `setSsrData`/data-script mechanism, so client `useFetch` resources refetch
+  on hydration (SSR HTML is still correct). Node/edge-only feature — see
+  Data Fetching → SSR behavior.
 
 ## SlintORM & Database Wiring
 
