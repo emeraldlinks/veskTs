@@ -1,4 +1,5 @@
 import { ServerResponse, ServerRequest, VeskRequest, VeskResponse, toVeskResponse, DEFAULT_MAX_BODY_BYTES, PayloadTooLargeError, installTypedRequestHelpers, applyRequestSecurity, withValidation, useBody, useParams, useRequest, headers, toHeadersMap, cors, defineHook, removeHook, runHooks, webhook } from '@vesk/runtime/src/request';
+import type { VeskResponseInstance } from '@vesk/runtime/src/request';
 
 let passed = 0;
 let failed = 0;
@@ -1077,6 +1078,15 @@ describe('VeskResponse', () => {
 		expect(res).toBeInstanceOf(VeskResponse);
 		const body = await res.json();
 		expect(body.ok).toBe(true);
+	});
+
+	it('exposes VeskResponseInstance as the builder chain type', () => {
+		// The interface must be importable so application code can name the
+		// type of chained builder results (regression: it was declared but not
+		// exported while toVeskResponse/applyRequestSecurity used it publicly).
+		const res: VeskResponseInstance = VeskResponse.json({ ok: true });
+		const chained: VeskResponseInstance = res.setStatus(201).setCookie('session', 'abc').noCache();
+		expect(chained.statusCode).toBe(201);
 	});
 
 	it('VeskResponse.json supports body and response type generics', async () => {

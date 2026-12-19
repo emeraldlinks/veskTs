@@ -633,7 +633,13 @@ export class ServerRequest extends Request {
 	}
 }
 
-interface VeskResponseInstance extends Response {
+/**
+ * The chainable response type produced by `VeskResponse` builder methods
+ * (`setStatus`, `setCookie`, `cors`, …) and consumed by `toVeskResponse` /
+ * `applyRequestSecurity`. Exported so application code can name the type of
+ * the value it receives.
+ */
+export interface VeskResponseInstance extends Response {
 	setStatus(code: number): VeskResponseInstance;
 	build(): VeskResponseInstance;
 	text(): Promise<string>;
