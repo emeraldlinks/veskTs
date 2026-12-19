@@ -199,7 +199,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898292+github-actions[bot]@users.noreply.github.com"
           node scripts/changelog.mjs "$VERSION"
-          git add CHANGELOG.md packages/*/package.json packages/*/*/package.json packages/create-vesk/src/index.js
+          git add CHANGELOG.md packages/*/package.json packages/adapters/*/package.json packages/create-vesk/src/index.js
           git diff --cached --quiet || git commit -m "release: v$VERSION [skip ci]"
           git tag -a "v$VERSION" -m "v$VERSION"
           git push origin HEAD:"refs/heads/${{ github.ref_name }}"
