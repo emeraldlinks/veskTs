@@ -109,6 +109,28 @@ test('loadEvents resolves extensionless relative imports in a TS events file', a
 	cleanup(tmp);
 });
 
+test('loadEvents pins import.meta.url to the source file for URL-relative dynamic imports', async () => {
+	// Regression: the bundle lives in a temp dir; without pinning,
+	// `new URL('../src/helpers.ts', import.meta.url)` resolves against the
+	// temp dir and the dynamic import fails (oryn-vsk's autonomy worker).
+	const tmp = createFixture({
+		'src/helpers.ts': 'export const tag = "url-resolved";',
+		'app/_events.ts': [
+			"export async function onStart(ctx) {",
+			"	const url = new URL('../src/helpers.ts', import.meta.url).href;",
+			"	const mod = await import(url);",
+			"	ctx.set('booted', mod.tag);",
+			"}",
+		].join('\n'),
+	});
+	const handlers = await loadEvents(join(tmp, 'app/_events.ts'));
+	expect(typeof handlers.onStart).toBe('function');
+	const ctx: Record<string, unknown> = { locals: {}, set(k: string, v: unknown) { this.locals[k] = v; }, get(k: string) { return this.locals[k]; } };
+	await runEventHandlers(handlers, 'onStart', ctx);
+	expect((ctx.locals as Record<string, unknown>).booted).toBe('url-resolved');
+	cleanup(tmp);
+});
+
 test('loadEvents reports a broken events file instead of failing silently', async () => {
 	const tmp = createFixture({
 		// Syntax error: fails the esbuild bundle AND the raw-import fallback.

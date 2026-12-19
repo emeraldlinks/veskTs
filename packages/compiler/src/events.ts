@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { builtinModules } from 'module';
+import { pathToFileURL } from 'url';
 import type { VeskEventHandlers } from '@vesk/compiler/src/types';
 import { fileImportUrl } from '@vesk/compiler/src/module-url';
 
@@ -108,6 +109,11 @@ async function bundleEventsFile(sourcePath: string): Promise<string | null> {
       external: NODE_EXTERNALS,
       target: ['es2022'],
       logLevel: 'silent',
+      // Pin import.meta.url to the ORIGINAL events file. The bundle lives
+      // in a temp dir, so `new URL('../lib/worker.ts', import.meta.url)`
+      // would otherwise resolve against the temp dir and dynamic imports
+      // of sibling source files would fail at runtime.
+      define: { 'import.meta.url': JSON.stringify(pathToFileURL(sourcePath).href) },
     })) as { errors?: unknown[] } | undefined;
     if (result && Array.isArray(result.errors) && result.errors.length > 0) return null;
     return outfile;
