@@ -2,6 +2,19 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.12.1 — 2026-12-19
+
+_No breaking changes._
+
+### Fixes
+
+- PHP SSR into-cells, emitter gaps, middleware inlining, route double-count, parse diagnostics
+
+### Docs
+
+- **skill:** PHP target has no SSR→client data transfer (refetch on hydration)
+- **skill:** cover deployment targets, PHP shared hosting, SlintORM wiring
+
 ## 0.12.0 — 2026-12-18
 
 _No breaking changes._
