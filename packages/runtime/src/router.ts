@@ -1517,11 +1517,37 @@ function scrollToHash(): void {
 type GuardDecision = false | string | void | Promise<false | string | void>;
 type GuardFn = (to: string, from: string) => false | string | void | Promise<false | string | void>;
 
+/**
+ * Resolve the mount container. A response without the app shell (bare error
+ * page, auth redirect served without the layout) leaves #root missing; the
+ * old `getElementById('root')!` assertion crashed the router on its first
+ * DOM access with a cryptic "reading 'children' of null". Create the mount
+ * point instead so the router can render (usually the route's error/not-found
+ * boundary or a client-side page) and say why in the console.
+ */
+function resolveRootContainer(explicit?: HTMLElement | null): HTMLElement {
+	if (explicit) return explicit;
+	const existing = typeof document !== 'undefined' ? document.getElementById('root') : null;
+	if (existing) return existing as HTMLElement;
+	if (typeof document === 'undefined' || !document.body) {
+		throw new Error('Vesk router: no #root container and no document.body to create one in.');
+	}
+	console.error(
+		'[vesk] no #root container in this page — the response has no app shell '
+		+ '(commonly a server error page or an auth redirect served without the layout). '
+		+ 'A #root mount point was created so client rendering can continue.',
+	);
+	const created = document.createElement('div');
+	created.id = 'root';
+	document.body.appendChild(created);
+	return created;
+}
+
 export function createRouter(
 	routes: RouteNode[] | Record<string, Function>,
 	options: RouterOptions = {},
 ): RouterInstance {
-	const container = options.container || document.getElementById('root')!;
+	const container = resolveRootContainer(options.container);
 	const prefetch = options.prefetch !== false;
 	const hydrateStrategy = options.hydrate || 'full';
 
@@ -1928,7 +1954,7 @@ interface FileRouterInstance extends RouterInstance {
 }
 
 export function createFileRouter(routeTree: RouteNode[], options: FileRouterOptions = {}): FileRouterInstance {
-	const container = options.container || document.getElementById('root')!;
+	const container = resolveRootContainer(options.container);
 	const middleware = options.middleware || null;
 	const renderFn = options.render || renderMatch;
 	const hydrateStrategy = options.hydrate || 'full';

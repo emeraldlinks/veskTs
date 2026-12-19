@@ -132,6 +132,48 @@ it('does not JSON-stringify string or FormData-like bodies', async () => {
   mock.restore();
 });
 
+it('forwards the incoming request cookies on same-origin SSR fetches', async () => {
+  cleanupGlobals();
+  (globalThis as any).__vsk_ssr = true;
+  (globalThis as any).__vesk_request = { url: 'http://localhost:3000/dashboard', cookies: { session: 'abc', theme: 'dark' } };
+  const mock = mockFetch(() => jsonResponse({ ok: true }));
+  useFetch('/api/admin/stats');
+  await waitFor(() => mock.calls.length === 1);
+  const headers = new Headers((mock.calls[0].init ?? {}).headers as HeadersInit);
+  expect(headers.get('cookie')).toBe('session=abc; theme=dark');
+  mock.restore();
+  delete (globalThis as any).__vesk_request;
+});
+
+it('reads the cookie header from a Map-shaped request context', async () => {
+  cleanupGlobals();
+  (globalThis as any).__vsk_ssr = true;
+  (globalThis as any).__vesk_request = {
+    url: 'http://localhost:3000/x',
+    headers: new Map([['cookie', 'a=1'], ['content-type', 'text/plain']]),
+  };
+  const mock = mockFetch(() => jsonResponse({ ok: true }));
+  useFetch('/api/y');
+  await waitFor(() => mock.calls.length === 1);
+  const headers = new Headers((mock.calls[0].init ?? {}).headers as HeadersInit);
+  expect(headers.get('cookie')).toBe('a=1');
+  mock.restore();
+  delete (globalThis as any).__vesk_request;
+});
+
+it('does not forward cookies to cross-origin SSR fetches', async () => {
+  cleanupGlobals();
+  (globalThis as any).__vsk_ssr = true;
+  (globalThis as any).__vesk_request = { url: 'http://localhost:3000/dashboard', cookies: { session: 'abc' } };
+  const mock = mockFetch(() => jsonResponse({ ok: true }));
+  useFetch('https://other.example.com/api/x');
+  await waitFor(() => mock.calls.length === 1);
+  const headers = new Headers((mock.calls[0].init ?? {}).headers as HeadersInit);
+  expect(headers.get('cookie')).toBe(null);
+  mock.restore();
+  delete (globalThis as any).__vesk_request;
+});
+
 it('surfaces HTTP errors as HttpError with status', async () => {
   cleanupGlobals();
   const mock = mockFetch(() => jsonResponse({}, 404));

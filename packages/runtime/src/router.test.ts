@@ -588,6 +588,21 @@ test('createFileRouter navigates to root route', () => {
 	expect(container.children.length).toBeGreaterThanOrEqual(0);
 });
 
+test('createFileRouter survives a response without the app shell (#root)', () => {
+	// The document stub's getElementById() always returns null — simulating a
+	// bare error/auth response with no #root. The old code asserted non-null
+	// and crashed the router on its first DOM access with "reading 'children'
+	// of null"; the router now creates the mount point instead.
+	const homeEl = document.createElement('p');
+	homeEl.textContent = 'Home';
+	const tree = buildRouteTree([{ path: '/', page: () => homeEl }]);
+	const router = createFileRouter(tree);
+	const created = (document.body.children as Array<{ id?: string }>).find((c) => c.id === 'root');
+	expect(created != null).toBe(true);
+	router.navigate('/', { replace: true });
+	expect(router.navigate != null).toBe(true);
+});
+
 test('createFileRouter navigates to nested route', () => {
 	const container = document.createElement('div');
 

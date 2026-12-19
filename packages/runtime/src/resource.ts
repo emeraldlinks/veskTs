@@ -317,10 +317,74 @@ function doFetch(url: string, init?: RequestInit): Promise<Response> {
 	return fetch(url, nextInit);
 }
 
+/** Serialize the current incoming request's cookie header (server-side only). */
+function currentRequestCookieHeader(): string {
+	const ctx = g().__vesk_request as Record<string, unknown> | undefined;
+	if (!ctx) return '';
+	// VeskRequest/ServerRequest expose a CookieStore — its toString() is the
+	// "name=value; ..." header form.
+	const store = ctx['cookies'];
+	if (store && typeof store === 'object') {
+		if (typeof (store as { getAll?: unknown }).getAll === 'function'
+			&& typeof (store as { toString?: unknown }).toString === 'function') {
+			const s = String((store as { toString(): string }).toString());
+			if (s !== '' && s !== '[object Object]') return s;
+		} else if (!('nodeType' in (store as Record<string, unknown>))) {
+			// Plain {name: value} record (the parseCookies shape request contexts
+			// use in dev/API dispatch).
+			const parts: string[] = [];
+			for (const [k, v] of Object.entries(store as Record<string, unknown>)) {
+				if (v == null) continue;
+				parts.push(`${k}=${String(v)}`);
+			}
+			if (parts.length > 0) return parts.join('; ');
+		}
+	}
+	// Contexts without a cookie jar: read the raw cookie header instead.
+	const headers = ctx['headers'] as unknown;
+	if (headers && typeof headers === 'object') {
+		const h = headers as Record<string, unknown>;
+		if (typeof h['get'] === 'function') {
+			const v = (h['get'] as (name: string) => unknown)('cookie');
+			if (v != null && String(v) !== '') return String(v);
+		} else if (headers instanceof Map) {
+			for (const [k, v] of headers as Map<unknown, unknown>) {
+				if (typeof k === 'string' && k.toLowerCase() === 'cookie' && v != null) return String(v);
+			}
+		} else {
+			for (const [k, v] of Object.entries(h)) {
+				if (k.toLowerCase() === 'cookie' && v != null) {
+					return Array.isArray(v) ? v.join('; ') : String(v);
+				}
+			}
+		}
+	}
+	return '';
+}
+
+/**
+ * SSR fetches to the app's own origin are NEW requests — the browser's
+ * session cookies do not travel with them, so authenticated API routes 401
+ * mid-render (and the error response can take the whole app shell down with
+ * it). Forward the incoming request's cookie header for relative
+ * (same-origin) fetches only: forwarding a viewer's session to a third-party
+ * origin would leak it. The PHP bootstrap already dispatches in-process with
+ * the incoming request; this brings Node dev/prod to parity.
+ */
+function withSsrSessionCookies(originalUrl: string, init: RequestInit): RequestInit {
+	if (hasUrlScheme(originalUrl) || originalUrl.startsWith('//')) return init;
+	const cookie = currentRequestCookieHeader();
+	if (cookie === '') return init;
+	const headers = new Headers(init.headers);
+	if (!headers.has('cookie')) headers.set('cookie', cookie);
+	return { ...init, headers };
+}
+
 function createFetcher<T>(url: string, options: UseFetchOptions<T>): (signal?: AbortSignal) => Promise<T> {
 	const init = buildRequestInit(options);
 	return async (signal?: AbortSignal) => {
-		const res = await doFetch(resolveFetchUrl(url), signal ? { ...init, signal } : init);
+		const base = isServer() ? withSsrSessionCookies(url, init) : init;
+		const res = await doFetch(resolveFetchUrl(url), signal ? { ...base, signal } : base);
 		if (!res.ok) throw new HttpError(res.status, res.statusText);
 		return res.json() as Promise<T>;
 	};
