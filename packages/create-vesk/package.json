@@ -1,6 +1,6 @@
 {
   "name": "create-vesk",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "type": "module",
   "description": "Create a new Vesk project with zero configuration",
   "bin": {

@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.12.2 — 2026-12-19
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime:** export VeskResponseInstance
+
 ## 0.12.1 — 2026-12-19
 
 _No breaking changes._

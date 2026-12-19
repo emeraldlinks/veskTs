@@ -1,6 +1,6 @@
 {
   "name": "@vesk/adapter",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "type": "module",
   "description": "Vesk adapter — builds deployable .vesk/ output for Deno and Node serverless",
   "main": "./dist/index.js",
@@ -24,11 +24,11 @@
     "sharp": "^0.35.3"
   },
   "dependencies": {
-    "@vesk/compiler": "^0.12.1",
-    "@vesk/docs": "^0.12.1",
-    "@vesk/php-api": "^0.12.1",
-    "@vesk/runtime": "^0.12.1",
-    "@vesk/types": "^0.12.1"
+    "@vesk/compiler": "^0.12.2",
+    "@vesk/docs": "^0.12.2",
+    "@vesk/php-api": "^0.12.2",
+    "@vesk/runtime": "^0.12.2",
+    "@vesk/types": "^0.12.2"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1",
