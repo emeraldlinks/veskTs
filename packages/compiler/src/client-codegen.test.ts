@@ -401,7 +401,7 @@ describe('Client Codegen — Reactivity', () => {
 		}
 	`, (code) => {
 		expect(code).toContain('derived(() => props.tabs[get(index)] ?? props.tabs[0])');
-		expect(code).toMatch(/const \$\w+ = get\(current\);/);
+		expect(code).toMatch(/const \$\w+ = !!\(get\(current\)\);/);
 		expect(code).toMatch(/let __iv = \$\w+;/);
 		expect(code).not.toContain('__first');
 		expect(code).not.toContain('props.tabs[index]');
@@ -1955,7 +1955,7 @@ describe('Client Codegen — While / Do-While / For / Switch Blocks', () => {
 			}
 		}
 	`, (code, mode) => {
-		expect(code).toMatch(/const \$\w+ = props\.posts && props\.posts\.length > 0;/);
+		expect(code).toMatch(/const \$\w+ = !!\(props\.posts && props\.posts\.length > 0\);/);
 		expect(code).toMatch(/if \(\$\w+\) \{ /);
 		expect(code).toContain('} else { ');
 		expect(code).toMatch(/let __iv = \$\w+;/);
@@ -1996,7 +1996,7 @@ describe('Client Codegen — While / Do-While / For / Switch Blocks', () => {
 			expect(code).not.toContain('__first');
 		} else {
 			// normal mode: nested regions — the innermost else-if still dispatches.
-			expect(code).toMatch(/const \$\w+ = get\(target\) === "native";/);
+			expect(code).toMatch(/const \$\w+ = !!\(get\(target\) === "native"\);/);
 			expect(code).toMatch(/if \(\$\w+\) \{ /);
 		}
 	});
@@ -2626,7 +2626,7 @@ describe('OpaqueDynamicRegion guard scoping inside list items', () => {
 	`, (code) => {
 		expect(code).toContain('for (const it of ITEMS) {');
 		expect(code).toContain('__e.push((() => {');
-		const snap = code.match(/const (\$\w+) = get\(sel\) === it\.name;/);
+		const snap = code.match(/const (\$\w+) = !!\(get\(sel\) === it\.name\);/);
 		expect(snap !== null).toBe(true);
 		expect(code).toContain(`let __iv = ${snap[1]};`);
 		expect(code.indexOf(`let __iv = ${snap[1]};`) > code.indexOf('__e.push((() => {')).toBe(true);
@@ -2642,7 +2642,7 @@ describe('OpaqueDynamicRegion guard scoping inside list items', () => {
 		}
 	`, (code) => {
 		expect(code).toContain('__e.push((() => {');
-		const snap = code.match(/const (\$\w+) = get\(sel\) === it\.name;/);
+		const snap = code.match(/const (\$\w+) = !!\(get\(sel\) === it\.name\);/);
 		expect(snap !== null).toBe(true);
 		expect(code).toContain(`let __iv = ${snap[1]};`);
 		expect(code.indexOf(`let __iv = ${snap[1]};`) > code.indexOf('__e.push((() => {')).toBe(true);
@@ -2700,7 +2700,7 @@ describe('Statement-mode guard-clause early return', () => {
 			expect(code).toContain('found');
 		} else {
 			// hydrate claims the SSR-rendered branch; assert the dispatch
-			expect(code).toMatch(/const \$\w+ = !props\.ok;/);
+			expect(code).toMatch(/const \$\w+ = !!\(!props\.ok\);/);
 			expect(code).toContain('} else {');
 		}
 	});
@@ -2715,7 +2715,7 @@ describe('Statement-mode guard-clause early return', () => {
 	`, (code, mode) => {
 		if (mode === 'normal') expect(code).toContain('404');
 		else {
-			expect(code).toMatch(/const \$\w+ = !doc;/);
+			expect(code).toMatch(/const \$\w+ = !!\(!doc\);/);
 			expect(code).toContain('} else {');
 		}
 	});
@@ -2729,7 +2729,7 @@ describe('Statement-mode guard-clause early return', () => {
 		// and emit later roots unconditionally. The fixed output dispatches the
 		// empty guard branch and the root from an if/else; the buggy output had
 		// no `else` at all (roots emitted unconditionally after the `if`).
-		const snap = code.match(/const (\$\w+) = !props\.show;/);
+		const snap = code.match(/const (\$\w+) = !!\(!props\.show\);/);
 		expect(snap !== null).toBe(true);
 		const ifIdx = code.indexOf(`if (${snap[1]}) {`);
 		const elseIdx = code.indexOf('} else {');
@@ -3683,6 +3683,41 @@ describe('SVG/MathML namespace-aware element creation', () => {
 	}
 }`, null, { hydrate: true, forceClient: true });
 		expect(code).toMatch(/createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "path"\)|nextElement\("svg"\)/);
+	});
+});
+
+describe('if/else branch flip compares truthiness, not identity', () => {
+	it('object conditions do not flip the branch on identity churn', () => {
+		// Regression: `if (selected)` with an object condition — a fetch refresh
+		// replaces `selected` with a new object of the same truthiness. The old
+		// `!==` comparison treated that as a branch flip and destroyed the whole
+		// branch effects array (including nested region watchers — the
+		// "loading conditional destroyed after click flush" bug). The emitted
+		// effect must compare `!!(cond)` so truthy→truthy never flips.
+		const code = compileClient(`component Page() {
+	let &[selected] = track<{ id: number } | null>(null)
+	if (selected) {
+		<p>Detail</p>
+	} else {
+		<p>Empty</p>
+	}
+}`, null, { forceClient: true });
+		expect(code).toContain('const __nv = !!(');
+		// The initial snapshot must be truthiness too (it seeds __iv).
+		expect(code).toMatch(/const \$\w+ = !!\(get\(selected\)\)|const \$\w+ = !!\(/);
+		expect(code).not.toContain('const __nv = get(selected);');
+	});
+
+	it('primitive conditions keep the same flip semantics', () => {
+		const code = compileClient(`component Page() {
+	let &[open] = track(false)
+	if (open) {
+		<p>Open</p>
+	} else {
+		<p>Closed</p>
+	}
+}`, null, { forceClient: true });
+		expect(code).toContain('const __nv = !!(');
 	});
 });
 

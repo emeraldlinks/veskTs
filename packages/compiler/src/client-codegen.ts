@@ -2089,14 +2089,22 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   // run against a value read at flush time would adopt the new branch without
   // replacing the DOM that the old branch already claimed.
   const condSnapshot = ctx.n();
-  ctx.push(`const ${condSnapshot} = ${condExpr};`);
+  // Compare TRUTHINESS, not identity: a branch is taken by truthiness, so an
+  // object condition (`if (selected)` where `selected` is a fetched record)
+  // must not "flip" the branch when a refresh replaces it with a new object of
+  // the same truthiness. The old `!==` comparison treated every identity churn
+  // as a flip — destroying the whole branch effects array (including nested
+  // region watchers, e.g. a loading conditional) and rebuilding the DOM on
+  // every data refresh, while post-await flushes for the destroyed watchers
+  // were skipped by the PAUSED|DESTROYED gate.
+  ctx.push(`const ${condSnapshot} = !!(${condExpr});`);
   if (hyd && !ctx.markerless) ctx.push(`if (__hydrate) __reconcileRegion(${parent}, '${rid}', ${condSnapshot} ? 0 : 1, ${ctx.walker});`);
   if (hyd && ctx.markerless) emitStructuralRegionDiscard(ctx, [node.consequentNodes, node.alternateNodes], hasElse ? `(${condSnapshot} ? 0 : 1)` : `(${condSnapshot} ? 0 : -1)`, budget);
   ctx.push(`if (${condSnapshot}) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : ''));
 
   const renderBranch = `if (__nv) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : '');
   const effectBody = `effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
-      const __nv = ${condExpr};
+      const __nv = !!(${condExpr});
       if (__nv !== __iv) {
         for (const e of ${effectsVar}) destroy_block(e);
         ${effectsVar}.length = 0;
