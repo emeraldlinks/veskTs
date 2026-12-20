@@ -2,6 +2,15 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.4 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **dev-server:** ignore build-output dirs in the recursive project watcher
+- **runtime:** destroy-only teardown so nested region effects aren't orphaned
+
 ## 0.15.3 — 2026-12-20
 
 _No breaking changes._
