@@ -2,6 +2,20 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.13.2 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **compiler:** pin import.meta.url in the events bundle to the source file
+- **runtime:** forward request cookies in SSR fetches; survive shell-less pages
+
+### Chores
+
+- **release:** scope nested package glob to packages/adapters [skip ci]
+- sync nested vite adapter to 0.13.0; release glob covers nested packages [skip ci]
+
 ## 0.13.0 — 2026-12-19
 
 _No breaking changes._
