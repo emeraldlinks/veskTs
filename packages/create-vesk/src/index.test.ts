@@ -187,14 +187,17 @@ const sharedRegister = readFileSync(join(shared, 'src', 'register.ts'), 'utf8');
 const sharedEnv = readFileSync(join(shared, '.env.example'), 'utf8');
 const sharedSlintormConfig = readFileSync(join(shared, 'slintorm.config.js'), 'utf8');
 
-const sharedNode = join(temp, 'shared-node');
-const sharedNodeResult = spawnSync(process.execPath, [script, sharedNode, '--template', 'shared-php-node'], {
+const completeApp = join(temp, 'complete');
+const completeResult = spawnSync(process.execPath, [script, completeApp, '--template', 'complete'], {
   cwd: temp,
   encoding: 'utf8',
 });
-assert.equal(sharedNodeResult.status, 0, sharedNodeResult.stderr || sharedNodeResult.stdout);
-const sharedNodeConfig = readFileSync(join(sharedNode, 'vesk.config.ts'), 'utf8');
-const sharedNodePackage = readFileSync(join(sharedNode, 'package.json'), 'utf8');
+assert.equal(completeResult.status, 0, completeResult.stderr || completeResult.stdout);
+const completeConfig = readFileSync(join(completeApp, 'vesk.config.ts'), 'utf8');
+const completePackage = readFileSync(join(completeApp, 'package.json'), 'utf8');
+const completeAgents = readFileSync(join(completeApp, 'AGENTS.md'), 'utf8');
+const completeReadme = readFileSync(join(completeApp, 'README.md'), 'utf8');
+const completeHome = readFileSync(join(completeApp, 'app', 'page.vsk'), 'utf8');
 
 check('shared-php template emits SlintORM and PHP scripts', () => {
   for (const snippet of [
@@ -217,13 +220,33 @@ check('shared-php config wires the PHP target and SlintORM plugin', () => {
   assert.ok(sharedConfig.includes("slintormPhp() as unknown as import('@vesk/types').VeskPlugin"));
 });
 
-check('shared-php-node template keeps PHP wiring but comments out PHP build target', () => {
-  assert.ok(sharedNodePackage.includes('"slintorm-php":'));
-  assert.ok(sharedNodePackage.includes('"build:php"'));
-  assert.ok(sharedNodeConfig.includes("slintormPhp() as unknown as import('@vesk/types').VeskPlugin"));
-  assert.ok(sharedNodeConfig.includes("// deployment: {"));
-  assert.ok(sharedNodeConfig.includes("// \ttarget: 'php',"));
-  assert.ok(!/^\s*deployment:\s*{[\s\S]*target:\s*'php'/m.test(sharedNodeConfig));
+check('complete template is Node-first: no slintorm-php, no PHP scripts, no PHP contract', () => {
+  assert.ok(!completePackage.includes('slintorm-php'), 'complete must not depend on slintorm-php');
+  assert.ok(!completePackage.includes('build:php'), 'complete must not carry PHP scripts');
+  assert.ok(!completePackage.includes('start:php'), 'complete must not carry PHP scripts');
+  assert.ok(!completePackage.includes('deploy:php'), 'complete must not carry PHP scripts');
+  assert.ok(!completeConfig.includes('slintormPhp'), 'complete config must not wire the PHP plugin');
+  assert.ok(!completeConfig.includes('deployment'), 'complete config must not mention a PHP deployment block');
+  assert.ok(!completeAgents.includes('PHP'), 'complete AGENTS.md must be PHP-free');
+  assert.ok(!completeAgents.includes('shared hosting'), 'complete AGENTS.md must not mention shared hosting');
+  assert.ok(completeAgents.includes('Node-first'), 'complete AGENTS.md is Node-first');
+  assert.ok(!completeReadme.includes('shared hosting'), 'complete README must not mention shared hosting');
+  assert.ok(!completeReadme.includes('build:php'), 'complete README must not carry PHP commands');
+  assert.ok(!completeHome.includes('build:php'), 'complete home page must not promote the PHP build');
+  // SlintORM wiring is still present (Node runtime)
+  assert.ok(completePackage.includes('"slintorm":'), 'complete keeps the SlintORM dependency');
+  assert.ok(existsSync(join(completeApp, 'slintorm.config.js')), 'complete keeps the CLI config');
+  assert.ok(existsSync(join(completeApp, 'app', '_events.ts')), 'complete keeps event-based DB seeding');
+});
+
+check('the old shared-php-node name is gone (renamed to complete)', () => {
+  const old = spawnSync(process.execPath, [script, 'old-name', '--template', 'shared-php-node'], {
+    cwd: temp,
+    encoding: 'utf8',
+  });
+  assert.equal(old.status, 1);
+  assert.ok((old.stderr + old.stdout).includes('unknown template'));
+  assert.ok(!existsSync(join(temp, 'old-name')), 'no directory for a rejected template');
 });
 
 check('shared-php model and API use app-level request locals', () => {

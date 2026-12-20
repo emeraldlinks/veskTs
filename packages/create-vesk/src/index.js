@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join, basename, resolve } from 'path'
-import { argv, cwd, exit, stdin, stdout } from 'process'
-import { createInterface } from 'readline/promises'
+import { argv, cwd, exit, stdin, stdout, env } from 'process'
+import { emitKeypressEvents } from 'readline'
 
 const rawArgs = argv.slice(2)
 const positional = []
@@ -23,35 +23,119 @@ for (let i = 0; i < rawArgs.length; i++) {
 
 const projectName = positional[0]
 
+// ── Terminal styling (zero deps: raw ANSI; honors NO_COLOR, off when piped) ──
+const tty = Boolean(stdin.isTTY && stdout.isTTY)
+const noColor = Boolean(env.NO_COLOR) || !tty
+const C = {
+	reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
+	red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m',
+	cyan: '\x1b[36m', magenta: '\x1b[35m', gray: '\x1b[90m',
+}
+const paint = (color, text) => (noColor ? String(text) : `${C[color]}${text}${C.reset}`)
+const bold = (text) => (noColor ? String(text) : `${C.bold}${text}${C.reset}`)
+const dim = (text) => (noColor ? String(text) : `${C.dim}${text}${C.reset}`)
+
+const TEMPLATES = [
+	{ name: 'starter', description: 'Minimal Vesk app — pages, layouts, routing, sample API routes' },
+	{ name: 'shared-php', description: 'PHP shared hosting + SlintORM + SQLite — deploys to cPanel (PHP target)' },
+	{ name: 'complete', description: 'Fully configured app — SlintORM + SQLite, API routes, pages, ready to run (Node-first)' },
+]
+const TEMPLATE_NAMES = TEMPLATES.map((t) => t.name)
+
+function printUsage() {
+	console.error('Usage: npx create-vesk@latest <project-name> [--template <name>]')
+	console.error('')
+	console.error(`  ${bold('Templates:')}`)
+	for (const t of TEMPLATES) {
+		console.error(`    ${paint('cyan', t.name.padEnd(12))} ${dim(t.description)}`)
+	}
+}
+
+function printBanner() {
+	console.log('')
+	console.log(`  ${paint('magenta', '✦')} ${bold(paint('magenta', 'vesk'))} ${dim('· the compiler-first full-stack framework')}`)
+	console.log(dim(`  Scaffolding ${bold(projectName)} in this directory.`))
+	console.log('')
+}
+
 if (!projectName || templateArg === 'help') {
-	console.error('Usage: npx create-vesk@latest <project-name> [--template <starter|shared-php|shared-php-node>]')
+	printUsage()
 	exit(projectName ? 0 : 1)
 }
 
-const TEMPLATES = ['starter', 'shared-php', 'shared-php-node']
-
 async function chooseTemplate() {
 	if (templateArg) {
-		if (!TEMPLATES.includes(templateArg)) {
-			console.error(`Error: unknown template "${templateArg}". Choose starter, shared-php, or shared-php-node.`)
+		if (!TEMPLATE_NAMES.includes(templateArg)) {
+			console.error(`${paint('red', 'Error:')} unknown template "${templateArg}". Choose ${TEMPLATE_NAMES.join(', ')}.`)
 			exit(1)
 		}
 		return templateArg
 	}
 
-	if (!stdin.isTTY || !stdout.isTTY) return 'starter'
+	if (!tty) return 'starter'
 
-	const rl = createInterface({ input: stdin, output: stdout })
-	try {
-		const answer = (await rl.question('\n  Choose a template:\n    1. starter (default)\n    2. shared-php — PHP shared hosting + SlintORM + SQLite (PHP target)\n    3. shared-php-node — same as shared-php, PHP build commented out\n\n  Template [1]: ')).trim()
-		if (!answer || answer === '1' || answer.toLowerCase() === 'starter') return 'starter'
-		if (answer === '2' || answer.toLowerCase() === 'shared-php') return 'shared-php'
-		if (answer === '3' || answer.toLowerCase() === 'shared-php-node') return 'shared-php-node'
-		console.error(`Error: unknown template "${answer}".`)
-		exit(1)
-	} finally {
-		rl.close()
+	printBanner()
+
+	let selected = 0
+	const width = Math.max(48, stdout.columns || 80)
+	const menuLines = () => {
+		const out = [
+			`  ${bold('Choose a template')} ${dim('· ↑/↓ move · enter confirm · 1-3 jump · ctrl+c quit')}`,
+			'',
+		]
+		for (let i = 0; i < TEMPLATES.length; i++) {
+			const t = TEMPLATES[i]
+			const isSelected = i === selected
+			let description = t.description
+			const budget = width - 14
+			if (description.length > budget) description = `${description.slice(0, budget - 1)}…`
+			const marker = isSelected ? paint('green', '❯') : ' '
+			const label = isSelected ? bold(t.name) : t.name
+			out.push(`  ${marker} ${dim(`${i + 1}.`)} ${label} ${dim(`— ${description}`)}`)
+		}
+		return out
 	}
+
+	let drawn = 0
+	const redraw = () => {
+		if (drawn > 0) stdout.write(`\x1b[${drawn}A\x1b[J`)
+		const lines = menuLines()
+		for (const line of lines) console.log(line)
+		drawn = lines.length
+	}
+	redraw()
+
+	emitKeypressEvents(stdin)
+	const picked = await new Promise((resolve) => {
+		const onKey = (str, key) => {
+			const name = key && key.name
+			if (name === 'up') {
+				selected = (selected - 1 + TEMPLATES.length) % TEMPLATES.length
+				redraw()
+			} else if (name === 'down') {
+				selected = (selected + 1) % TEMPLATES.length
+				redraw()
+			} else if (name === 'return' || name === 'enter') {
+				stdin.off('keypress', onKey)
+				resolve(TEMPLATES[selected].name)
+			} else if (str >= '1' && str <= String(TEMPLATES.length)) {
+				stdin.off('keypress', onKey)
+				resolve(TEMPLATES[Number(str) - 1].name)
+			} else if (name === 'c' && key && key.ctrl) {
+				stdin.off('keypress', onKey)
+				resolve(null)
+			}
+		}
+		stdin.on('keypress', onKey)
+	})
+
+	if (picked === null) {
+		console.log('')
+		console.log(`  ${paint('yellow', 'Cancelled.')}`)
+		exit(130)
+	}
+	console.log('')
+	return picked
 }
 
 const template = await chooseTemplate()
@@ -859,9 +943,11 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 			'db:generate': 'slintorm generate',
 			'db:migrate': 'slintorm migrate',
 			'db:setup': 'npm run db:generate && npm run db:migrate',
-			'build:php': 'npm run db:generate && vesk build --target php',
-			'start:php': 'vesk start --target php',
-			'deploy:php': 'npm run build:php && vesk deploy --target php --zip --skip-build',
+			...(phpTarget ? {
+				'build:php': 'npm run db:generate && vesk build --target php',
+				'start:php': 'vesk start --target php',
+				'deploy:php': 'npm run build:php && vesk deploy --target php --zip --skip-build',
+			} : {}),
 		},
 		dependencies: {
 			'@vesk/compiler': '^0.13.4',
@@ -871,7 +957,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 			'@vesk/adapter': '^0.13.4',
 			'@vesk/plugin-tailwind': '^0.13.4',
 			slintorm: '^1.10.2',
-			'slintorm-php': '^0.1.0',
+			...(phpTarget ? { 'slintorm-php': '^0.1.0' } : {}),
 		},
 		devDependencies: {
 			tailwindcss: '^4.0.0',
@@ -887,19 +973,12 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 			`\t\tphp: { minimumVersion: '8.2' },`,
 			`\t},`,
 		]
-		: [
-			`\t// Uncomment to build for PHP shared hosting:`,
-			`\t// deployment: {`,
-			`\t// \ttarget: 'php',`,
-			`\t// \toutput: 'dist-php',`,
-			`\t// \tphp: { minimumVersion: '8.2' },`,
-			`\t// },`,
-		];
+		: [];
 
 	writeFileSync(join(targetDir, 'vesk.config.ts'), [
 		`import { defineConfig, preset } from '@vesk/compiler'`,
 		`import tailwindcss from '@vesk/plugin-tailwind'`,
-		`import { slintormPhp } from 'slintorm-php'`,
+		...(phpTarget ? [`import { slintormPhp } from 'slintorm-php'`] : []),
 		``,
 		`export default defineConfig({`,
 		`\tappDir: './app',`,
@@ -910,7 +989,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		...deploymentLines,
 		`\tplugins: [`,
 		`\t\ttailwindcss({ entry: 'app/global.css', appDir: 'app' }),`,
-		`\t\tslintormPhp() as unknown as import('@vesk/types').VeskPlugin,`,
+		...(phpTarget ? [`\t\tslintormPhp() as unknown as import('@vesk/types').VeskPlugin,`] : []),
 		`\t],`,
 		`});`,
 		'',
@@ -938,7 +1017,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 			},
 		},
 		include: ['**/*.vsk', '**/*.js', '**/*.ts'],
-		exclude: ['node_modules', '.vesk', 'dist-php'],
+		exclude: ['node_modules', '.vesk', ...(phpTarget ? ['dist-php'] : [])],
 	}, null, 2) + '\n')
 
 	writeFileSync(join(targetDir, 'slintorm.config.js'), [
@@ -1028,10 +1107,18 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		`// Resolve the database the same way slintorm.config.js does for the CLI:`,
 		`// DATABASE_URL (or legacy VESK_DB_DSN) with an optional DB_DRIVER override,`,
 		`// defaulting to the local SQLite file. The \`sqlite:\` scheme is stripped`,
-		`// because the Node adapter treats databaseUrl as a bare filename, while the`,
-		`// PHP runtime accepts both forms. Without this, ORMManager falls back to`,
-		`// \`:memory:\` and every dev write vanishes (and resets on each _events HMR`,
-		`// reload). Must stay PHP-compilable: no globalThis, no Node builtins.`,
+		...(phpTarget
+			? [
+				`// because the Node adapter treats databaseUrl as a bare filename, while the`,
+				`// PHP runtime accepts both forms. Without this, ORMManager falls back to`,
+				`// \`:memory:\` and every dev write vanishes (and resets on each _events HMR`,
+				`// reload). Must stay PHP-compilable: no globalThis, no Node builtins.`,
+			]
+			: [
+				`// because the Node adapter treats databaseUrl as a bare filename. Without`,
+				`// this, ORMManager falls back to \`:memory:\` and every dev write vanishes`,
+				`// (and resets on each _events HMR reload).`,
+			]),
 		`export async function onStart(ctx: ServerEventContext) {`,
 		`	const env = process.env;`,
 		`	const url = env.DATABASE_URL || env.VESK_DB_DSN || 'sqlite:./storage/database.sqlite';`,
@@ -1093,12 +1180,14 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		``,
 		`component Home {`,
 		`\t<Head>`,
-		`\t\t<title>${pkgName} — Shared PHP + SlintORM</title>`,
+		`\t\t<title>${pkgName} — ${phpTarget ? 'Shared PHP + SlintORM' : 'Vesk + SlintORM'}</title>`,
 		`\t</Head>`,
 		`\tconst users = useFetch<User[]>('/api/users', { key: 'users' });`,
-		`\t<h1 class="text-3xl font-bold mb-2">Shared hosting, no Node at runtime</h1>`,
+		`\t<h1 class="text-3xl font-bold mb-2">${phpTarget ? 'Shared hosting, no Node at runtime' : 'Full-stack, ready to run'}</h1>`,
 		`\t<p class="text-slate-600 mb-8">`,
-		`\t\tThis page, its API routes and SlintORM queries run natively in PHP.`,
+		...(phpTarget
+			? [`\t\tThis page, its API routes and SlintORM queries run natively in PHP.`]
+			: [`\t\tThis page, its API routes and SlintORM queries run on the Vesk Node runtime.`]),
 		`\t\tThe default database is SQLite; change the environment for MySQL or PostgreSQL.`,
 		`\t</p>`,
 		`\t<section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">`,
@@ -1127,7 +1216,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		`\t</section>`,
 		`\t<div class="mt-6 text-sm text-slate-500">`,
 		`\t\t<p>Quick start: <code>npm run db:setup</code>, then <code>npm run dev</code>.</p>`,
-		`\t\t<p>PHP build: <code>npm run build:php</code> → <code>dist-php/</code>.</p>`,
+		...(phpTarget ? [`\t\t<p>PHP build: <code>npm run build:php</code> → <code>dist-php/</code>.</p>`] : []),
 		`\t</div>`,
 		`}`,
 		'',
@@ -1177,10 +1266,14 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 	].join('\n'))
 
 	writeFileSync(join(targetDir, '.env.example'), [
-		`# Copy to .env.local for local overrides, or configure these in your host panel.`,
+		...(phpTarget
+			? [`# Copy to .env.local for local overrides, or configure these in your host panel.`]
+			: [`# Copy to .env.local for local overrides.`]),
 		``,
 		`# Canonical database configuration. Use an absolute SQLite path for a`,
-		`# database that must survive redeploys outside dist-php/.`,
+		...(phpTarget
+			? [`# database that must survive redeploys outside dist-php/.`]
+			: [`# database that must survive redeploys.`]),
 		`DATABASE_URL=sqlite:storage/database.sqlite`,
 		`# DB_DRIVER=sqlite`,
 		``,
@@ -1208,7 +1301,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 	writeFileSync(join(targetDir, '.gitignore'), [
 		`node_modules/`,
 		`dist/`,
-		`dist-php/`,
+		...(phpTarget ? [`dist-php/`] : []),
 		`.vesk/`,
 		`.vsk-cache/`,
 		`*.log`,
@@ -1226,7 +1319,9 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 	writeFileSync(join(targetDir, 'README.md'), [
 		`# ${pkgName}`,
 		'',
-		`A Vesk app preconfigured for PHP shared hosting, with SlintORM and SQLite.`,
+		...(phpTarget
+			? [`A Vesk app preconfigured for PHP shared hosting, with SlintORM and SQLite.`]
+			: [`A fully configured Vesk app — SlintORM + SQLite, Node-first, ready to run.`]),
 		'',
 		`## Quick start`,
 		'',
@@ -1238,61 +1333,88 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		'',
 		`Open http://localhost:3000. The default database is \`storage/database.sqlite\`.`,
 		'',
-		`## PHP build`,
-		'',
-		'```bash',
-		`npm run build:php      # dist-php/ + dist-php/storage/database.sqlite`,
-		`npm run start:php      # run the PHP build locally`,
-		`npm run deploy:php     # vesk-php-deploy.zip`,
-		'```',
-		'',
-		`Upload the **contents of \`dist-php/\`** to \`public_html/\` or another document`,
-		`root. Keep \`.htaccess\`; on nginx use:`,
-		'',
-		'```nginx',
-		`try_files $uri $uri/ /index.php?$query_string;`,
-		`location ~* \\.(sqlite|sqlite3|db)$ { deny all; }`,
-		'```',
-		'',
-		`PHP 8.2+ and \`pdo_sqlite\` are required. Node is only used for the build and`,
-		`migrations; the deployed app runs entirely in PHP.`,
-		'',
+		...(phpTarget ? [
+			`## PHP build`,
+			'',
+			'```bash',
+			`npm run build:php      # dist-php/ + dist-php/storage/database.sqlite`,
+			`npm run start:php      # run the PHP build locally`,
+			`npm run deploy:php     # vesk-php-deploy.zip`,
+			'```',
+			'',
+			`Upload the **contents of \`dist-php/\`** to \`public_html/\` or another document`,
+			`root. Keep \`.htaccess\`; on nginx use:`,
+			'',
+			'```nginx',
+			`try_files $uri $uri/ /index.php?$query_string;`,
+			`location ~* \\.(sqlite|sqlite3|db)$ { deny all; }`,
+			'```',
+			'',
+			`PHP 8.2+ and \`pdo_sqlite\` are required. Node is only used for the build and`,
+			`migrations; the deployed app runs entirely in PHP.`,
+			'',
+		] : []),
 		`## SQLite and migrations`,
 		'',
 		`Models live in \`src/models.ts\` and are plain TypeScript interfaces with comment`,
 		`annotations. \`npm run db:generate\` writes \`src/schema/generated.json\`, and`,
 		`\`npm run db:migrate\` applies the schema.`,
 		'',
-		`\`npm run build:php\` also creates a fresh \`dist-php/storage/database.sqlite\``,
-		`with the current schema. The generated \`.htaccess\` denies direct access to`,
-		`database files. For production data, back up the file before redeploying or`,
-		`point \`DATABASE_URL\` at an absolute writable path outside the release`,
-		`directory, e.g. \`DATABASE_URL=sqlite:/var/lib/my-app/database.sqlite\`.`,
+		...(phpTarget ? [
+			`\`npm run build:php\` also creates a fresh \`dist-php/storage/database.sqlite\``,
+			`with the current schema. The generated \`.htaccess\` denies direct access to`,
+			`database files. For production data, back up the file before redeploying or`,
+			`point \`DATABASE_URL\` at an absolute writable path outside the release`,
+			`directory, e.g. \`DATABASE_URL=sqlite:/var/lib/my-app/database.sqlite\`.`,
+		] : [
+			`For production data, point \`DATABASE_URL\` at an absolute writable path,`,
+			`e.g. \`DATABASE_URL=sqlite:/var/lib/my-app/database.sqlite\`.`,
+		]),
 		'',
 		`## Environment`,
 		'',
 		`Use \`DATABASE_URL\` as the canonical setting; \`DB_DRIVER\` is optional and only`,
-		`needed when the URL scheme is ambiguous. The PHP runtime also reads legacy`,
-		`\`VESK_DB_DSN\`, \`VESK_DB_USER\` and \`VESK_DB_PASS\` remain supported.`,
+		...(phpTarget
+			? [
+				`needed when the URL scheme is ambiguous. The PHP runtime also reads legacy`,
+				`\`VESK_DB_DSN\`, \`VESK_DB_USER\` and \`VESK_DB_PASS\` remain supported.`,
+			]
+			: [
+				`needed when the URL scheme is ambiguous. Legacy \`VESK_DB_DSN\`, \`VESK_DB_USER\``,
+				`and \`VESK_DB_PASS\` remain supported.`,
+			]),
 		'',
-		`Set secrets in the hosting panel or a non-public \`.env\`; never commit them.`,
+		...(phpTarget
+			? [`Set secrets in the hosting panel or a non-public \`.env\`; never commit them.`]
+			: [`Set secrets in a non-public \`.env\`; never commit them.`]),
 		'',
 		`## API`,
 		'',
 		`- \`GET /api/users\` — list users`,
 		`- \`POST /api/users\` — create \`{ "name": "...", "email": "..." }\``,
 		'',
-		`The route uses \`new ORMManager<Models>()\` with the generated schema on PHP`,
-		`and the local \`slintorm.config.js\` on Node.`,
+		...(phpTarget
+			? [
+				`The route uses \`new ORMManager<Models>()\` with the generated schema on PHP`,
+				`and the local \`slintorm.config.js\` on Node.`,
+			]
+			: [`The route uses the generated schema with the local \`slintorm.config.js\`.`]),
 		'',
 		`## Agents`,
 		'',
-		`Read \`AGENTS.md\` before editing. It contains the Vesk and shared-hosting`,
-		`contract for this project.`,
+		...(phpTarget
+			? [
+				`Read \`AGENTS.md\` before editing. It contains the Vesk and shared-hosting`,
+				`contract for this project.`,
+			]
+			: [
+				`Read \`AGENTS.md\` before editing. It contains the Vesk and SlintORM`,
+				`contract for this project.`,
+			]),
 		'',
 	].join('\n'))
 
-	writeFileSync(join(targetDir, 'AGENTS.md'), [
+	const agentsLines = phpTarget ? [
 		`# AGENTS.md — Vesk shared PHP + SlintORM contract`,
 		'',
 		`> STOP. This is Vesk, not React or Next.js. Read before editing; this file wins.`,
@@ -1357,26 +1479,81 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		'',
 		`Keep this file authoritative for AI agents working in this repository.`,
 		'',
-	].join('\n'))
+	] : [
+		`# AGENTS.md — Vesk + SlintORM contract (Node-first)`,
+		'',
+		`> STOP. This is Vesk, not React or Next.js. Read before editing; this file wins.`,
+		``,
+		`## BLOCKING RULES`,
+		'',
+		`- NEVER use React/Next/Vue/Solid idioms, hooks, packages, or mental models.`,
+		`- ALWAYS use \`.vsk\`, \`component\`, Vesk runtime APIs, and file-based routes.`,
+		`- REJECT: \`useState\`, \`useEffect\`, \`useMemo\`, \`useRef\`, \`useContext\`, \`React.FC\`,`,
+		`  \`'use client'\`, \`getServerSideProps\`, imports from \`react\` or \`next\`.`,
+		`- REJECT: \`const [x, setX] = track(...)\`, \`setX(...)\`, \`batch()\`, \`req.form()\`.`,
+		`- REQUIRED: \`const &[x] = track(initial)\`; assign \`x = value\` or \`x++\`.`,
+		`- NEVER put secrets in \`app/\`, \`public/\`, or committed \`.env\` files.`,
+		`- VERIFY: \`npx vesk typecheck\` and the API smoke test.`,
+		``,
+		`## DATABASE`,
+		'',
+		`- Default database is SQLite at \`storage/database.sqlite\` (local dev).`,
+		`- Use \`DATABASE_URL\` for other drivers (MySQL/PostgreSQL/MongoDB/PostgREST);`,
+		`  \`DB_DRIVER\` is optional and only needed when the URL scheme is ambiguous.`,
+		`  Legacy \`VESK_DB_DSN\`, \`VESK_DB_USER\` and \`VESK_DB_PASS\` remain supported.`,
+		`- Keep \`slintorm.config.js\`, \`src/models.ts\`, and \`src/schema/generated.json\` in sync.`,
+		`- \`app/_events.ts\` registers models and seeds \`db\` into request locals.`,
+		`- \`src/vesk-locals.d.ts\` augments \`VeskLocals\` for typed \`req.get('db')\`.`,
+		`- API handlers read \`const db = req.get('db')\`; no ORM imports or DB helpers are needed.`,
+		'',
+		`## COMMANDS`,
+		'',
+		'```bash',
+		`npm run db:setup     # generate schema + local SQLite`,
+		`npm run dev          # Vesk dev server (Node)`,
+		`npm run typecheck`,
+		'```',
+		'',
+		`## FILES`,
+		'',
+		'```',
+		`app/page.vsk              home page; fetches /api/users`,
+		`app/layout.vsk            root layout`,
+		`app/api/users/route.ts    GET/POST users through SlintORM`,
+		`src/models.ts             annotated SlintORM models`,
+		`slintorm.config.js        local Node SQLite config`,
+		`vesk.config.ts            Vesk config`,
+		'```',
+		'',
+		`## COMPLETION GATE`,
+		'',
+		`- [ ] No rejected React/Next pattern remains.`,
+		`- [ ] \`npm run typecheck\` passes.`,
+		`- [ ] API changes were tested against SQLite through the Node dev server.`,
+		'',
+		`Keep this file authoritative for AI agents working in this repository.`,
+		'',
+	]
+	writeFileSync(join(targetDir, 'AGENTS.md'), agentsLines.join('\n'))
 }
 
 if (template === 'shared-php') {
 	scaffoldSharedPhp({ phpTarget: true })
-} else if (template === 'shared-php-node') {
+} else if (template === 'complete') {
 	scaffoldSharedPhp({ phpTarget: false })
 } else {
 	scaffoldStarter()
 }
 
+console.log(`  ${paint('green', '✔')} ${bold(pkgName)} ${dim(`created — ${template} template`)}`)
 console.log('')
-console.log(`  ${pkgName} created successfully (${template})!`)
-console.log('')
-console.log(`  cd ${projectName}`)
-console.log('  npm install')
-if (template === 'shared-php' || template === 'shared-php-node') {
-	console.log('  npm run db:setup')
-	console.log('  npm run dev')
-} else {
-	console.log('  npm run dev')
+console.log(`  ${bold('Next steps:')}`)
+console.log(`    ${paint('cyan', `cd ${projectName}`)}`)
+console.log(`    ${paint('cyan', 'npm install')}`)
+if (template === 'shared-php' || template === 'complete') {
+	console.log(`    ${paint('cyan', 'npm run db:setup')}`)
 }
+console.log(`    ${paint('cyan', 'npm run dev')}`)
+console.log('')
+console.log(dim('  Docs: https://vesk.dev'))
 console.log('')
