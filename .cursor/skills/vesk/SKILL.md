@@ -11,9 +11,13 @@ description: >-
   (Form/Field/defineAction/validators), when writing API routes
   (app/api/**/route.ts, VeskRequest/VeskResponse, cookies, validation,
   webhooks, CORS), when configuring middleware, security, SSG, or ISR in
-  vesk.config.ts, and when running Vesk CLI commands (dev/build/start/
-  typecheck/seo/init). Prefers statement mode; never invents APIs not
-  documented here. Use ONLY for Vesk/.vsk work, not generic web/react code.
+  vesk.config.ts, deployment targets (node/edge/static/php — `vesk build
+  --target`, `vesk deploy`, shared-hosting PHP packages), SlintORM database
+  wiring (`slintorm.config.js`, `app/_events.ts` db seeding, DATABASE_URL /
+  DB_DRIVER, typed `req.get('db')` locals), and when running Vesk CLI
+  commands (dev/build/start/deploy/typecheck/seo/init). Prefers statement
+  mode; never invents APIs not documented here. Use ONLY for Vesk/.vsk
+  work, not generic web/react code.
 ---
 
 # Vesk — Compiler-First Framework
@@ -50,14 +54,21 @@ npm run dev          # http://localhost:3000
 ## CLI (`@vesk/vesk-cli`)
 
 ```
-vesk build [--platform <name>] [--seo] [--strict] [--skip-split]
+vesk build [--target node|edge|static|php] [--platform <name>] [--seo] [--strict] [--skip-split]
+vesk deploy --target static|php [--zip] [--out <file>] [--skip-build]
 vesk seo [--strict]
 vesk typecheck [--no-strict]      # tsc-in-.vsk, strict by default
-vesk start [-p 3000]              # production server; needs a build
-vesk dev [-p 3000] [-H 127.0.0.1]
+vesk start [-p 3000] [--target php]  # node prod server for .vesk/; php -S for dist-php/
+vesk dev [-p 3000] [-H 127.0.0.1] [port]
 vesk init                         # create src/global.css if missing
 vesk migrate [--dry-run] [--list] [--from <v>] [--to <v>] [--<codemod-id>]
 ```
+
+`--target` chooses the runtime/package (node|edge|static|php); `--platform`
+selects a provider artifact shape for node/edge builds — separate options.
+`vesk deploy` builds the selected target then packages the output directory;
+`--skip-build` packages what already exists (useful when the build already
+ran and created a database). Zip creation requires `python3`.
 
 - `dev`: loads `.env` then `.env.local`; serves SSR pages, `/api/*`, server
   actions (`/_vesk/action/:id`), client bundle (`/_vesk/client.js`), static
@@ -222,17 +233,26 @@ component Profile(props: { user: User }) {
 
 Statements the compiler understands:
 
-| Statement | Becomes |
+| Statement (exact syntax) | Becomes |
 | --- | --- |
 | Bare JSX / fragment | rendered markup, tracked for hydration |
 | `{expr}` container | dynamic region (`.map()` → list region) |
-| `if` / `else if` / `else` | conditional region |
-| `for…of`, `for…in`, classic `for`, `while`, `do…while` | loop region |
-| `switch` (+ break/default) | switch region |
-| `try` / `catch` | error region; catch variable usable inside |
+| `if (cond) { … } else if (other) { … } else { … }` | conditional region |
+| `for (const item of items) { … }` | loop region |
+| `for (const key in obj) { … }` | loop region |
+| `for (let i = 0; i < n; i++) { … }` | loop region |
+| `while (cond) { … }` / `do { … } while (cond)` | loop region |
+| `switch (value) { … }` (+ `break`/`default`) | switch region |
+| `try { … } catch (e) { … }` | error region; catch variable usable inside |
 | `return (<jsx>)` | guard-clause early exit (see below) |
 | `let &[x] = track(v)` | reactive state declaration |
 | other declarations/calls | preserved as-is |
+
+Each row above is one distinct supported form, written in its exact syntax.
+**Loop clauses are separated by semicolons, never commas** — the extended
+form is `for (const item of items; key item.id; index i) { … }`. Writing
+`for (const item of items, key item.id)` (a comma before `key`) is a syntax
+error; do not mix the table's list rows into one loop header.
 
 **Cannot** declare a `class` inside a component body.
 
@@ -737,6 +757,12 @@ as a JSON-escaped data script; hydration reads it without refetching. Failed
 SSR fetches memoize per render token; explicit `refresh()` bypasses. Relative
 URLs resolve against the current request URL.
 
+The PHP target embeds the same handoff: every server-resolved `useFetch` value
+is recorded under its resource key (`options.key ?? url`) and `ssr_document`
+writes `globalThis.__vsk_ssr_data = {...}` into the head — client resources
+with a matching key settle from the payload instead of refetching. Keys must
+match between the server call and the client `useFetch` (same `key` option).
+
 ## Forms & Server Actions
 
 Progressive-enhancement: work without JS (native POST + server-rendered
@@ -892,9 +918,10 @@ export async function GET(req: VeskRequest) {
 		.cors({ origin: 'https://app.example.com', methods: 'GET,POST' });
 }
 
-export async function POST(req) {
-	const body = await req.json();
-	return VeskResponse.json({ received: body });
+export async function POST(req: VeskRequest) {
+	type HelloBody = { message: string };
+	const body = await req.json<HelloBody>();
+	return VeskResponse.json<{ received: HelloBody }>({ received: body });
 }
 ```
 
@@ -931,7 +958,7 @@ trustProxy), `protocol`, `hostname`, `await req.body` (lazy parse),
 
 ### VeskResponse builders
 
-`VeskResponse.json/html/redirect(url, status=307)/rewrite(url)/next()`.
+`VeskResponse.json<Type>()/html/redirect(url, status=307)/rewrite(url)/next()`.
 Chain: `.setStatus(n).setCookie(name,val,opts).clearCookie(name).redirect(url, status=302)
 .setCsp(policy|false).setSecurityHeader(name,val|false).cache(ttlSeconds).noCache()
 .cors({origin,methods,headers,credentials}).build()`. The instance `redirect()`
@@ -1067,9 +1094,11 @@ Rules:
 - Returning a `Response` without `next()` short-circuits; the page/API handler
   never runs.
 - `next('/new-path')` rewrites the URL for the rest of the chain and re-matches
-  it: API→API, API→page and page→page rewrites are supported. Return
-  `next(target)` or its downstream response. The browser URL stays unchanged;
-  use `ctx.redirect()` to change it.
+  it: API→API, API→page, page→page and page→API rewrites are supported, in dev
+  and production. The target's own middleware does not run twice; the source
+  chain owns the onion and post-processes the response. Return `next(target)` or
+  its downstream response. The browser URL stays unchanged; use `ctx.redirect()`
+  to change it.
 - Locals set via `ctx.set()` are visible during SSR (`locals()`) and in API
   handlers.
 - Helpers are optional in the public type for backward compatibility but are
@@ -1079,12 +1108,14 @@ Rules:
 ### MiddlewareContext
 
 `MiddlewareContext<L>` has `request`, `params`, `url`, `locals`, `cookies`
-(request cookie record), `set`/`get`, and an optional property fallback into
-locals (`ctx.user === ctx.locals.user`). Typed helpers:
+(cookie jar; read with `cookies.get(name)` or direct record access),
+`set`/`get`, and an optional property fallback into locals
+(`ctx.user === ctx.locals.user`). Typed helpers:
 
 | Member | Behavior |
 |---|---|
-| `cookie(name)` | Read one request cookie (`ctx.cookies[name]`). |
+| `cookies.get(name)` | Read one request cookie (canonical; `ctx.cookies[name]` is also supported). |
+| `cookie(name)` | Legacy alias for `cookies.get(name)`. |
 | `getHeader(name)` | Read a request header. |
 | `header(name, value)` | Queue a header on the final response; applies to SSR, API and short-circuit responses. |
 | `status(code)` / `json(body)` / `text(body)` / `html(body)` | Build a response. |
@@ -1162,7 +1193,8 @@ APIs (`Request`, `Response`, `Headers`, `URL`, `crypto`), not `fs`/`path`/`http`
 
 - Read: `cookies()` (CookieStore → `get/getAll/toString`). Server reads
   `Cookie` header via ambient context; browser falls back to `document.cookie`.
-  Middleware: `ctx.cookies` is a plain record — use `ctx.cookie('sid')`.
+  Middleware: use `ctx.cookies.get('sid')`; direct `ctx.cookies['sid']` and
+  the legacy `ctx.cookie('sid')` alias also work.
 - Write: `VeskResponse.setCookie(name, value, opts)` — defaults httpOnly+secure
   ON, sameSite Lax, path `/`. `.clearCookie(name)` → maxAge 0.
 - Signed: HMAC-SHA256 helpers above.
@@ -1197,6 +1229,11 @@ pre-seeded into every request's `locals`.
   failure (a reporting outage must not take down a page that was already
   failing); one failing hook does not stop the others; and one request is
   never reported twice.
+- `_events.ts` may import local modules (e.g. `../src/schema/generated`):
+  dev bundles the file with esbuild before importing it, so extensionless
+  relative imports resolve; the PHP build compiles the whole import graph to
+  standalone PHP (circular imports fail loudly). Keep the file free of
+  `globalThis` and Node built-ins — `process.env` is supported on both.
 
 ## Testing components (`@vesk/testing`)
 
@@ -1274,10 +1311,12 @@ Presets: `preset('production')` (the strict security defaults),
 Compose: `preset('production', { trustProxy: true })`.
 
 Normalization: unknown preset names throw; `md.html` ∈
-escape|allow|allowlist; plugins must have name + ≥1 hook (`onCSS`,
-`onFileWatch`, `onTransformJS`, `onBuildStart`, `onBuildEnd`, `onRequest`,
-`onStart`, `onStop`, `onError`) or
-a non-empty `provides` record. A broken prod config **fails closed** (secure
+escape|allow|allowlist; plugins must have name + ≥1 recognized hook
+(`onCSS`, `onFileWatch`, `onTransformJS`, `onBuildStart`, `onBuildEnd`,
+`onRequest`, `onStart`, `onStop`, `onHead`, `onHtml`, `php` — object or
+function) or a non-empty `provides` record, otherwise the plugin "will never
+be called" and the config fails. (`onError` also runs at request time but is
+not part of the recognized-hook check.) A broken prod config **fails closed** (secure
 defaults + loud warning). Config load order: `.env` → `.env.local` →
 `vesk.config.js` (preferred over `.ts`, transpiled, `@vesk/compiler` globals
 injected) → `defineConfig()` → `validateConfig()`.
@@ -1370,6 +1409,163 @@ import { Show, For, Switch, Match } from '@vesk/runtime';
 - Consider importing `Md`/`Image`/`Portal`/`Experiment` explicitly if not on
   the auto-import list (check the Components auto-import section above).
 
+## Deployment Targets
+
+`vesk build --target <node|edge|static|php>` chooses the runtime/package;
+`--platform <name>` selects a provider artifact shape for node/edge builds —
+they are separate options. `vesk deploy --target static|php [--zip] [--out <file>]
+[--skip-build]` builds the selected target then packages the output directory
+(`--skip-build` packages what already exists; zip creation requires `python3`).
+
+```ts
+export default defineConfig({
+  deployment: {
+    target: 'php',        // node | edge | static | php
+    basePath: '/',        // '/subdir' when hosted under a subpath
+    output: 'dist-php',   // optional output directory
+    trailingSlash: 'ignore',
+    php: { minimumVersion: '8.2' },
+    static: { spaFallback: true },
+  },
+});
+```
+
+CLI `--target` overrides config.
+
+| Capability | node | edge | static | php |
+|---|---|---|---|---|
+| Vesk SSR runtime | yes | yes | prerendered only | yes |
+| Client hydration/assets | yes | yes | yes | yes |
+| TS API routes (`app/api`) | yes | yes | no runtime API | yes (compiled to PHP) |
+| Dynamic SSR without prerender | yes | yes | no | yes |
+| Middleware / server actions | yes | yes | no | yes |
+| DB access | Node drivers | edge-compatible | n/a | PDO + SlintORM transports |
+
+Static output (`dist-static/`): prerendered route HTML, `assets/`, public
+files, `vesk-static-manifest.json`, `.htaccess`/`_redirects`/`nginx.conf.example`.
+Build forces SSG for routable pages; dynamic routes ship only when prerendered
+(`getStaticPaths`).
+
+## PHP Shared Hosting (`--target php`)
+
+Output `dist-php/` (configurable) — upload its contents to the document root
+(`public_html` on cPanel; keep `.htaccess`; nginx needs
+`try_files $uri $uri/ /index.php?$query_string;`):
+
+- `index.php` front controller + `.htaccess` rewrite
+- `vesk/runtime/bootstrap.php` — request parsing, headers/cookies, JSON/form
+  bodies, routing, dispatch
+- compiled SSR pages (`vesk/ssr/`), API routes, route middleware, server
+  actions (`vesk/actions.php`), and `_events.ts` lifecycle hooks
+- `vesk/manifest.php`, config/route manifests, prerendered HTML
+- `vesk/slintorm/runtime.php` + generated schema when the `slintorm-php`
+  plugin is enabled; hashed client assets + public files
+
+Health check: HTTP `/__vesk/health` or `php vesk/runtime/bootstrap.php --check`.
+
+Rules:
+
+- PHP 8.2+; the host needs the PDO extension for the chosen database (plus
+  `curl` for outbound `fetch`, `ext-mongodb` for MongoDB).
+- **Node built-ins cannot run at request time.** API routes, middleware,
+  server actions, and `_events.ts` are compiled to PHP by Vesk — use Web
+  APIs and Vesk server helpers, never `node:fs`/`node:path`/other Node-only
+  code. `process.env` is supported: it compiles to the PHP runtime equivalent.
+- Keep SQLite/cache directories writable and outside the public document root.
+- `vesk build --target php` **recreates `dist-php/storage/database.sqlite`** —
+  live SQLite data must use an absolute `DATABASE_URL` outside `dist-php/`
+  (or be backed up/restored across deploys). MySQL/PostgreSQL avoid this.
+- **SSR→client data transfer:** server-resolved `useFetch` values are embedded
+  as `globalThis.__vsk_ssr_data` (keyed by `options.key ?? url`), so client
+  resources settle from the payload on hydration instead of refetching — the
+  server and client calls must use the same `key`.
+
+## SlintORM & Database Wiring
+
+The shared PHP + SlintORM stack (create-vesk `shared-php` / `shared-php-node`
+templates) keeps one `_events.ts` that works on both Node and PHP:
+
+```
+src/models.ts                 annotated interfaces (@auto, @length, @unique,
+                              @json, @softDelete, not null, nullable…)
+src/register.ts               orm.defineModel<User>("user", "User") — the schema
+                              generator reads these calls
+src/schema/generated.ts|json  generated by `slintorm generate`
+slintorm.config.js            CLI (generate/migrate) DB resolution
+app/_events.ts                runtime DB seeding for both targets
+```
+
+```bash
+npm run db:setup   # slintorm generate + slintorm migrate (local SQLite)
+```
+
+`slintorm.config.js` resolves the CLI database — mirror the same logic in
+`_events.ts`, because the ORM runtime does **not** read the config file:
+
+```js
+const env = globalThis.process?.env ?? {};
+const url = env.DATABASE_URL || 'sqlite:./storage/database.sqlite';
+// scheme → driver map (postgres/mysql/mariadb/sqlite/mongodb/http/https);
+// DB_DRIVER overrides; strip the `sqlite:` scheme — the Node adapter treats
+// databaseUrl as a bare filename, the PHP runtime accepts both forms
+export default { driver, databaseUrl, dir: './src', logs: false };
+```
+
+`app/_events.ts` canonical pattern (PHP-compilable — no `globalThis`, no Node
+built-ins; `process.env` is fine):
+
+```ts
+import type { ServerEventContext } from '@vesk/types';
+import ORMManager from 'slintorm';
+import { schema, type ModelMap } from '../src/schema/generated';
+import { registerModels } from '../src/register';
+
+export async function onStart(ctx: ServerEventContext) {
+  const env = process.env;
+  const url = env.DATABASE_URL || env.VESK_DB_DSN || 'sqlite:./storage/database.sqlite';
+  // …resolve driver (DB_DRIVER override + scheme map), strip the sqlite: scheme…
+  const runtimeSchema = JSON.parse(JSON.stringify(schema));
+  const orm = new ORMManager<ModelMap>({ schema: runtimeSchema, driver, databaseUrl });
+  await registerModels(orm);
+  ctx.set('db', orm.DB);   // server-wide locals, pre-seeded into every request
+}
+```
+
+Without `driver`/`databaseUrl`, SlintORM falls back to `:memory:` — writes
+vanish and reset on every `_events.ts` HMR reload (onStart re-fires).
+
+Typed access — augment `VeskLocals` once (`src/vesk-locals.d.ts`):
+
+```ts
+import type ORMManager from 'slintorm';
+import type { ModelMap } from './src/schema/generated';
+
+declare module '@vesk/types' {
+  interface VeskLocals { db: ORMManager<ModelMap>['DB']; }
+}
+```
+
+Then handlers read `const db = req.get('db')` — no ORM imports in routes.
+
+Environment variables (Node + PHP): `DATABASE_URL` is canonical; `DB_DRIVER`
+only when the scheme is ambiguous; legacy `VESK_DB_DSN`, `VESK_DB_USER`,
+`VESK_DB_PASS`, `VESK_SQLITE_PATH`/`SLINTORM_SQLITE_PATH`, `VESK_MONGO_URI`,
+`VESK_POSTGREST_URL`/`VESK_POSTGREST_KEY`/`VESK_POSTGREST_SCHEMA` remain
+supported. The PHP bootstrap defaults to `sqlite:./storage/database.sqlite`
+(relative to `dist-php/`) when nothing is configured; host env values and
+`dist-php/.env` override the plugin default.
+
+Pitfalls:
+
+- **`@unique` columns are NOT NULL** — SlintORM's migrator makes unique
+  columns NOT NULL even with `@nullable`; a missing value fails the insert
+  with an ORMError. Validate in the route (400) or drop `@unique`.
+- Keep `slintorm.config.js`, `src/models.ts`, and `src/schema/generated.*` in
+  sync — re-run `npm run db:setup` after model changes.
+- `_events.ts` relative imports must be compilable for PHP: the build
+  resolves and inlines the module graph (extensionless imports OK); circular
+  imports and unsupported syntax fail the PHP build loudly.
+
 ## Conventions & Pitfalls (checklist)
 
 - **Statement mode is first-class & preferred for pages.** Cover both modes;
@@ -1403,5 +1599,12 @@ import { Show, For, Switch, Match } from '@vesk/runtime';
   (client keeps the last, SSR keeps the first) — the build warns; rename one.
 - **Namespace member-expressions are not values.** `{UI.max}` and
   `<UI.Sub.Card />` are `V0410`; only `<UI.Card />` resolves.
+- **PHP target: no Node built-ins at request time** — Web APIs / Vesk server
+  helpers only in API routes, middleware, server actions, and `_events.ts`
+  (`process.env` is the supported exception).
+- **SlintORM: `@unique` columns are NOT NULL** — even with `@nullable`;
+  validate the value in the route or drop `@unique`.
+- **`vesk build --target php` recreates `dist-php/storage/database.sqlite`** —
+  live SQLite data needs an absolute `DATABASE_URL` outside `dist-php/`.
 - After editing `packages/compiler/src`, run
   `npx tsx packages/cli/src/build-packages.ts` before probing.
