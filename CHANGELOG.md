@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.14.2 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **compiler:** createElementNS for svg/math elements in client re-renders
+
 ## 0.14.1 — 2026-12-20
 
 _No breaking changes._
