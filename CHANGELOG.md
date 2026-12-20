@@ -2,6 +2,19 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.2 — 2026-12-20
+
+_No breaking changes._
+
+### Features
+
+- **cli:** print network URLs at startup, colorize the startup block
+
+### Fixes
+
+- **adapter:** char-scan the docker range check in networkIPv4Addresses
+- **compiler:** region effects are managed — nested regions survive no-flip reruns
+
 ## 0.15.1 — 2026-12-20
 
 _No breaking changes._
