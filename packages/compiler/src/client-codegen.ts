@@ -1994,6 +1994,8 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
     let effInner = `if (__new === 0) { ${asyncKw}${renderNames[0]}(); }`;
     for (let i = 1; i < chain.length; i++) effInner += ` else if (__new === ${i}) { ${asyncKw}${renderNames[i]}(); }`;
     if (finalRender) effInner += ` else { ${asyncKw}${finalRender}(); }`;
+    // managed=true — see the simple if/else path: the runtime must not
+    // pre-destroy the chain's child blocks on a no-flip re-run.
     const effBody = `effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
         const __new = ${branchInit};
         if (__new !== __iv) {
@@ -2003,7 +2005,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
           ${effInner}
           __iv = __new;
         }
-      });`;
+      }, true);`;
     if (effTarget) {
       ctx.push(`${effTarget}.push((() => {
       let __iv = ${branchSnapshot};
@@ -2103,6 +2105,15 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   ctx.push(`if (${condSnapshot}) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : ''));
 
   const renderBranch = `if (__nv) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : '');
+  // managed=true: the region's child blocks (nested region watchers, text
+  // bindings created during the branch render) are parented to THIS effect's
+  // block. run_block destroys non-branch children before re-running an
+  // unmanaged effect — on a no-flip re-run (the effect is a subscriber to its
+  // own condition's cells, so identity churn wakes it) that destroyed the
+  // nested watchers without recreating them, freezing the nested region
+  // ("LOADING still shown"). The flip path below destroys/recreates the
+  // children explicitly via the effects array, so the runtime pre-destroy is
+  // redundant there and fatal on no-flip runs.
   const effectBody = `effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
       const __nv = !!(${condExpr});
       if (__nv !== __iv) {
@@ -2112,7 +2123,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
         ${renderBranch}
         __iv = __nv;
       }
-    });`;
+    }, true);`;
 
   // A static condition renders once; an effect referencing it would only ever
   // reference statement/loop-local bindings that are out of scope at the flush

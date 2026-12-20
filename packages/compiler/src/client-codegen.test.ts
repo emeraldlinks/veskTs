@@ -3638,9 +3638,14 @@ describe('generated code is valid ESM', () => {
 			}
 		`;
 		for (const [mode, source] of [['expression', expressionSource], ['statement', statementSource]] as const) {
-			bothModes(`region effects are unmanaged so child components are disposed (${mode} mode)`, source, (code) => {
-				expect(code).not.toContain('}, true);');
-				expect(code).not.toContain('}, true)`);');
+			// Region effects are MANAGED: the runtime must not pre-destroy the
+			// region's child blocks on a no-flip re-run — that destroyed nested
+			// region watchers without recreating them and froze the nested
+			// region (the "LOADING still shown" bug). Disposal still happens
+			// explicitly: the flip path destroys the effects array, and parent
+			// destruction cascades through destroy_block.
+			bothModes(`region effects are managed; child components are disposed on flip, not on no-flip reruns (${mode} mode)`, source, (code) => {
+				expect(code).toContain('}, true);');
 				expect(code).toContain('destroy_block');
 			});
 		}
