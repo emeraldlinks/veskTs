@@ -861,8 +861,13 @@ await doBuild();
   // internals are excluded. `handleFileChange` reboots or reloads per kind;
   // anything else (non-API helpers, root scripts) falls through to a full
   // rebuild + reload.
-  const adapterSkipDirs = new Set(['node_modules', '.vesk', 'tarballs', '.git']);
-  const adapterSkipMarkers = ['node_modules/', '.vesk/', 'tmp-vesk-chunk-', 'tmp-vesk-shared-', 'tmp-vesk-mono-'];
+  // Build-output dirs: the recursive project watcher must ignore them, or a
+  // concurrent `vesk build --target php`/`deploy` (which writes artifacts like
+  // .vesk-build-php/server/.events-entry-N.mjs) trips a full client rebuild on
+  // every write — 50-120s each under contention, enough to starve the tree-shake
+  // esbuild into a timeout and fall back to the full runtime.
+  const adapterSkipDirs = new Set(['node_modules', '.vesk', '.vesk-build-php', 'dist-php', 'dist-static', 'tarballs', '.git']);
+  const adapterSkipMarkers = ['node_modules/', '.vesk/', '.vesk-build-php/', 'dist-php/', 'dist-static/', 'tmp-vesk-chunk-', 'tmp-vesk-shared-', 'tmp-vesk-mono-'];
   const adapterScriptExts = ['.mts', '.ts', '.tsx', '.mjs', '.js', '.cjs'];
   const adapterConfigNames = new Set([
     'vesk.config.ts', 'vesk.config.js', 'vesk.config.mjs', 'vesk.config.mts',
