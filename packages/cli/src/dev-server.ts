@@ -547,7 +547,7 @@ export const ROUTE_STRUCTURAL_VSK = new Set([
 // `vesk dev` would write `dist/server.js`, the watcher would see it, and each
 // write would kick off another full rebuild.
 const HMR_SKIP_DIRS = new Set([
-  'node_modules', '.vesk', 'tarballs', '.git',
+  'node_modules', '.vesk', '.vesk-build-php', 'dist-php', 'dist-static', 'tarballs', '.git',
   'dist', 'build', 'coverage', 'out', '.next', '.nuxt', '.output',
   '.svelte-kit', '.turbo', '.cache', '.vercel', '.netlify',
 ]);
@@ -555,7 +555,8 @@ const HMR_SKIP_DIRS = new Set([
 // `packages/foo/dist/index.js` is the same hazard, so the directory names are
 // also matched as path segments.
 const HMR_SKIP_MARKERS = [
-  'node_modules/', '.vesk/', 'tmp-vesk-chunk-', 'tmp-vesk-shared-', 'tmp-vesk-mono-',
+  'node_modules/', '.vesk/', '.vesk-build-php/', 'dist-php/', 'dist-static/',
+  'tmp-vesk-chunk-', 'tmp-vesk-shared-', 'tmp-vesk-mono-',
   '/dist/', '/build/', '/coverage/', '/out/', '/.next/', '/.nuxt/', '/.output/',
   '/.svelte-kit/', '/.turbo/', '/.cache/', '/.vercel/', '/.netlify/',
 ];

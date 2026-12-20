@@ -49,6 +49,19 @@ const ignored: string[] = [
   'packages/foo/build/index.js',
   'packages/foo/out/index.js',
   'vendor/lib/.next/x.js',
+  // Vesk's OWN build/deploy outputs. Same hazard as dist/ above, but the dir
+  // names differ, so a concurrent `vesk build --target php` / `deploy` writes
+  // these (.events-entry-N.mjs, server/events.js, static/public/*, ssr-data.js)
+  // and would retrigger a full rebuild on every write — 50-120s each under
+  // contention, enough to starve the tree-shake esbuild into a timeout.
+  '.vesk-build-php/server/events.js',
+  '.vesk-build-php/server/.events-entry-0.mjs',
+  '.vesk-build-php/static/public/reveal.js',
+  'dist-php/public/ssr-data.js',
+  'dist-php/vesk/static/client.js',
+  'dist-static/index.js',
+  'packages/foo/dist-php/x.js',
+  'packages/foo/dist-static/x.js',
 ];
 for (const p of ignored) {
   assert(classifyHmrWatchPath(p) === 'ignored', `ignored: ${p}`);
