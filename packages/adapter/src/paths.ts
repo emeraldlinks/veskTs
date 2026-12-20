@@ -1,5 +1,6 @@
 import { resolve, sep } from 'node:path';
 import { existsSync, statSync, readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 
 /**
  * Resolves `relPath` against `baseDir` and returns the absolute path ONLY if
@@ -59,6 +60,31 @@ export function isAllowedWsUpgrade(headers: Record<string, unknown>): boolean {
   const a = splitAuthority(originAuth);
   const b = splitAuthority(host.toLowerCase().trim());
   return a.port === b.port && isLoopback(a.hostname) && isLoopback(b.hostname);
+}
+
+/**
+ * Non-internal IPv4 addresses of this host — the URLs other devices on the
+ * network use to reach a server bound to 0.0.0.0. Virtual/bridge ranges
+ * (docker 172.16-31, libvirt 192.168.122, link-local 169.254) are skipped so
+ * the headline address is the one a human would actually open. `interfaces`
+ * is injectable for tests.
+ */
+export function networkIPv4Addresses(
+  interfaces: Record<string, Array<{ family: string | number; internal: boolean; address: string }> | undefined> = networkInterfaces(),
+): string[] {
+  const out: string[] = [];
+  for (const addrs of Object.values(interfaces)) {
+    for (const a of addrs || []) {
+      const family = String(a.family);
+      if ((family !== 'IPv4' && family !== '4') || a.internal) continue;
+      const ip = a.address;
+      if (ip.startsWith('169.254.')) continue;
+      if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) continue;
+      if (ip.startsWith('192.168.122.')) continue;
+      out.push(ip);
+    }
+  }
+  return out;
 }
 
 function splitAuthority(authority: string): { hostname: string; port: string } {

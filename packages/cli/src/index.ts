@@ -9,6 +9,7 @@ import { loadVeskConfig } from '@vesk/adapter/src/load-config';
 import type { VeskSecurity } from '@vesk/compiler/src/types';
 import { setRedactLogging, setRuntimeModule } from '@vesk/compiler/src/server-utils';
 import { build, startProdServer } from '@vesk/adapter/src/index';
+import { networkIPv4Addresses } from '@vesk/adapter/src/paths';
 import { loadEnvFiles } from '@vesk/adapter/src/env-files';
 import { runSeoAudit } from '@vesk/adapter/src/seo-audit';
 import { startDevServer } from './dev-server';
@@ -409,7 +410,12 @@ if (cmd === 'start') {
     const phpBin = process.env.VESK_PHP_BIN || 'php';
     // All interfaces by default (dev/prod parity); `-H 127.0.0.1` for local-only.
     const bindHost = host || '0.0.0.0';
-    console.error(`vesk start: serving PHP build at http://${bindHost}:${port} (dir: ${phpDir})`);
+    console.error(`vesk start: serving PHP build at \x1b[36mhttp://${bindHost}:${port}\x1b[0m \x1b[2m(dir: ${phpDir})\x1b[0m`);
+    if (bindHost === '0.0.0.0' || bindHost === '::') {
+      for (const ip of networkIPv4Addresses()) {
+        console.error(`vesk start: network:   \x1b[36mhttp://${ip}:${port}\x1b[0m`);
+      }
+    }
     const child = spawn(phpBin, ['-d', 'enable_post_data_reading=0', '-S', `${bindHost}:${port}`, 'index.php'], {
       cwd: phpDir,
       stdio: 'inherit',

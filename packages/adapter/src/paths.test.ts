@@ -1,4 +1,4 @@
-import { resolveWithin, isAllowedWsUpgrade } from '@vesk/adapter/src/paths';
+import { resolveWithin, isAllowedWsUpgrade, networkIPv4Addresses } from '@vesk/adapter/src/paths';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -61,6 +61,31 @@ describe('isAllowedWsUpgrade', () => {
   it('blocks Origin when Host header missing', () => {
     expect(isAllowedWsUpgrade({ origin: 'https://evil.com' })).toBe(false);
   });
+});
+
+describe('networkIPv4Addresses', () => {
+	it('keeps non-internal IPv4 and skips loopback, link-local and virtual ranges', () => {
+		const addrs = networkIPv4Addresses({
+			lo: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }],
+			eth0: [
+				{ family: 'IPv4', internal: false, address: '10.109.212.46' },
+				{ family: 'IPv6', internal: false, address: 'fe80::1' },
+			],
+			docker0: [{ family: 'IPv4', internal: false, address: '172.17.0.1' }],
+			virbr0: [{ family: 'IPv4', internal: false, address: '192.168.122.1' }],
+			avahi: [{ family: 'IPv4', internal: false, address: '169.254.10.10' }],
+			eth1: [{ family: 4, internal: false, address: '192.168.1.50' }],
+		});
+		expect(addrs.join(',')).toBe('10.109.212.46,192.168.1.50');
+	});
+
+	it('returns an empty list when only virtual/loopback interfaces exist', () => {
+		const addrs = networkIPv4Addresses({
+			lo: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }],
+			docker0: [{ family: 'IPv4', internal: false, address: '172.20.0.1' }],
+		});
+		expect(addrs.length).toBe(0);
+	});
 });
 
 rmSync(base, { recursive: true, force: true });

@@ -30,6 +30,7 @@ import {
   toNodeHeaders,
 } from '@vesk/adapter/src/server-core';
 import { createProdLogger, resolveProdLogSettings } from '@vesk/adapter/src/prod-logs';
+import { networkIPv4Addresses } from '@vesk/adapter/src/paths';
 import type { SecurityConfig, CompressionConfig, ProdServerOptions, VeskLogsConfig } from '@vesk/adapter/src/types';
 
 // Re-exported so a host embedding the prod server gets the transport types it
@@ -994,9 +995,14 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
   });
 
   server.listen(port, host, () => {
-    log.info(`production server at http://localhost:${port} (listening on ${host})`);
+    log.info(`production server at \x1b[36mhttp://localhost:${port}\x1b[0m \x1b[2m(listening on ${host})\x1b[0m`);
+    if (host === '0.0.0.0' || host === '::') {
+      for (const ip of networkIPv4Addresses()) {
+        log.info(`network:   \x1b[36mhttp://${ip}:${port}\x1b[0m`);
+      }
+    }
     if (buildConfig.intelligence?.docsPath) {
-      log.info(`api docs live at http://localhost:${port}${buildConfig.intelligence.docsPath}`);
+      log.info(`api docs live at \x1b[36mhttp://localhost:${port}${buildConfig.intelligence.docsPath}\x1b[0m`);
     }
   });
 

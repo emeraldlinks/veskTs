@@ -23,7 +23,7 @@ import { VeskResponse, toHeadersMap } from '@vesk/runtime/src/request';
 import { collectEventsFile, loadEvents, runEventHandlers } from '@vesk/compiler/src/events';
 import { inlineMdContentAttrs, guessProjectRoots } from '@vesk/compiler/src/md-inline';
 import { generateClientBundle, buildTreeShakenRuntime, runtimeExportNames, buildHmrEvalSnippet, buildChunkName, SHARED_CHUNK_NAME } from '@vesk/adapter/src/client-bundle';
-import { resolveWithin, isAllowedWsUpgrade, installMdReadHook } from '@vesk/adapter/src/paths';
+import { resolveWithin, isAllowedWsUpgrade, installMdReadHook, networkIPv4Addresses } from '@vesk/adapter/src/paths';
 import { isEnvWatchFile, loadEnvFiles } from '@vesk/adapter/src/env-files';
 import { mimeFor } from '@vesk/adapter/src/platform-output';
 import { createDevApiRouter } from '@vesk/adapter/src/dev-api';
@@ -2993,10 +2993,15 @@ function routeFullPathForChunk(chunkName: string): string | null {
   });
 
   server.listen(port, bindHost, () => {
-    LOG.ok(`dev server at http://localhost:${port} (listening on ${bindHost})`);
+    LOG.ok(`dev server at ${LOG.cyan}http://localhost:${port}${LOG.reset} ${LOG.dim}(listening on ${bindHost})${LOG.reset}`);
+    if (bindHost === '0.0.0.0' || bindHost === '::') {
+      for (const ip of networkIPv4Addresses()) {
+        LOG.ok(`network:   ${LOG.cyan}http://${ip}:${port}${LOG.reset}`);
+      }
+    }
     const docsPath = resolveDevIntelligencePaths(intelligenceConfig()).docsPath;
     if (docsPath) {
-      LOG.ok(`api docs live at http://localhost:${port}${docsPath}`);
+      LOG.ok(`api docs live at ${LOG.cyan}http://localhost:${port}${docsPath}${LOG.reset}`);
     }
     const routes = collectRoutePaths(routeTree);
     const pageCount = countPages(routeTree);
