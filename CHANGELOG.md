@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.1 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **compiler:** if/else branch flip compares truthiness, not identity
+
 ## 0.15.0 — 2026-12-20
 
 _No breaking changes._
