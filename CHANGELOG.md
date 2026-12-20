@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.0 — 2026-12-20
+
+_No breaking changes._
+
+### Features
+
+- bind dev and prod servers to 0.0.0.0 by default
+
 ## 0.14.2 — 2026-12-20
 
 _No breaking changes._
