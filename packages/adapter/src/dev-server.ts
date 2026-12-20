@@ -191,7 +191,9 @@ export function injectDevScripts(html: string): string {
 
 export async function startDevServer(appDir: string, options?: DevServerOptions): Promise<Server | void> {
   const port = options?.port || 3000;
-  const host = options?.host || '127.0.0.1';
+  // All interfaces by default (Next.js/Vite parity); pass host explicitly
+  // (e.g. '127.0.0.1') for local-only.
+  const host = options?.host || '0.0.0.0';
   const maxBodyBytes = options?.maxBodyBytes || DEFAULT_MAX_BODY_BYTES;
   if (!process.env.NODE_ENV) process.env.NODE_ENV = 'development';
   const devDir = resolve(appDir, '..', '.vesk', 'dev');

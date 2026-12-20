@@ -407,7 +407,8 @@ if (cmd === 'start') {
       process.exit(1);
     }
     const phpBin = process.env.VESK_PHP_BIN || 'php';
-    const bindHost = host || '127.0.0.1';
+    // All interfaces by default (dev/prod parity); `-H 127.0.0.1` for local-only.
+    const bindHost = host || '0.0.0.0';
     console.error(`vesk start: serving PHP build at http://${bindHost}:${port} (dir: ${phpDir})`);
     const child = spawn(phpBin, ['-d', 'enable_post_data_reading=0', '-S', `${bindHost}:${port}`, 'index.php'], {
       cwd: phpDir,

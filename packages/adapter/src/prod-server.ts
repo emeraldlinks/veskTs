@@ -74,7 +74,9 @@ interface BuildConfig {
 
 export async function startProdServer(outDir: string, options?: ProdServerOptions): Promise<Server> {
   const port = options?.port || 3000;
-  const host = options?.host || '127.0.0.1';
+  // All interfaces by default (dev/prod parity); pass host explicitly
+  // (e.g. '127.0.0.1') for local-only.
+  const host = options?.host || '0.0.0.0';
   const maxBodyBytes = options?.maxBodyBytes || DEFAULT_MAX_BODY_BYTES;
   // Production default: generated handlers consult this to gate error details.
   if (!process.env.NODE_ENV) process.env.NODE_ENV = 'production';

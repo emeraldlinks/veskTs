@@ -59,7 +59,7 @@ vesk deploy --target static|php [--zip] [--out <file>] [--skip-build]
 vesk seo [--strict]
 vesk typecheck [--no-strict]      # tsc-in-.vsk, strict by default
 vesk start [-p 3000] [--target php]  # node prod server for .vesk/; php -S for dist-php/
-vesk dev [-p 3000] [-H 127.0.0.1] [port]
+vesk dev [-p 3000] [-H <host>] [port]
 vesk init                         # create src/global.css if missing
 vesk migrate [--dry-run] [--list] [--from <v>] [--to <v>] [--<codemod-id>]
 ```
@@ -110,7 +110,10 @@ ran and created a database). Zip creation requires `python3`.
 - `start`: request pipeline = static files → hydration-data → runtime →
   static assets → prerendered pages → middleware chain → server actions →
   API routes → SSR pages (with ISR) → custom 404. Sets `NODE_ENV=production`.
-- Servers bind **127.0.0.1** by default; expose deliberately with `-H 0.0.0.0`.
+- Servers bind **0.0.0.0** (all interfaces) by default — Next.js/Vite parity,
+  reachable from other devices on the network (dev and prod). Opt back to
+  local-only with `-H 127.0.0.1`. The HMR origin check is Host-based, so LAN
+  access works without extra flags.
 - `PORT` (default 8000) is only for deno/coxmos bootstrap; node uses `-p`.
 
 ## Components

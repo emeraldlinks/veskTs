@@ -740,7 +740,10 @@ export function invalidateSsrCompile(cache: SsrCompileCache, filePath: string): 
 
 export async function startDevServer(port: number, projectDir: string, config: Record<string, unknown>, host?: string, force?: boolean): Promise<void> {
 
-  const bindHost = host || '127.0.0.1';
+  // Bind all interfaces by default (Next.js/Vite parity): the dev server is
+  // reachable from other devices on the network. `-H 127.0.0.1` opts back to
+  // local-only. HMR's origin check is Host-based, so LAN access works.
+  const bindHost = host || '0.0.0.0';
   if (!process.env.NODE_ENV) process.env.NODE_ENV = 'development';
   if (force) {
     const outDir = resolve(projectDir, typeof config.outDir === 'string' ? config.outDir : '.vesk');
