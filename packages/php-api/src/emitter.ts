@@ -484,8 +484,13 @@ export class Emitter {
       case 'setInterval':
       case 'clearTimeout':
       case 'clearInterval':
-        this.fail(`\`${name}\` is not supported in synchronous PHP handlers.`, node);
-        break;
+        // Browser timers are client behavior: handler/callback bodies are
+        // dead code during SSR, so compile them to no-op stubs instead of
+        // failing the whole page's SSR compilation (a named helper using
+        // setTimeout used to take the entire route down with a warning).
+        // The stub returns 0 so timer-id plumbing (clearTimeout(id)) stays
+        // valid; the callback never fires on the server.
+        return RT + (name === 'clearTimeout' || name === 'clearInterval' ? 'browser_timer_clear' : 'browser_timer') + `(${args.join(', ')})`;
     }
     const imported = this.importValues.get(name);
     if (imported) return `${imported}(${args.join(', ')})`;

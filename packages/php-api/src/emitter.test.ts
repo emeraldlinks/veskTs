@@ -392,5 +392,31 @@ export async function GET(req: any) {
   assert(out.includes('date_from_ms(\\Vesk\\Rt\\now_ms())'), `no-arg Date must use the RT-prefixed fallback: ${out}`);
 });
 
+it('compiles browser timers to no-op stubs instead of failing SSR', () => {
+  // A named helper using setTimeout used to hard-fail the whole page's SSR
+  // compilation ("not supported in synchronous PHP handlers") even though
+  // the code is dead weight during SSR.
+  const out = compile(`
+export async function GET(req: any) {
+  const nudge = () => { setTimeout(() => {}, 300); };
+  nudge();
+  return { ok: true };
+}
+`);
+  assert(out.includes('browser_timer'), 'setTimeout compiles to the stub');
+  assert(!out.includes('not supported'), 'no hard failure');
+});
+
+it('compiles clearTimeout/clearInterval to no-op stubs', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const t = setInterval(() => {}, 100);
+  clearInterval(t);
+  return { ok: true };
+}
+`);
+  assert(out.includes('browser_timer_clear'), 'clearInterval compiles to the stub');
+});
+
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);
 if (failed > 0) process.exit(1);

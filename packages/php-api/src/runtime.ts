@@ -384,6 +384,14 @@ function to_array(mixed $v): array {
  * friends compile to this call; if the server ever does execute one, the
  * developer gets a descriptive error instead of an opaque fatal.
  */
+/**
+ * No-op stand-ins for browser timers in compiled PHP. Timer callbacks are
+ * client behavior and never fire during SSR; returning 0 keeps timer-id
+ * plumbing (const t = setTimeout(...); clearTimeout(t)) valid.
+ */
+function browser_timer(mixed $callback = null, mixed $ms = null): int { return 0; }
+function browser_timer_clear(mixed $id = null): int { return 0; }
+
 function browser_missing(string $name): never {
     throw new \RuntimeException('Vesk: ' . $name . ' is not available in the PHP runtime — browser-only code executed on the server. Keep it inside an event handler that never runs during SSR, or move it into a client island / {#client} block.');
 }
