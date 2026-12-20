@@ -233,17 +233,26 @@ component Profile(props: { user: User }) {
 
 Statements the compiler understands:
 
-| Statement | Becomes |
+| Statement (exact syntax) | Becomes |
 | --- | --- |
 | Bare JSX / fragment | rendered markup, tracked for hydration |
 | `{expr}` container | dynamic region (`.map()` → list region) |
-| `if` / `else if` / `else` | conditional region |
-| `for…of`, `for…in`, classic `for`, `while`, `do…while` | loop region |
-| `switch` (+ break/default) | switch region |
-| `try` / `catch` | error region; catch variable usable inside |
+| `if (cond) { … } else if (other) { … } else { … }` | conditional region |
+| `for (const item of items) { … }` | loop region |
+| `for (const key in obj) { … }` | loop region |
+| `for (let i = 0; i < n; i++) { … }` | loop region |
+| `while (cond) { … }` / `do { … } while (cond)` | loop region |
+| `switch (value) { … }` (+ `break`/`default`) | switch region |
+| `try { … } catch (e) { … }` | error region; catch variable usable inside |
 | `return (<jsx>)` | guard-clause early exit (see below) |
 | `let &[x] = track(v)` | reactive state declaration |
 | other declarations/calls | preserved as-is |
+
+Each row above is one distinct supported form, written in its exact syntax.
+**Loop clauses are separated by semicolons, never commas** — the extended
+form is `for (const item of items; key item.id; index i) { … }`. Writing
+`for (const item of items, key item.id)` (a comma before `key`) is a syntax
+error; do not mix the table's list rows into one loop header.
 
 **Cannot** declare a `class` inside a component body.
 
