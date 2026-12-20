@@ -2,6 +2,22 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.13.3 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **php-api:** compile browser timers to no-op stubs instead of failing SSR
+
+### Docs
+
+- **skill:** exact-syntax loop/if rows + semicolon-vs-comma warning
+
+### Chores
+
+- sync project-scoped skill copies with skills/ source
+
 ## 0.13.2 — 2026-12-20
 
 _No breaking changes._
