@@ -62,7 +62,7 @@ export interface PrecompileSubFilePlan {
   plan: PrecompileFilePlan | VskPlanRef;
 }
 
-function isPlanRef(plan: PrecompileFilePlan | VskPlanRef): plan is VskPlanRef {
+export function isPlanRef(plan: PrecompileFilePlan | VskPlanRef): plan is VskPlanRef {
   return typeof (plan as VskPlanRef).__vskPlanRef === 'number';
 }
 

@@ -364,35 +364,39 @@ function estreeCallsPending(ast: ESTreeNode | null): boolean {
   return false;
 }
 
-function componentUsesAsyncHelpers(nodes: IRNode[]): boolean {
+export function componentUsesAsyncHelpers(nodes: IRNode[], asyncCallees?: Set<string>): boolean {
   for (const node of nodes) {
     if (node instanceof ServerBlock || node instanceof ClientBlock) {
-      if (componentUsesAsyncHelpers(node.children)) return true;
+      if (componentUsesAsyncHelpers(node.children, asyncCallees)) return true;
     } else if (node instanceof PendingBoundary) {
-      if (componentUsesAsyncHelpers(node.body) || componentUsesAsyncHelpers(node.fallback)) return true;
+      if (componentUsesAsyncHelpers(node.body, asyncCallees) || componentUsesAsyncHelpers(node.fallback, asyncCallees)) return true;
     } else if (node instanceof RuntimeStatement) {
       if (estreeCallsFetch(node.ast) || estreeCallsPending(node.ast)) return true;
     } else if (node instanceof DynamicBinding) {
       if (estreeCallsFetch(node.expression.ast) || estreeCallsPending(node.expression.ast)) return true;
     } else if (node instanceof ComponentCall) {
       if (node.componentName === 'Pending') return true;
-      if (node.children && componentUsesAsyncHelpers(node.children)) return true;
+      // A call to an async component (deferred SSR fetch, `async component`)
+      // returns a Promise — the caller must compile to async codegen or the
+      // Promise is stringified into the body.
+      if (asyncCallees && asyncCallees.has(node.componentName)) return true;
+      if (node.children && componentUsesAsyncHelpers(node.children, asyncCallees)) return true;
       if (node.spreadProps.some((p) => estreeCallsFetch(p.ast) || estreeCallsPending(p.ast))) return true;
       if (node.props.some((p) => typeof p.value !== 'string' && (estreeCallsFetch(p.value.ast) || estreeCallsPending(p.value.ast)))) return true;
     } else if (node instanceof MapRegion) {
-      if (componentUsesAsyncHelpers(node.bodyTemplate)) return true;
-      if (componentUsesAsyncHelpers(node.alternateNodes)) return true;
+      if (componentUsesAsyncHelpers(node.bodyTemplate, asyncCallees)) return true;
+      if (componentUsesAsyncHelpers(node.alternateNodes, asyncCallees)) return true;
     } else if (node instanceof OpaqueDynamicRegion) {
-      if (componentUsesAsyncHelpers(node.consequentNodes) || componentUsesAsyncHelpers(node.alternateNodes)) return true;
+      if (componentUsesAsyncHelpers(node.consequentNodes, asyncCallees) || componentUsesAsyncHelpers(node.alternateNodes, asyncCallees)) return true;
     } else if (node instanceof WhileLoop) {
-      if (componentUsesAsyncHelpers(node.bodyTemplate)) return true;
+      if (componentUsesAsyncHelpers(node.bodyTemplate, asyncCallees)) return true;
     } else if (node instanceof ForLoop) {
-      if (componentUsesAsyncHelpers(node.bodyTemplate)) return true;
+      if (componentUsesAsyncHelpers(node.bodyTemplate, asyncCallees)) return true;
     } else if (node instanceof TryCatch) {
-      if (componentUsesAsyncHelpers(node.bodyTemplate) || componentUsesAsyncHelpers(node.catchBody)) return true;
+      if (componentUsesAsyncHelpers(node.bodyTemplate, asyncCallees) || componentUsesAsyncHelpers(node.catchBody, asyncCallees)) return true;
     } else if (node instanceof SwitchBlock) {
       for (const c of node.cases) {
-        if (componentUsesAsyncHelpers(c.body)) return true;
+        if (componentUsesAsyncHelpers(c.body, asyncCallees)) return true;
       }
     }
   }
@@ -2341,7 +2345,7 @@ function astContainsAwait(value: unknown, seen = new WeakSet<object>()): boolean
   return false;
 }
 
-function markAwaitBoundaries(nodes: IRNode[]): void {
+export function markAwaitBoundaries(nodes: IRNode[]): void {
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
     if (node instanceof RuntimeStatement) {

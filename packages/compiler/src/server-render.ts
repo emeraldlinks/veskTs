@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import type { IRRoot, ComponentIR, IRNode } from '@vesk/compiler/src/ir';
 import { MapRegion } from '@vesk/compiler/src/ir';
 import { parse } from '@vesk/compiler/src/parser';
-import { generateIR } from '@vesk/compiler/src/ir-generator';
+import { generateIR, componentUsesAsyncHelpers, markAwaitBoundaries } from '@vesk/compiler/src/ir-generator';
 import { compileClient, isStaticIR } from '@vesk/compiler/src/client-codegen';
 import type { CompileFileResult, RenderPageResult, SSGResult, FullPageOptions, DataScriptPayload, ExternalDataScript } from '@vesk/compiler/src/types';
 import {
@@ -59,7 +59,6 @@ function compileFileInternal(source: string, sourcePath: string | undefined, see
   }
   const ast = parse(source, sourcePath ? { filename: sourcePath } : {});
   const ir = generateIR(ast, source, sourcePath);
-  const componentMap = buildComponentMap(ir, true);
   const ownComponentNames = ir.components.map((c) => c.name);
   // Every component shares one registry, so a name declared in two files
   // resolves to one of them. SSR keeps the FIRST, the client keeps the LAST —
@@ -67,6 +66,11 @@ function compileFileInternal(source: string, sourcePath: string | undefined, see
   if (sourcePath && owners) for (const n of ownComponentNames) owners.claim(n, sourcePath);
   const __vesk = loadRuntimeImports(ir.imports);
   applyLocalModuleImports(__vesk, ir.imports, sourcePath);
+  // Compile sub-.vsk files FIRST: their components' async-ness (deferred SSR
+  // fetch, `async component`) is invisible to this file's own detection, and
+  // a sync component rendering one would stringify its Promise into the body.
+  const subComponentMap = new Map<string, ScopedFn>();
+  const asyncCallees = new Set<string>();
   if (sourcePath) {
     const vskPaths = [
       ...collectVskImportPaths(ir.imports, sourcePath),
@@ -86,8 +90,11 @@ function compileFileInternal(source: string, sourcePath: string | undefined, see
         continue;
       }
       const sub = compileFileInternal(importedSrc, importPath, seenImportFiles, owners);
+      for (const sc of sub.ir.components) {
+        if (sc.isAsync || sc.ssrAwait) asyncCallees.add(sc.name);
+      }
       for (const [name, fn] of sub.componentMap) {
-        if (!componentMap.has(name)) componentMap.set(name, fn);
+        if (!subComponentMap.has(name)) subComponentMap.set(name, fn);
       }
       // Hoist the sub-`.vsk`'s scope into this file's so that
       // registry-hoisted sub components (called with this `__vesk`) can
@@ -97,6 +104,29 @@ function compileFileInternal(source: string, sourcePath: string | undefined, see
         __vesk[key] = sub.__vesk[key];
       }
     }
+  }
+  // Mark components that call an async component (imported via subFiles or
+  // declared locally) as ssrAwait, transitively: a marked component becomes
+  // async, which can mark ITS callers in the next round.
+  for (const c of ir.components) {
+    if (c.isAsync || c.ssrAwait) asyncCallees.add(c.name);
+  }
+  let marked = true;
+  while (marked) {
+    marked = false;
+    for (const c of ir.components) {
+      if (c.isAsync || c.ssrAwait) continue;
+      if (componentUsesAsyncHelpers(c.body, asyncCallees)) {
+        c.ssrAwait = true;
+        asyncCallees.add(c.name);
+        markAwaitBoundaries(c.body);
+        marked = true;
+      }
+    }
+  }
+  const componentMap = buildComponentMap(ir, true);
+  for (const [name, fn] of subComponentMap) {
+    if (!componentMap.has(name)) componentMap.set(name, fn);
   }
   evalTopLevelCode(transformTopLevelForActions(ir.topLevelCode, 'server'), __vesk);
   // `export { A as B }` and `import { A as B } from './x.vsk'` are registry

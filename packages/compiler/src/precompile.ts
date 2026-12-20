@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parse } from '@vesk/compiler/src/parser';
-import { generateIR } from '@vesk/compiler/src/ir-generator';
+import { generateIR, componentUsesAsyncHelpers, markAwaitBoundaries } from '@vesk/compiler/src/ir-generator';
 import { setVskHydrate } from '@vesk/compiler/src/server-utils';
 import { buildComponentEntries } from '@vesk/compiler/src/server-jsgen';
 import { transformTopLevelForActions } from '@vesk/compiler/src/actions';
@@ -18,7 +18,7 @@ import type {
   PrecompileSubFilePlan,
   PrecompiledComponentEntry,
 } from '@vesk/compiler/src/precompile-runtime';
-import { irToJSON } from '@vesk/compiler/src/precompile-runtime';
+import { irToJSON, isPlanRef } from '@vesk/compiler/src/precompile-runtime';
 
 /**
  * Precompiles one `.vsk` file into a `PrecompileFilePlan` at BUILD time.
@@ -123,6 +123,57 @@ function precompileFileInternal(
   const ast = parse(source, sourcePath ? { filename: sourcePath } : {});
   const ir = generateIR(ast, source, sourcePath);
 
+  // Compile .vsk subFiles FIRST: their component entries carry async-ness,
+  // which this file's own detection cannot see (componentUsesAsyncHelpers
+  // only walks this file's bodies). A sync page rendering an async component
+  // (deferred SSR fetch, `async component`) would otherwise stringify the
+  // callee's Promise into the SSR body — the "[object Promise]" failure.
+  const subFiles: PrecompileSubFilePlan[] = [];
+  if (sourcePath !== undefined) {
+    const vskPaths = [
+      ...collectVskImportPaths(ir.imports, sourcePath),
+      ...collectVskReexportPaths(ir.reexportSources, sourcePath),
+    ];
+    for (const importPath of vskPaths) {
+      if (seenImportFiles.has(importPath)) continue;
+      seenImportFiles.add(importPath);
+      try {
+        const importedSrc = readFileSync(importPath, 'utf-8');
+        const subPlan = precompileFileInternal(importedSrc, importPath, seenImportFiles, registry);
+        subFiles.push({ importPath, plan: subPlan });
+      } catch {
+        // skip unresolvable imports — identical to compileFileInternal
+      }
+    }
+  }
+
+  // Mark components that call an async component (imported via subFiles or
+  // declared locally) as ssrAwait, transitively: a marked component's entry
+  // is async, which can mark ITS callers in the next round.
+  const asyncCallees = new Set<string>();
+  for (const sub of subFiles) {
+    if (isPlanRef(sub.plan)) continue;
+    for (const entry of sub.plan.components || []) {
+      if (entry.isAsync) asyncCallees.add(entry.name);
+    }
+  }
+  for (const c of ir.components) {
+    if (c.isAsync || c.ssrAwait) asyncCallees.add(c.name);
+  }
+  let marked = true;
+  while (marked) {
+    marked = false;
+    for (const c of ir.components) {
+      if (c.isAsync || c.ssrAwait) continue;
+      if (componentUsesAsyncHelpers(c.body, asyncCallees)) {
+        c.ssrAwait = true;
+        asyncCallees.add(c.name);
+        markAwaitBoundaries(c.body);
+        marked = true;
+      }
+    }
+  }
+
   // `buildComponentEntries` consults `__vskHydrate` while generating the
   // server component bodies; today's request-time `compileFile` ran under
   // `setVskHydrate(true)`, so the build-time compile must match.
@@ -145,25 +196,6 @@ function precompileFileInternal(
   const collector: ModuleCollector = { modules: [] };
   const bindings =
     sourcePath !== undefined ? collectModuleBundle(ir.imports, dirname(sourcePath), registry, collector) : [];
-
-  const subFiles: PrecompileSubFilePlan[] = [];
-  if (sourcePath !== undefined) {
-    const vskPaths = [
-      ...collectVskImportPaths(ir.imports, sourcePath),
-      ...collectVskReexportPaths(ir.reexportSources, sourcePath),
-    ];
-    for (const importPath of vskPaths) {
-      if (seenImportFiles.has(importPath)) continue;
-      seenImportFiles.add(importPath);
-      try {
-        const importedSrc = readFileSync(importPath, 'utf-8');
-        const subPlan = precompileFileInternal(importedSrc, importPath, seenImportFiles, registry);
-        subFiles.push({ importPath, plan: subPlan });
-      } catch {
-        // skip unresolvable imports — identical to compileFileInternal
-      }
-    }
-  }
 
   return {
     ir: irToJSON(ir),
