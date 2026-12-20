@@ -157,6 +157,53 @@ if (!hasPhp()) {
     }
   });
 
+  it('compiles browser globals inside effect/handler callbacks of SSR components', () => {
+    // MotionLayer-style: `document` inside an effect() callback and `window`
+    // inside a named handler — both are dead code during PHP SSR (ssr_effect
+    // is a no-op; handlers never run server-side) and must compile to the
+    // browser_missing stub, not fail the whole page's SSR compilation.
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-php-bg-'));
+    try {
+      const pageFile = resolve(dir, 'page.vsk');
+      writeFileSync(pageFile, [
+        'component MotionPage() {',
+        '\tconst go = () => { window.location.assign("/done"); };',
+        '\teffect(() => { document.body.classList.add("motion"); });',
+        '\t<form onSubmit={go}>',
+        '\t\t<button type="submit">go</button>',
+        '\t</form>',
+        '}',
+      ].join('\n'), 'utf-8');
+      const out = compilePhpSsrPage({ routePath: '/', pageFile, layoutFiles: [], appDir: dir, name: 'index' });
+      assert(out.php.includes('browser_missing'), 'effect/handler browser globals compile to the stub');
+      assert(!out.php.includes('document.body.classList'), 'raw document reference is not emitted');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('still rejects browser globals at the top level of an SSR component body', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-php-bg2-'));
+    try {
+      const pageFile = resolve(dir, 'page.vsk');
+      writeFileSync(pageFile, [
+        'component BadPage() {',
+        '\tconst w = document.title',
+        '\t<p>{w}</p>',
+        '}',
+      ].join('\n'), 'utf-8');
+      let threw = false;
+      try {
+        compilePhpSsrPage({ routePath: '/', pageFile, layoutFiles: [], appDir: dir, name: 'index' });
+      } catch {
+        threw = true;
+      }
+      assert(threw, 'top-level document in a component body must fail the build');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('registers a compiled defineAction and validates input like Node', () => {
     const out = compilePhpSsrPage({
       routePath: '/actions',

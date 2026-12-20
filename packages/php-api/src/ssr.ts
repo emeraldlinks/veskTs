@@ -342,7 +342,7 @@ class SsrCompiler {
       lines.push(`    $__out[] = ${phpString(comp.style)};`);
       lines.push(`    $__out[] = ${phpString('</style>')};`);
     }
-    lines.push(trimTrailingNewlines(this.emitNodes(comp.body, scope, '$__out', '    ', false)));
+    lines.push(trimTrailingNewlines(this.emitter.compileFunctionBody(() => this.emitNodes(comp.body, scope, '$__out', '    ', false))));
     lines.push("    return implode('', $__out);");
     lines.push('  };');
     return lines.join('\n');

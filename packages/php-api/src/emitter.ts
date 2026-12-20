@@ -170,6 +170,24 @@ export class Emitter {
     return out.join('');
   }
 
+  /**
+   * Compile a component body as the body of a function (depth 1). The
+   * browser-global gate distinguishes code that runs during SSR (component
+   * / module top level) from dead code in nested closures (event handlers,
+   * `effect()` callbacks — depth 2+). Without this, an SSR component body
+   * compiles at depth 0 and its handler/effect arrows land at depth 1, so
+   * `document`/`window` inside them hard-failed the build even though they
+   * never execute on the server.
+   */
+  compileFunctionBody<T>(fn: () => T): T {
+    this.fnDepth++;
+    try {
+      return fn();
+    } finally {
+      this.fnDepth--;
+    }
+  }
+
   /** Build a `use (...)` capture list for an already-populated scope. */
   compileCaptures(scope: Scope, exclude: Set<string> = new Set(), byRef = false): string {
     return this.captureList(scope, exclude, byRef);
