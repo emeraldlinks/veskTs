@@ -9,6 +9,7 @@ import {
 	PAUSED,
 	PRE_EFFECT_BLOCK,
 	RENDER_BLOCK,
+	REGION_EFFECT,
 	ROOT_BLOCK,
 	TRY_BLOCK,
 	HEAD_BLOCK,
@@ -87,6 +88,17 @@ export function user_effect(fn: () => void): Block | void {
 
 export function effect(fn: () => void, managed = false): Block {
 	return block(EFFECT_BLOCK | (managed ? MANAGED_CHILDREN : 0), fn);
+}
+
+/**
+ * Region watcher effect (if/else branch owner). Managed like effect(fn, true)
+ * plus REGION_EFFECT, which flush_updates honors by running region effects
+ * before other effects — the branch-destroy must land before sibling effects
+ * re-run, or a binding reading the condition's cell can crash on a stale
+ * null (the drawer close TypeError).
+ */
+export function region_effect(fn: () => void): Block {
+	return block(EFFECT_BLOCK | MANAGED_CHILDREN | REGION_EFFECT, fn);
 }
 
 export function pre_effect(fn: () => void): Block {

@@ -21,6 +21,13 @@ export const PAUSED = 1 << 20;
 export const DESTROYED = 1 << 21;
 export const UPDATE_SOURCE = 1 << 22;
 export const MANAGED_CHILDREN = 1 << 23;
+// Region watcher effects (if/else branch owners). flush_updates runs these
+// before other effects so the branch-destroy lands before sibling effects
+// (text bindings etc.) re-run — otherwise a binding reading the branch
+// condition's cell can execute after the cell went null but before the
+// destroy, crashing on an unguarded read (the drawer `selected.name`
+// TypeError on close).
+export const REGION_EFFECT = 1 << 24;
 
 export const CONTROL_FLOW_BLOCK = FOR_BLOCK | IF_BLOCK | SWITCH_BLOCK | TRY_BLOCK | COMPOSITE_BLOCK;
 

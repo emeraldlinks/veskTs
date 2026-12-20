@@ -20,6 +20,7 @@ import {
 	MANAGED_CHILDREN,
 	PAUSED,
 	PRE_EFFECT_BLOCK,
+	REGION_EFFECT,
 	ROOT_BLOCK,
 	TRACKED,
 	UNINITIALIZED,
@@ -616,6 +617,12 @@ export function is_block_dirty(block: Block): boolean {
 function flush_updates(root_block: Block): void {
 	const pre_effects: Block[] = [];
 	const other_blocks: Block[] = [];
+	// Region watcher effects run BEFORE other effects: their branch-destroy
+	// must land before sibling effects (text bindings etc.) re-run, or a
+	// binding reading the branch condition's cell can execute after the cell
+	// went null but before the destroy (the drawer `selected.name` TypeError
+	// on close).
+	const region_effects: Block[] = [];
 	const effects: Block[] = [];
 	const stack: { block: Block; inScope: boolean }[] = [{ block: root_block, inScope: false }];
 
@@ -639,7 +646,8 @@ function flush_updates(root_block: Block): void {
 			if ((flags & PRE_EFFECT_BLOCK) !== 0) {
 				pre_effects.push(current);
 			} else if ((flags & EFFECT_BLOCK) !== 0) {
-				effects.push(current);
+				if ((flags & REGION_EFFECT) !== 0) region_effects.push(current);
+				else effects.push(current);
 			} else {
 				other_blocks.push(current);
 			}
@@ -673,6 +681,18 @@ function flush_updates(root_block: Block): void {
 	arr_length = other_blocks.length;
 	for (let i = 0; i < arr_length; i++) {
 		const block = other_blocks[i];
+		try {
+			if ((block.f & (PAUSED | DESTROYED)) === 0 && is_block_dirty(block)) {
+				run_block(block);
+			}
+		} catch (error: unknown) {
+			handle_error(error, block);
+		}
+	}
+
+	arr_length = region_effects.length;
+	for (let i = 0; i < arr_length; i++) {
+		const block = region_effects[i];
 		try {
 			if ((block.f & (PAUSED | DESTROYED)) === 0 && is_block_dirty(block)) {
 				run_block(block);

@@ -1994,9 +1994,9 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
     let effInner = `if (__new === 0) { ${asyncKw}${renderNames[0]}(); }`;
     for (let i = 1; i < chain.length; i++) effInner += ` else if (__new === ${i}) { ${asyncKw}${renderNames[i]}(); }`;
     if (finalRender) effInner += ` else { ${asyncKw}${finalRender}(); }`;
-    // managed=true — see the simple if/else path: the runtime must not
-    // pre-destroy the chain's child blocks on a no-flip re-run.
-    const effBody = `effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
+    // region_effect — see the simple if/else path (managed children +
+    // flush-ordering so the branch-destroy lands before sibling effects).
+    const effBody = `region_effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
         const __new = ${branchInit};
         if (__new !== __iv) {
           for (const e of ${effectsVar}) destroy_block(e);
@@ -2005,7 +2005,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
           ${effInner}
           __iv = __new;
         }
-      }, true);`;
+      });`;
     if (effTarget) {
       ctx.push(`${effTarget}.push((() => {
       let __iv = ${branchSnapshot};
@@ -2105,16 +2105,15 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
   ctx.push(`if (${condSnapshot}) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : ''));
 
   const renderBranch = `if (__nv) { ${asyncKw}${conRenderName}(); }` + (hasElse ? ` else { ${asyncKw}${altRenderName}(); }` : '');
-  // managed=true: the region's child blocks (nested region watchers, text
-  // bindings created during the branch render) are parented to THIS effect's
-  // block. run_block destroys non-branch children before re-running an
-  // unmanaged effect — on a no-flip re-run (the effect is a subscriber to its
-  // own condition's cells, so identity churn wakes it) that destroyed the
-  // nested watchers without recreating them, freezing the nested region
-  // ("LOADING still shown"). The flip path below destroys/recreates the
-  // children explicitly via the effects array, so the runtime pre-destroy is
-  // redundant there and fatal on no-flip runs.
-  const effectBody = `effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
+  // region_effect: managed (run_block must NOT pre-destroy the region's child
+  // blocks — nested region watchers, text bindings created during the branch
+  // render — on a no-flip re-run; that froze nested regions, the "LOADING
+  // still shown" bug) AND a REGION_EFFECT marker so flush_updates runs this
+  // watcher BEFORE other effects. Without the ordering, a sibling binding
+  // effect reading the condition's cell can re-run after the cell went null
+  // but before the flip-destroy below, crashing on an unguarded read (the
+  // drawer `selected.name` TypeError on close).
+  const effectBody = `region_effect(${ctx.isAsyncScope ? 'async () => {' : '() => {'}
       const __nv = !!(${condExpr});
       if (__nv !== __iv) {
         for (const e of ${effectsVar}) destroy_block(e);
@@ -2123,7 +2122,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
         ${renderBranch}
         __iv = __nv;
       }
-    }, true);`;
+    });`;
 
   // A static condition renders once; an effect referencing it would only ever
   // reference statement/loop-local bindings that are out of scope at the flush
@@ -3366,7 +3365,7 @@ function emitClientFromIR(ir: IRRoot, options: { forceClient?: boolean; hydrate?
   // `toDomNode` normalizes a component call's return (a primitive/leaf string)
   // into a Node; it is emitted at every call site, so it is always needed.
   const runtimeNames: string[] = ['track', 'get', 'set', 'destroy_block', 'getActiveComponent', 'setActiveComponent', 'reactiveProps', '__vesk_component', '__vesk_ensure_delegate', 'applyStyle', 'toDomNode', 'rerenderNode'];
-  if (ir.components.some(c => !isStaticIR(c.body))) runtimeNames.push('effect');
+  if (ir.components.some(c => !isStaticIR(c.body))) { runtimeNames.push('effect'); runtimeNames.push('region_effect'); }
   for (const name of usedRuntimeBindings(ir)) runtimeNames.push(name);
   for (const name of ['derived']) {
     if (findBindingInIR(
