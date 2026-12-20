@@ -579,6 +579,25 @@ export function nameAllocFor(sourcePath?: string, start = 0): NameAlloc {
   return { c: h * 1_000_000 + start };
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const MATH_NS = 'http://www.w3.org/1998/Math/MathML';
+
+/**
+ * Namespace-aware element creation. A plain createElement('svg') builds an
+ * HTML-namespaced element — the browser renders it as an empty inline box
+ * (0x0), which is the "icon shrinks on click" bug when a reactive re-render
+ * recreates an inline <svg> subtree. The roots themselves and everything
+ * tracked inside <svg>/<math> (ctx depth) get createElementNS.
+ */
+function createElementExpr(tag: string, ctx: Ctx): string {
+  const ns = tag === 'svg' || ctx.svgDepth > 0
+    ? SVG_NS
+    : (tag === 'math' || ctx.mathDepth > 0 ? MATH_NS : null);
+  return ns
+    ? `document.createElementNS(${JSON.stringify(ns)}, ${JSON.stringify(tag)})`
+    : `document.createElement(${JSON.stringify(tag)})`;
+}
+
 class Ctx {
   lines: string[] = [];
   effects: string[] = [];
@@ -605,6 +624,13 @@ hydrate = false;
   // class descriptor so a same-tag but structurally different SSR slot is
   // substituted instead of adopted (e.g. an empty-state <div> vs a list <div>).
   descriptorClaim = false;
+  // SVG/MathML namespace depth: elements created inside an <svg>/<math>
+  // subtree need createElementNS — a plain createElement('svg') builds an
+  // HTML-namespaced element that renders as an empty 0x0 box (the icon
+  // "shrinks on click" bug when a reactive re-render recreates an inline
+  // <svg> subtree).
+  svgDepth = 0;
+  mathDepth = 0;
   // The budget variable emitted by the most recent dynamic region. If the
   // region renders no branch, its first-claim budget survives (the runtime
   // zeroes it only when a branch actually claims). The enclosing child list
@@ -871,12 +897,12 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
     // valid here as a fallback — its cursor doesn't advance past claimByKey, so
     // `nextElement` would steal a neighboring SSR node to render the new item.
     const claimedExpr = rootClaim
-      ? `__root || document.createElement(${JSON.stringify(node.tag)})`
+      ? `__root || ${createElementExpr(node.tag, ctx)}`
       : `${ctx.walker}.nextElement(${JSON.stringify(node.tag)}${skipArg}${descriptorArg})`;
     ctx.push(`const ${el} = ${claimedExpr};`);
     if (regionBudget && ctx.markerless) ctx.push(`${regionBudget} = 0;`);
   } else {
-    ctx.push(`const ${el} = document.createElement(${JSON.stringify(node.tag)});`);
+    ctx.push(`const ${el} = ${createElementExpr(node.tag, ctx)};`);
   }
 
   const dynAttrs: DynamicBinding[] = [];
@@ -953,6 +979,10 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
   // and exhausts the walker early — fresh nodes where SSR already bound one.
   let pendingSkip = 0;
   let pendingBudget: string | null = null;
+  const savedSvgDepth = ctx.svgDepth;
+  const savedMathDepth = ctx.mathDepth;
+  if (node.tag === 'svg') ctx.svgDepth++;
+  if (node.tag === 'math') ctx.mathDepth++;
   for (const child of children) {
     let childVar: string | null;
     // Hydrate mode: pure static subtree children of a claimed element are already
@@ -1086,6 +1116,8 @@ function emitStatic(ctx: Ctx, node: StaticNode, tracked: Map<string, TrackedInfo
     }
     residueBefore += ssrResidueEstimate(child);
   }
+  ctx.svgDepth = savedSvgDepth;
+  ctx.mathDepth = savedMathDepth;
 
   for (const attr of dynAttrs) {
     const target = attr.target || '';

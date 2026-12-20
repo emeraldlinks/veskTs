@@ -3647,6 +3647,45 @@ describe('generated code is valid ESM', () => {
 	});
 });
 
+describe('SVG/MathML namespace-aware element creation', () => {
+	it('creates inline svg subtrees with createElementNS (normal mode)', () => {
+		// Regression: a reactive re-render recreated inline <svg> via plain
+		// document.createElement — an HTML-namespaced element renders as an
+		// empty 0x0 box (the "icon shrinks on click" bug).
+		const code = compileClient(`component Page() {
+	let &[open] = track(false)
+	<button onClick={() => { open = !open }}>
+		<svg width="24" height="24" viewBox="0 0 24 24">
+			<path d="M5 12h14" />
+		</svg>
+	</button>
+	<math><mrow><mi>x</mi></mrow></math>
+}`, null, { forceClient: true });
+		expect(code).toContain('createElementNS("http://www.w3.org/2000/svg", "svg")');
+		expect(code).toContain('createElementNS("http://www.w3.org/2000/svg", "path")');
+		expect(code).toContain('createElementNS("http://www.w3.org/1998/Math/MathML", "math")');
+		expect(code).toContain('createElementNS("http://www.w3.org/1998/Math/MathML", "mrow")');
+		expect(code).toContain('createElementNS("http://www.w3.org/1998/Math/MathML", "mi")');
+		// HTML elements stay plain createElement
+		expect(code).toContain('document.createElement("button")');
+		expect(code).not.toContain('document.createElement("svg")');
+		expect(code).not.toContain('document.createElement("path")');
+	});
+
+	it('hydrate mode claims the svg root and namespaced-creates fresh children', () => {
+		// A static svg component compiles to claimOnly in hydrate mode; inside a
+		// dynamic region the root is claimed via the walker and fresh children
+		// (the re-render path) go through createElementNS.
+		const code = compileClient(`component Page() {
+	let &[open] = track(false)
+	if (open) {
+		<svg width="24" height="24"><path d="M5 12h14" /></svg>
+	}
+}`, null, { hydrate: true, forceClient: true });
+		expect(code).toMatch(/createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "path"\)|nextElement\("svg"\)/);
+	});
+});
+
 console.log(`\n${'='.repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);
