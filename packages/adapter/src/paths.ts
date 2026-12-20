@@ -62,6 +62,16 @@ export function isAllowedWsUpgrade(headers: Record<string, unknown>): boolean {
   return a.port === b.port && isLoopback(a.hostname) && isLoopback(b.hostname);
 }
 
+/** 172.16.0.0 – 172.31.255.255 — the docker/bridge default range (char scan; the repo bans regex literals in production source). */
+function isDockerBridgeRange(ip: string): boolean {
+	if (!ip.startsWith('172.')) return false;
+	const rest = ip.slice(4);
+	const dot = rest.indexOf('.');
+	if (dot <= 0) return false;
+	const second = Number(rest.slice(0, dot));
+	return Number.isInteger(second) && second >= 16 && second <= 31;
+}
+
 /**
  * Non-internal IPv4 addresses of this host — the URLs other devices on the
  * network use to reach a server bound to 0.0.0.0. Virtual/bridge ranges
@@ -79,7 +89,7 @@ export function networkIPv4Addresses(
       if ((family !== 'IPv4' && family !== '4') || a.internal) continue;
       const ip = a.address;
       if (ip.startsWith('169.254.')) continue;
-      if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) continue;
+      if (isDockerBridgeRange(ip)) continue;
       if (ip.startsWith('192.168.122.')) continue;
       out.push(ip);
     }
