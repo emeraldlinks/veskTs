@@ -97,8 +97,13 @@ export function effect(fn: () => void, managed = false): Block {
  * re-run, or a binding reading the condition's cell can crash on a stale
  * null (the drawer close TypeError).
  */
-export function region_effect(fn: () => void): Block {
-	return block(EFFECT_BLOCK | MANAGED_CHILDREN | REGION_EFFECT, fn);
+export function region_effect(fn: () => void, cleanup?: () => void): Block {
+	const b = block(EFFECT_BLOCK | MANAGED_CHILDREN | REGION_EFFECT, fn);
+	// cleanup runs ONLY on destroy (block.dt), never on a no-flip re-run — it
+	// destroys the region's branch effects array so nested effects are not
+	// orphaned when this watcher is destroyed by an ancestor's flip.
+	if (cleanup !== undefined) b.dt = cleanup;
+	return b;
 }
 
 export function pre_effect(fn: () => void): Block {
@@ -160,6 +165,7 @@ export function block(
 		s: state,
 		t: null,
 		tc: null,
+		dt: null,
 	};
 
 	if (active_reaction !== null && (active_reaction.f & DERIVED) !== 0) {
@@ -303,6 +309,14 @@ export function destroy_block(block: Block, remove_dom = true): void {
 	destroy_block_children(block, remove_dom && !removed);
 
 	run_teardown(block);
+
+	// Destroy-only teardown (region effects: clean up the branch effects array).
+	// typeof guard: mock/partial Block objects may omit dt entirely.
+	if (typeof block.dt === 'function') {
+		const dt = block.dt;
+		block.dt = null;
+		dt();
+	}
 
 	const parent = block.p;
 

@@ -2005,7 +2005,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
           ${effInner}
           __iv = __new;
         }
-      });`;
+      }, () => { for (const e of ${effectsVar}) destroy_block(e); ${effectsVar}.length = 0; });`;
     if (effTarget) {
       ctx.push(`${effTarget}.push((() => {
       let __iv = ${branchSnapshot};
@@ -2122,7 +2122,7 @@ function emitOpaque(ctx: Ctx, node: OpaqueDynamicRegion, tracked: Map<string, Tr
         ${renderBranch}
         __iv = __nv;
       }
-    });`;
+    }, () => { for (const e of ${effectsVar}) destroy_block(e); ${effectsVar}.length = 0; });`;
 
   // A static condition renders once; an effect referencing it would only ever
   // reference statement/loop-local bindings that are out of scope at the flush

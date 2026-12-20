@@ -50,6 +50,14 @@ export interface Block {
 	s: unknown;
 	t: (() => void) | null;
 	tc: (() => void)[] | null;
+	// Destroy-only teardown. Unlike `t` (which run_block invokes before EVERY
+	// re-run as the previous run's cleanup), `dt` runs exactly once, from
+	// destroy_block. Region effects use it to destroy their branch effects
+	// array when the watcher block itself is destroyed (e.g. an ancestor
+	// region's flip destroys a nested watcher) — otherwise the nested array's
+	// effects are orphaned: never destroyed, they re-run on a stale cell and
+	// crash on an unguarded read (the drawer `selected.hiredAt` TypeError).
+	dt: (() => void) | null;
 }
 
 export interface Tracked<T = unknown> {
