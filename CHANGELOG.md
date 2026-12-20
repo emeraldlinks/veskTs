@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.3 — 2026-12-20
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime:** region effects run before other effects in a flush
+
 ## 0.15.2 — 2026-12-20
 
 _No breaking changes._
