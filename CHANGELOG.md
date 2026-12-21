@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.6 — 2026-12-21
+
+_No breaking changes._
+
+### Fixes
+
+- **php-api:** support client-side router hooks in PHP SSR
+
 ## 0.15.5 — 2026-12-20
 
 _No breaking changes._
