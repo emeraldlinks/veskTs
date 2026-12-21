@@ -474,6 +474,16 @@ export class Emitter {
       case 'structuredClone': return RT + `clone_value(${args[0] ?? 'null'})`;
       case 'snapshot': return RT + `snapshot(${args[0] ?? 'null'})`;
       case 'useParams': return '$params';
+      // Client-side router hooks. These have server-side meanings during SSR
+      // (the value hooks read the current request), so they map to runtime
+      // helpers that return the request's values / no-op the navigation
+      // actions — instead of falling through to an undefined `$usePathname(...)`
+      // variable-function call that fataled the route during PHP SSR.
+      case 'usePathname': return RT + 'vesk_usePathname()';
+      case 'useSearchParams': return RT + 'vesk_useSearchParams()';
+      case 'useNavigate': return RT + 'vesk_useNavigate()';
+      case 'useRouter': return RT + 'vesk_useRouter()';
+      case 'useLoadingIndicator': return RT + 'vesk_useLoadingIndicator()';
       case 'useFetch': return RT + `useFetch(${args.join(', ')})`;
       case 'defineAction':
       case 'required':
@@ -804,6 +814,17 @@ export class Emitter {
     if (callee.type === 'Identifier' && collections[callee.name]) {
       const args = node.arguments.map((a: any) => this.expr(a, scope));
       return RT + `${collections[callee.name]}(${args.join(', ')})`;
+    }
+    // Unsupported constructors inside client-only closures (depth 2+: event
+    // handlers, effect/callback bodies) are dead code during SSR. Stub them
+    // with the same throwing placeholder the window/document identifier gate
+    // uses, instead of hard-failing the whole route — they run fine on the
+    // client, and only a genuinely server-reachable use is a compile error.
+    if (this.fnDepth >= 2) {
+      const ctorName = callee.type === 'Identifier'
+        ? callee.name
+        : (callee.type === 'MemberExpression' ? String(callee.property?.name ?? 'member') : 'expression');
+      return `${RT}browser_missing(${phpString('new ' + ctorName)})`;
     }
     if (isIdentifier(callee, 'WeakMap') || isIdentifier(callee, 'WeakSet')) {
       this.fail(`\`${callee.name}\` is not supported on the PHP target. Use plain objects or arrays.`, node);

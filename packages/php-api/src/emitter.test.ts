@@ -418,5 +418,61 @@ export async function GET(req: any) {
   assert(out.includes('browser_timer_clear'), 'clearInterval compiles to the stub');
 });
 
+it('stubs unsupported constructors inside nested closures', () => {
+  // `new URLSearchParams(...)` / `new IntersectionObserver(...)` in client-only
+  // code used to hard-fail the whole route's SSR compilation even though the
+  // code is dead weight during SSR.
+  const out = compile(`
+export async function GET(req: any) {
+  const read = () => { const sp = new URLSearchParams('a=1'); return sp; };
+  return read();
+}
+`);
+  assert(out.includes('browser_missing'), 'new URLSearchParams inside a closure compiles to the stub');
+  assert(!out.includes('not supported'), 'no hard failure');
+});
+
+it('stubs observer constructors inside nested closures', () => {
+  const out = compile(`
+export async function GET(req: any) {
+  const watch = () => { const io = new IntersectionObserver(() => {}, {}); return io; };
+  return watch();
+}
+`);
+  assert(out.includes('browser_missing'), 'new IntersectionObserver inside a closure compiles to the stub');
+  assert(!out.includes('not supported'), 'no hard failure');
+});
+
+it('still rejects unsupported constructors at module top level', () => {
+  let err: unknown = null;
+  try {
+    compile(`export const x = new URLSearchParams('a=1');`);
+  } catch (e) { err = e; }
+  assert(err instanceof PhpCompileError, 'top-level new URLSearchParams must fail');
+  assert((err as PhpCompileError).message.includes('not supported'), `message: ${(err as PhpCompileError).message}`);
+});
+
+it('compiles client-side router hooks to server-side runtime helpers', () => {
+  // These used to fall through to an undefined `$usePathname(...)` variable-function
+  // call that fataled the route during PHP SSR. They now map to runtime helpers
+  // that return the current request's values (value hooks) or no-op (actions).
+  const out = compile(`
+export async function GET(req: any) {
+  const pathname = usePathname();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const sp = useSearchParams();
+  useLoadingIndicator();
+  return { pathname, navigate, router, sp };
+}
+`);
+  assert(out.includes('vesk_usePathname'), 'usePathname → runtime helper');
+  assert(out.includes('vesk_useNavigate'), 'useNavigate → runtime helper');
+  assert(out.includes('vesk_useRouter'), 'useRouter → runtime helper');
+  assert(out.includes('vesk_useSearchParams'), 'useSearchParams → runtime helper');
+  assert(out.includes('vesk_useLoadingIndicator'), 'useLoadingIndicator → runtime helper');
+  assert(!out.includes('not supported'), 'no hard failure');
+});
+
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);
 if (failed > 0) process.exit(1);

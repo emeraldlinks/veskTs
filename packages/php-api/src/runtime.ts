@@ -392,6 +392,57 @@ function to_array(mixed $v): array {
 function browser_timer(mixed $callback = null, mixed $ms = null): int { return 0; }
 function browser_timer_clear(mixed $id = null): int { return 0; }
 
+// ── Client-side router hooks (server-side stubs) ─────────────────────────
+// These hooks read reactive router state / navigate — client behavior. During
+// SSR the value hooks (pathname/params/search) return the CURRENT request's
+// values so server-rendered HTML matches what the client will hydrate; the
+// navigation/loading actions are no-ops because there is nothing to navigate
+// to on the server. The client runtime supplies the real reactive
+// implementations after hydration. Without these, a component that calls any
+// of them compiled to an undefined variable-function call that references the
+// hook name directly (e.g. $usePathname(...)) and fataled the whole route
+// during PHP SSR.
+function vesk_current_request(): ?object { return $GLOBALS['__vesk_request'] ?? null; }
+
+function vesk_usePathname(): string {
+    $req = vesk_current_request();
+    $parts = parse_url((string)($req->url ?? ''));
+    $path = is_array($parts) ? (string)($parts['path'] ?? '') : '';
+    return $path !== '' ? $path : '/';
+}
+
+function vesk_useParams(): array {
+    $req = vesk_current_request();
+    return is_array($req->params ?? null) ? $req->params : [];
+}
+
+function vesk_useSearchParams(): array {
+    $req = vesk_current_request();
+    $query = is_array($req->query ?? null) ? $req->query : [];
+    // Mirrors the client tuple shape [URLSearchParams, setter]; the setter is
+    // a no-op on the server (navigation is client behavior).
+    return [$query, static function (mixed $next = null): void {}];
+}
+
+function vesk_useNavigate(): callable {
+    return static function (mixed $to = null, mixed $opts = null): void {};
+}
+
+function vesk_useRouter(): object {
+    return (object) [
+        'pathname' => vesk_usePathname(),
+        'params' => vesk_useParams(),
+        'search' => '',
+        'isLoading' => false,
+        'progress' => 0,
+        'error' => false,
+        'route' => null,
+        'canGoBack' => false,
+    ];
+}
+
+function vesk_useLoadingIndicator(mixed $options = null): void {}
+
 function browser_missing(string $name): never {
     throw new \RuntimeException('Vesk: ' . $name . ' is not available in the PHP runtime — browser-only code executed on the server. Keep it inside an event handler that never runs during SSR, or move it into a client island / {#client} block.');
 }
