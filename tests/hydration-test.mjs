@@ -472,13 +472,18 @@ async function main() {
     const page = await browser.newPage();
     await goto(page, BASE, { waitUntil: 'networkidle0' });
 
-    // The single global.css holds the compiled tailwind output AND user rules
+    // The single global.css holds the compiled tailwind output AND user rules.
+    // Production content-hashes its URL (`global.<hash>.css`); dev serves the
+    // stable `global.css`. Resolve whichever the page actually links.
     const twCss = await page.evaluate(async () => {
       try {
-        const res = await fetch('/_vesk/static/global.css');
+        const link = document.querySelector('link[rel="stylesheet"]');
+        if (!link) return { ok: false, href: null, error: 'no stylesheet link' };
+        const res = await fetch(link.href);
         const css = await res.text();
         return {
           ok: res.ok,
+          href: link.href,
           length: css.length,
           hasTheme: css.includes('@layer theme'),
           hasText4xl: css.includes('text-4xl'),
@@ -486,7 +491,7 @@ async function main() {
           hasImport: css.includes("@import 'tailwindcss'"),
           hasLayerBase: css.includes('@layer base'),
         };
-      } catch (e) { return { error: e.message }; }
+      } catch (e) { return { ok: false, href: null, error: e.message }; }
     });
     assert(twCss.ok, 'global.css fetched OK');
     assert(twCss.length > 1000, 'global.css has compiled content (' + twCss.length + ' bytes)');
@@ -508,7 +513,12 @@ async function main() {
       return Array.from(links).map(l => l.href);
     });
     assert(cssLinks.length === 1, `exactly 1 stylesheet link (got ${cssLinks.length})`);
-    assert(cssLinks.some(h => h.includes('global.css')), 'includes global.css link');
+    assert(cssLinks.some(h => {
+      try {
+        const name = new URL(h).pathname.split('/').pop() || '';
+        return name === 'global.css' || (name.startsWith('global.') && name.endsWith('.css'));
+      } catch { return false; }
+    }), `includes global.css link (got ${cssLinks.join(', ')})`);
     assert(!cssLinks.some(h => h.includes('_tailwind.css')), 'no separate _tailwind.css link');
 
     // Verify elements use tailwind classes and they compute correct styles

@@ -88,11 +88,17 @@ assert(!!staticDir, `static assets emitted (${staticCandidates.join(' | ')})`);
 let tailwindOk = false;
 let tailwindSize = 0;
 for (const d of staticDir ? [staticDir, ...staticCandidates] : staticCandidates) {
-	const f = join(d, 'global.css');
-	if (existsSync(f)) {
+	if (!existsSync(d)) continue;
+	for (const name of readdirSync(d)) {
+		const plain = name === 'global.css';
+		const hashed = name.startsWith('global.') && name.endsWith('.css') &&
+			name.length === 'global.'.length + 10 + '.css'.length;
+		if (!plain && !hashed) continue;
+		const f = join(d, name);
 		tailwindSize = statSync(f).size;
 		if (tailwindSize > 10000) { tailwindOk = true; break; }
 	}
+	if (tailwindOk) break;
 }
 assert(tailwindOk, `global.css fully resolved (${tailwindSize} bytes)`);
 

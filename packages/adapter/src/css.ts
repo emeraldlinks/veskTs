@@ -39,6 +39,22 @@ export function hasUserCss(appDir: string): boolean {
   return resolveUserCssPath(appDir) !== null;
 }
 
+/** True when `name` is `global.<10 lowercase hex>.css` (no regex: regex-free gate). */
+function isHashedGlobalCssName(name: string): boolean {
+	const prefix = 'global.';
+	const suffix = '.css';
+	if (!name.startsWith(prefix) || !name.endsWith(suffix)) return false;
+	if (name.length !== prefix.length + 10 + suffix.length) return false;
+	const hash = name.slice(prefix.length, prefix.length + 10);
+	for (let i = 0; i < hash.length; i++) {
+		const code = hash.charCodeAt(i);
+		const isDigit = code >= 48 && code <= 57;
+		const isLowerHex = code >= 97 && code <= 102;
+		if (!isDigit && !isLowerHex) return false;
+	}
+	return true;
+}
+
 /** True when a non-empty `global.css` was produced for the build (prod disk output). */
 export function hasBuiltGlobalCss(outDir: string): boolean {
 	return builtGlobalCssFileName(outDir) !== null;
@@ -63,7 +79,7 @@ export function builtGlobalCssFileName(outDir: string): string | null {
 		return null;
 	}
 	for (const name of names) {
-		if (!/^global\.[0-9a-f]{10}\.css$/.test(name)) continue;
+		if (!isHashedGlobalCssName(name)) continue;
 		const p = resolve(dir, name);
 		if (readFileSync(p, 'utf-8').trim().length > 0) return name;
 	}

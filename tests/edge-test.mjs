@@ -48,6 +48,10 @@ async function main() {
 
   const GET = (path, init = {}) => handleEdgeRequest(new Request('http://localhost' + path, init));
 
+  // Production builds content-hash the stylesheet (`global.<hash>.css`), so
+  // discover the emitted URL from the page's stylesheet link rather than
+  // assuming the stable dev name.
+  let cssHref = '';
   console.log('\n=== SSR pages ===');
   {
     const res = await GET('/');
@@ -63,6 +67,12 @@ async function main() {
 
     const navOk = flat.includes('>Home<') && flat.includes('>About<') && flat.includes('>Blog<');
     assert(navOk, 'nav links present');
+
+    const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+    const cssTag = linkTags.find(t => /\brel=["']stylesheet["']/i.test(t)) || '';
+    const hrefMatch = cssTag.match(/\bhref=["']([^"']+)["']/i);
+    cssHref = hrefMatch ? hrefMatch[1].replace(/&amp;/g, '&') : '';
+    assert(cssHref.length > 0, `stylesheet link present (saw: ${cssTag || 'none'})`);
 
     // Markerless is the default: SSR emits plain HTML and the client claims it
     // structurally, so no `<!--vsk:…-->` markers should be present.
@@ -108,8 +118,9 @@ async function main() {
 
   console.log('\n=== Embedded static ===');
   {
-    const css = await GET('/_vesk/static/global.css');
-    assert(css.status === 200, 'GET /_vesk/static/global.css → 200');
+    assert(cssHref.length > 0, 'stylesheet URL discovered from SSR HTML');
+    const css = await GET(cssHref);
+    assert(css.status === 200, `GET ${cssHref} → 200`);
     assert((css.headers.get('content-type') || '').includes('text/css'), 'css content-type');
     const cssText = await css.text();
     assert(!cssText.includes("@import 'tailwindcss'"), 'global.css tailwind import processed');
