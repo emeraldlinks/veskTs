@@ -2,6 +2,21 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.7 — 2026-12-23
+
+_No breaking changes._
+
+### Features
+
+- **create-vesk:** scaffold full boundary page set in every template
+
+### Fixes
+
+- **adapter:** keep CSS hash detection regex-free and test hashed URLs
+- **adapter:** content-hash production CSS and revalidate unhashed assets
+- **php-api:** avoid PHP 8.2-only nullable return type on sleep_ms
+- **head:** reconcile head across boundaries and PHP HTML responses
+
 ## 0.15.6 — 2026-12-21
 
 _No breaking changes._
