@@ -304,6 +304,69 @@ function isConnectivityFailure(err: unknown): boolean {
 	return err instanceof TypeError;
 }
 
+/**
+ * Pull the page-owned head tags out of a 200 HTML response. The PHP target
+ * ignores `X-Vesk-Data` and returns the prerendered document instead; without
+ * this, SPA navigation there never reconciled <head> (the previous route's
+ * `robots=noindex` / description leaked onto the next page).
+ */
+function extractMarkedHead(html: string): string {
+	if (typeof DOMParser !== 'undefined') {
+		try {
+			const doc = new DOMParser().parseFromString(html, 'text/html');
+			const head = doc.head;
+			if (!head) return '';
+			const parts: string[] = [];
+			for (const el of Array.from(head.querySelectorAll('[data-vesk-head]'))) {
+				parts.push(el.outerHTML);
+			}
+			return parts.join('');
+		} catch {
+			/* fall through to the tag scan */
+		}
+	}
+	// No DOMParser (tests / non-browser hosts): scan head tags for the marker.
+	const out: string[] = [];
+	const lower = html.toLowerCase();
+	for (const tag of ['title', 'meta', 'link', 'base', 'style']) {
+		const needle = '<' + tag;
+		let i = 0;
+		while (i < lower.length) {
+			const open = lower.indexOf(needle, i);
+			if (open === -1) break;
+			const after = open + needle.length;
+			const next = lower[after];
+			if (next && next !== ' ' && next !== '\t' && next !== '\n' && next !== '\r' && next !== '>' && next !== '/') {
+				i = open + 1;
+				continue;
+			}
+			let end = after;
+			let quote = '';
+			while (end < html.length) {
+				const c = html[end];
+				if (quote) {
+					if (c === quote) quote = '';
+				} else if (c === '"' || c === "'") {
+					quote = c;
+				} else if (c === '>') {
+					break;
+				}
+				end++;
+			}
+			if (end >= html.length) break;
+			let stop = end + 1;
+			if (tag === 'title' || tag === 'style') {
+				const close = lower.indexOf('</' + tag, end + 1);
+				if (close !== -1) stop = lower.indexOf('>', close) + 1 || end + 1;
+			}
+			const raw = html.slice(open, stop);
+			if (raw.includes('data-vesk-head')) out.push(raw);
+			i = stop;
+		}
+	}
+	return out.join('');
+}
+
 const _dataPromises = new Map<string, Promise<RouteDataResult | null>>();
 
 async function fetchRouteData(path: string, previousRoute?: string | null): Promise<RouteDataResult | null> {
@@ -335,7 +398,18 @@ async function fetchRouteData(path: string, previousRoute?: string | null): Prom
 			}
 			return null;
 		}
-		if (!ct.includes('application/json')) return null;
+		if (!ct.includes('application/json')) {
+			// A 200 HTML document (the PHP target serves prerendered pages and
+			// ignores X-Vesk-Data): reconcile head from the marked tags it ships.
+			if (res.ok && ct.includes('text/html')) {
+				try {
+					return { head: extractMarkedHead(await res.text()) };
+				} catch {
+					return null;
+				}
+			}
+			return null;
+		}
 		return (await res.json()) as RouteDataResult;
 	} catch (err) {
 		if (isConnectivityFailure(err)) return { offline: true };
@@ -454,6 +528,11 @@ async function renderNotFound(
 	container: HTMLElement,
 	navToken?: number,
 ): Promise<void> {
+	// Sweep the previous page's marked head tags before mounting the boundary:
+	// the not-found page is client-rendered here (no X-Vesk-Data head) and its
+	// own <Head> only re-declares what it needs, so without this the old page's
+	// description / icons / canonical stayed behind on the 404.
+	applyHead('');
 	clearOfflineFlag(router, container);
 	const chain = match.matchChain;
 	const paramValues = match.params;
@@ -725,7 +804,9 @@ function shouldFetchData(router: RouterInstance, match: RouteMatch): boolean {
 
 function hasRealPageData(data: RouteDataResult): boolean {
 	if (data.offline || data.notFound || data.redirect || data.error) return true;
-	if (data.head && data.head.trim().length > 0) return true;
+	// Any `head` field (even empty) means head reconciliation must run — an
+	// empty head clears the previous route's page-owned tags.
+	if (typeof data.head === 'string') return true;
 	const props = data.props as Record<string, unknown> | undefined;
 	if (!props) return false;
 	return Object.keys(props).some(k => k !== 'params');
@@ -881,6 +962,7 @@ function renderMatch(router: RouterInstance, match: RouteMatch, container: HTMLE
 	if (!pageNode) {
 		const notFoundFn = findNotFoundComponent(chain as Record<string, unknown>[]);
 		if (notFoundFn) {
+			applyHead('');
 			const tempRoot = document.createDocumentFragment();
 			const walker = createHydrateWalker(tempRoot as unknown as HTMLElement, []);
 			const nfProps = { params: paramValues, url: match.pathname || window.location.pathname };
@@ -1133,6 +1215,7 @@ async function renderErrorPage(
 	// the URL already points at it ("URL changes but the component stays").
 	const stale = () => navToken !== undefined && (router._navToken || 0) !== navToken;
 	clearOfflineFlag(router, container);
+	applyHead('');
 	const chain = match.matchChain;
 	const paramValues = match.params;
 	const errorFn = resolveBoundaryHydrator(router, chain, 'error') || findErrorComponent(chain as Record<string, unknown>[]);

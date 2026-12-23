@@ -3729,6 +3729,38 @@ describe('if/else branch flip compares truthiness, not identity', () => {
 	});
 });
 
+describe('Client Codegen — <Head> sweep markers and link selectors', () => {
+	const source = `
+		component Page() {
+			<Head>
+				<title>Title</title>
+				<meta name="description" content="d" />
+				<link rel="icon" type="image/jpeg" href="/logo.jpg" />
+				<link rel="apple-touch-icon" href="/logo.jpg" />
+			</Head>
+			<p>hi</p>
+		}
+	`;
+
+	it('[normal] marks client-created head tags so applyHead can sweep them', () => {
+		const code = compileClient(source, null, { forceClient: true });
+		expect(code).toContain(`el.setAttribute('data-vesk-head', '')`);
+		// Both links share the same href: the selector must include rel or the
+		// second one mutates the first.
+		expect(code).toContain(`link[rel=\\"icon\\"][href=\\"/logo.jpg\\"]`);
+		expect(code).toContain(`link[rel=\\"apple-touch-icon\\"][href=\\"/logo.jpg\\"]`);
+		// Title assignment must also leave a marked <title> behind.
+		expect(code).toContain(`hasAttribute('data-vesk-head')`);
+		expect(code).toContain(`document.title = "Title"`);
+	});
+
+	it('[hydrate] keeps meta marker while static links are skipped', () => {
+		const code = compileClient(source, null, { hydrate: true, forceClient: true });
+		expect(code).toContain(`el.setAttribute('data-vesk-head', '')`);
+		expect(code).not.toContain(`link[rel=\\"icon\\"][href=\\"/logo.jpg\\"]`);
+	});
+});
+
 console.log(`\n${'='.repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);

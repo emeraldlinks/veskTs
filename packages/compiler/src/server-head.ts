@@ -285,8 +285,13 @@ function headElementKey(node: IRNode, ctx: HeadEvalCtx): string | null {
     return null;
   }
   if (tag === 'link') {
-    if (attrMap.has('href')) return `link[href=${attrMap.get('href')}]`;
-    if (attrMap.has('id')) return `link[id=${attrMap.get('id')}]`;
+    // Key links by rel + href: an `icon` and an `apple-touch-icon` share the
+    // same href routinely. Keying by href alone made the reconciler treat
+    // them as one element and drop the second from SSR.
+    const rel = attrMap.get('rel');
+    const relPart = rel !== undefined ? `[rel=${rel}]` : '';
+    if (attrMap.has('href')) return `link${relPart}[href=${attrMap.get('href')}]`;
+    if (attrMap.has('id')) return `link${relPart}[id=${attrMap.get('id')}]`;
     return null;
   }
   if (tag === 'script') {
@@ -501,7 +506,10 @@ export function mergeHeadHtml(pageHead: string, layoutHead: string): { html: str
     }
     if (entry.tag === 'link') {
       const h = entry.attrs.get('href');
-      if (h !== undefined) return `link[href=${h}]`;
+      const rel = entry.attrs.get('rel');
+      const relPart = rel !== undefined ? `[rel=${rel}]` : '';
+      if (h !== undefined) return `link${relPart}[href=${h}]`;
+      if (rel !== undefined) return `link[rel=${rel}]`;
       return null;
     }
     if (entry.tag === 'script') {

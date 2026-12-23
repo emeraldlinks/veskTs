@@ -1192,10 +1192,16 @@ function emitClientHead(ctx: Ctx, node: HeadBlock, tracked: Map<string, TrackedI
       }
 
       if (tag === 'title') {
+        // Always own a marked <title>: after applyHead() sweeps the marked
+        // head, assigning document.title with no <title> element present makes
+        // the browser create an unmarked one that the next sweep can never
+        // remove (stale tab title after navigating away from a boundary page).
+        const setTitle = (rhs: string) =>
+          `{ let __t = document.querySelector('title'); if (!__t) { __t = document.createElement('title'); document.head.appendChild(__t); } if (!__t.hasAttribute('data-vesk-head')) __t.setAttribute('data-vesk-head', ''); document.title = ${rhs}; }`;
         if (hasDynamicText) {
-          ctx.push(`effect(() => { document.title = String(${textParts.join(' + ')}); });`);
+          ctx.push(`effect(() => ${setTitle(`String(${textParts.join(' + ')})`)});`);
         } else if (textParts.length > 0) {
-          ctx.push(`document.title = ${textParts[0]};`);
+          ctx.push(setTitle(textParts[0]));
         }
       } else if (tag === 'meta') {
         const nameVal = staticAttrs.get('name') || dynAttrs.get('name') || staticAttrs.get('property') || dynAttrs.get('property') || 'charset';
@@ -1205,14 +1211,16 @@ function emitClientHead(ctx: Ctx, node: HeadBlock, tracked: Map<string, TrackedI
             ? `meta[property="${nameVal}"]`
             : `meta[charset]`;
 
+        // Created elements carry the sweep marker so a later SPA navigation's
+        // applyHead() removes them instead of duplicating the same meta.
         if (hasDynamic) {
-          ctx.push(`effect(() => { let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement('meta'); document.head.appendChild(el); }`);
+          ctx.push(`effect(() => { let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement('meta'); el.setAttribute('data-vesk-head', ''); document.head.appendChild(el); }`);
           for (const [k, v] of staticAttrs) if (!dynAttrs.has(k)) ctx.push(`el.setAttribute(${JSON.stringify(k)}, ${JSON.stringify(v)});`);
           for (const [k, v] of dynAttrs) ctx.push(`el.setAttribute(${JSON.stringify(k)}, String(${v}));`);
           ctx.push(`});`);
         } else {
           for (const [k, v] of staticAttrs) {
-            ctx.push(`{ let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement('meta'); document.head.appendChild(el); } el.setAttribute(${JSON.stringify(k)}, ${JSON.stringify(v)}); }`);
+            ctx.push(`{ let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement('meta'); el.setAttribute('data-vesk-head', ''); document.head.appendChild(el); } el.setAttribute(${JSON.stringify(k)}, ${JSON.stringify(v)}); }`);
           }
         }
       } else if (tag === 'script') {
@@ -1232,17 +1240,26 @@ function emitClientHead(ctx: Ctx, node: HeadBlock, tracked: Map<string, TrackedI
       } else {
         const textChild = child.children.find((c) => c instanceof TextNode);
         let selector = tag;
-        if (tag === 'link' && staticAttrs.has('href')) selector = `link[href="${staticAttrs.get('href')}"]`;
+        if (tag === 'link') {
+          // Two links routinely share an href (icon + apple-touch-icon). Keying
+          // the selector by href alone made the second <link> mutate the first
+          // (rel overwritten, type leaked). Include rel when present.
+          const rel = staticAttrs.get('rel') ?? dynAttrs.get('rel');
+          const href = staticAttrs.get('href') ?? dynAttrs.get('href');
+          if (rel && href) selector = `link[rel="${rel}"][href="${href}"]`;
+          else if (href) selector = `link[href="${href}"]`;
+          else if (rel) selector = `link[rel="${rel}"]`;
+        }
         else if (tag === 'base') selector = 'base';
         if (hasDynamic) {
-          ctx.push(`effect(() => { let el = document.querySelector(${JSON.stringify(selector)}) || (() => { const e = document.createElement(${JSON.stringify(tag)}); document.head.appendChild(e); return e; })();`);
+          ctx.push(`effect(() => { let el = document.querySelector(${JSON.stringify(selector)}) || (() => { const e = document.createElement(${JSON.stringify(tag)}); e.setAttribute('data-vesk-head', ''); document.head.appendChild(e); return e; })();`);
           for (const [k, v] of staticAttrs) if (!dynAttrs.has(k)) ctx.push(`el.setAttribute(${JSON.stringify(k)}, ${JSON.stringify(v)});`);
           for (const [k, v] of dynAttrs) ctx.push(`el.setAttribute(${JSON.stringify(k)}, String(${v}));`);
           if (hasDynamicText) ctx.push(`el.textContent = String(${textParts.join(' + ')});`);
           else if (textChild) ctx.push(`el.textContent = ${JSON.stringify((textChild as TextNode).value)};`);
           ctx.push(`});`);
         } else {
-          ctx.push(`{ let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement(${JSON.stringify(tag)}); document.head.appendChild(el); }`);
+          ctx.push(`{ let el = document.querySelector(${JSON.stringify(selector)}); if (!el) { el = document.createElement(${JSON.stringify(tag)}); el.setAttribute('data-vesk-head', ''); document.head.appendChild(el); }`);
           for (const [k, v] of staticAttrs) ctx.push(`el.setAttribute(${JSON.stringify(k)}, ${JSON.stringify(v)});`);
           if (textChild) ctx.push(`el.textContent = ${JSON.stringify((textChild as TextNode).value)};`);
           ctx.push(`}`);

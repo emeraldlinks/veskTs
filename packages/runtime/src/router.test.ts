@@ -2714,6 +2714,45 @@ describe('applyHead reconciliation of route-declared head tags', () => {
 			expect(titles[0].textContent).toBe('Second');
 		} finally { restoreHead(); }
 	});
+	testAsync('fetching a non-JSON HTML route reconciles head from its marked tags (PHP target)', async () => {
+		const head = functionalHead();
+		swapHead(head);
+		const prevFetch = globalThis.fetch;
+		const w = global.window as any;
+		const prevLoc = { pathname: w.location.pathname, search: w.location.search, hash: w.location.hash, href: w.location.href };
+		w.location.pathname = '/'; w.location.search = ''; w.location.hash = ''; w.location.href = 'http://localhost/';
+		let body = '<html><head><title data-vesk-head>About</title><meta name="description" content="About page" data-vesk-head /><link rel="stylesheet" href="/global.css" /></head><body></body></html>';
+		globalThis.fetch = async () => ({
+			ok: true, status: 200, redirected: false, url: '',
+			headers: { get: (k: string) => k.toLowerCase() === 'content-type' ? 'text/html; charset=utf-8' : null },
+			text: async () => body,
+		}) as any;
+		try {
+			const container = document.createElement('div');
+			const tree = buildRouteTree([
+				{ path: '/', page: () => document.createTextNode('Home') },
+				{ path: '/head-target', page: () => document.createTextNode('Target') },
+			]);
+			applyHead('<title>Old</title><meta name="robots" content="noindex" />');
+			const router = createFileRouter(tree, { container });
+			await router.navigate('/head-target');
+			await tick(20);
+			expect(findAttrs(head, (a) => a.tagName === 'TITLE').length).toBe(1);
+			expect(findAttrs(head, (a) => a.tagName === 'TITLE')[0].textContent).toBe('About');
+			expect(findAttrs(head, (a) => a.tagName === 'META' && a.attributes.name === 'robots').length).toBe(0);
+			expect(findAttrs(head, (a) => a.tagName === 'META' && a.attributes.name === 'description').length).toBe(1);
+			// An HTML response with no marked head tags clears page-owned tags.
+			body = '<html><head><title>Untagged</title></head><body></body></html>';
+			await router.navigate('/');
+			await tick(20);
+			expect(findAttrs(head, (a) => a.tagName === 'TITLE').length).toBe(0);
+		} finally {
+			globalThis.fetch = prevFetch;
+			w.location.pathname = prevLoc.pathname; w.location.search = prevLoc.search; w.location.hash = prevLoc.hash; w.location.href = prevLoc.href;
+			restoreHead();
+		}
+	});
+;
 });
 
 describe('router — async guard redirect loop cap', () => {

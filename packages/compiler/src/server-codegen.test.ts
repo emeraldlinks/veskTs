@@ -1771,6 +1771,17 @@ describe('SEO — Head Block', () => {
 		expect(result.head).toContain('<base href="/" data-vesk-head />');
 		expect(result.head).toContain('<style data-vesk-head>');
 	});
+	it('keeps two links that share an href but differ by rel', () => {
+		const result = renderPage(`component App {
+			<Head>
+				<link rel="icon" type="image/jpeg" href="/logo.jpg" />
+				<link rel="apple-touch-icon" href="/logo.jpg" />
+			</Head>
+			<p>Body</p>
+		}`, 'App');
+		expect(result.head).toContain('<link rel="icon" type="image/jpeg" href="/logo.jpg" data-vesk-head />');
+		expect(result.head).toContain('<link rel="apple-touch-icon" href="/logo.jpg" data-vesk-head />');
+	});
 	it('does not tag script or charset head tags', () => {
 		const result = renderPage(`component App {
 			<Head>
