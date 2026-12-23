@@ -126,6 +126,30 @@ describe('hasBuiltGlobalCss', () => {
   });
 });
 
+describe('content-hashed built stylesheet URL', () => {
+  it('resolveCssUrls uses the hashed file when the build output has one', () => {
+    makeFixture();
+    mkdirSync(resolve(fixture, 'static'), { recursive: true });
+    const hashed = 'global.0123456789.css';
+    writeFileSync(resolve(fixture, 'static', hashed), '.a{}', 'utf-8');
+    assert(hasBuiltGlobalCss(fixture), 'hashed file counts as built CSS');
+    assert(
+      JSON.stringify(resolveCssUrls({ enabled: true, outDir: fixture })) ===
+        JSON.stringify([`/_vesk/static/${hashed}`]),
+      'hashed stylesheet URL preferred so browsers cannot reuse stale unhashed CSS'
+    );
+  });
+  it('falls back to unhashed global.css when no hashed file exists (dev/legacy)', () => {
+    makeFixture();
+    mkdirSync(resolve(fixture, 'static'), { recursive: true });
+    writeFileSync(resolve(fixture, 'static', 'global.css'), '.a{}', 'utf-8');
+    assert(
+      JSON.stringify(resolveCssUrls({ enabled: true, outDir: fixture })) === JSON.stringify([GLOBAL_CSS_URL]),
+      'unhashed URL retained for dev output or older build dirs'
+    );
+  });
+});
+
 describe('shared facts match each consumer contract', () => {
   it('per-route bake (ssr-function/hmr) uses same shape the renderer consumes', () => {
     const cssUrls = resolveCssUrls({ enabled: true });

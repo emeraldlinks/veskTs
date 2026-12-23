@@ -820,6 +820,7 @@ export async function startProdServer(outDir: string, options?: ProdServerOption
     const appDir = existsSync(localAppDir) ? localAppDir : resolve(projectDir, '..', 'app');
     const pageCssUrls = resolveCssUrls({
       enabled: hasBuiltGlobalCss(outDir),
+      outDir,
     });
 
     /**

@@ -13,7 +13,7 @@
  * separate `_tailwind.css` anymore — user rules and the compiled Tailwind
  * output live in the same file, in one `<link>`.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const GLOBAL_CSS_URL = '/_vesk/static/global.css';
@@ -41,8 +41,35 @@ export function hasUserCss(appDir: string): boolean {
 
 /** True when a non-empty `global.css` was produced for the build (prod disk output). */
 export function hasBuiltGlobalCss(outDir: string): boolean {
-  const p = resolve(outDir, 'static', 'global.css');
-  return existsSync(p) && readFileSync(p, 'utf-8').trim().length > 0;
+	return builtGlobalCssFileName(outDir) !== null;
+}
+
+/**
+ * Built stylesheet filename under `<outDir>/static`.
+ *
+ * Production builds write the stylesheet content-hashed
+ * (`global.<10hex>.css`) the same way JS chunks are hashed, so the URL can be
+ * cached immutably and a deploy that changes CSS is fetched by every browser
+ * instead of hiding behind a stale unhashed `/assets/global.css` cache entry.
+ * Unhashed `global.css` (dev/HMR output, legacy builds) is still recognised.
+ */
+export function builtGlobalCssFileName(outDir: string): string | null {
+	const dir = resolve(outDir, 'static');
+	if (!existsSync(dir)) return null;
+	let names: string[] = [];
+	try {
+		names = readdirSync(dir);
+	} catch {
+		return null;
+	}
+	for (const name of names) {
+		if (!/^global\.[0-9a-f]{10}\.css$/.test(name)) continue;
+		const p = resolve(dir, name);
+		if (readFileSync(p, 'utf-8').trim().length > 0) return name;
+	}
+	const plain = resolve(dir, 'global.css');
+	if (existsSync(plain) && readFileSync(plain, 'utf-8').trim().length > 0) return 'global.css';
+	return null;
 }
 
 /** True when the active plugin pipeline includes the tailwind plugin. */
@@ -56,7 +83,11 @@ export function isTailwindPlugin(plugins: Array<{ name?: string }> | undefined |
  * available (built-file present + non-empty in prod, user stylesheet present
  * in dev) — so build, request, dev, and prod paths share one ordering.
  */
-export function resolveCssUrls(opts: { enabled?: boolean }): string[] {
-  if (opts.enabled) return [GLOBAL_CSS_URL];
-  return [];
+export function resolveCssUrls(opts: { enabled?: boolean; outDir?: string }): string[] {
+	if (!opts.enabled) return [];
+	if (opts.outDir) {
+		const file = builtGlobalCssFileName(opts.outDir);
+		if (file) return [`/_vesk/static/${file}`];
+	}
+	return [GLOBAL_CSS_URL];
 }

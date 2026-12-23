@@ -233,6 +233,7 @@ export function generateSsrFunction(
 
   const cssUrls = resolveCssUrls({
     enabled: hasBuiltGlobalCss(outDir),
+    outDir,
   });
   const cssOption = cssUrls.length > 0 ? `, cssUrls: ${JSON.stringify(cssUrls)}` : '';
   // Static head snippet baked from the active onHead plugins — merged into

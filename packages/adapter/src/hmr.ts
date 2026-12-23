@@ -263,6 +263,7 @@ function regenerateSsrFunction(
   const pagePath = resolve(appDir, routeNode.sourceDir, 'page.vsk');
   const cssUrls = resolveCssUrls({
     enabled: hasBuiltGlobalCss(outDir),
+    outDir,
   });
   const cssOption = cssUrls.length > 0 ? `, cssUrls: ${JSON.stringify(cssUrls)}` : '';
   const headExtraOption = headExtra ? `, headExtra: ${JSON.stringify(headExtra)}` : '';

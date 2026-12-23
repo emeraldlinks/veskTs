@@ -129,6 +129,7 @@ it('emits php package with front controller and runtime', async () => {
 	assert(existsSync(resolve(out, '.htaccess')), '.htaccess missing');
 	const htaccess = readFileSync(resolve(out, '.htaccess'), 'utf-8');
 	assert(htaccess.includes('\\.(sqlite|sqlite3|db)'), '.htaccess must deny database files');
+	assert(htaccess.includes('max-age=0, must-revalidate') && htaccess.includes('immutable'), '.htaccess must set revalidation for unhashed assets and immutable caching for hashed assets');
 	assert(existsSync(resolve(out, 'vesk', 'runtime', 'bootstrap.php')), 'bootstrap missing');
 	assert(existsSync(resolve(out, 'vesk', 'manifest.php')), 'manifest.php missing');
 	assert(existsSync(resolve(out, 'vesk', 'routes.php')), 'routes.php missing');

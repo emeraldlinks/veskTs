@@ -9,7 +9,7 @@ import { parse } from '@vesk/compiler/src/parser';
 import { fileImportUrl } from '@vesk/compiler/src/module-url';
 import { ModuleRegistry, assertServerImportsLoadable } from '@vesk/compiler/src/module-imports';
 import { generateApiFunction } from '@vesk/adapter/src/api-function';
-import { describeAsset, type AssetDigest } from '@vesk/adapter/src/asset-hash';
+import { describeAsset, hashedName, type AssetDigest } from '@vesk/adapter/src/asset-hash';
 
 // The adapter's own package.json, for the version stamped into the manifest.
 function PACKAGES_DIR_SELF(): string {
@@ -341,7 +341,6 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
   const cssSourcePath = resolveUserCssPath(appDir);
   if (cssSourcePath !== null) {
     const cssContent = readFileSync(cssSourcePath, 'utf-8');
-    const cssTarget = resolve(outDir, 'static', 'global.css');
     const tailwindActive = isTailwindPlugin(pluginsPipelines);
     let finalCss = cssContent;
     if (tailwindActive) {
@@ -354,11 +353,16 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
         }
       }
     }
-    writeFileSync(cssTarget, finalCss, 'utf-8');
+    // Production content-hashes the stylesheet (static/global.css →
+    // static/global.<hash>.css) like JS chunks, so an HTML document always
+    // references the exact CSS build and never a stale cached unhashed
+    // `/assets/global.css`. Dev keeps the stable name for HMR.
+    const cssFileName = options?.hmr ? 'global.css' : hashedName('global.css', finalCss);
+    writeFileSync(resolve(outDir, 'static', cssFileName), finalCss, 'utf-8');
     if (tailwindActive) {
-      console.error(`vesk build: css  → static/global.css  (${finalCss.length} bytes)`);
+      console.error(`vesk build: css  → static/${cssFileName}  (${finalCss.length} bytes)`);
     } else {
-      console.error(`vesk build: css  → static/global.css  (${finalCss.length} bytes, tailwind plugin inactive)`);
+      console.error(`vesk build: css  → static/${cssFileName}  (${finalCss.length} bytes, tailwind plugin inactive)`);
     }
   }
 
@@ -609,6 +613,7 @@ export async function build(appDir: string, options?: BuildOptions): Promise<Bui
     const { generateSsgRoutes } = await import('./static.js') as { generateSsgRoutes: typeof import('./static.js').generateSsgRoutes };
     const cssUrls = resolveCssUrls({
       enabled: hasBuiltGlobalCss(outDir),
+      outDir,
     });
     prerenderedRoutes = await generateSsgRoutes(routeTree, appDir, outDir, pluginsPipelines, pluginHeadExtra, cssUrls, { ssrFunctions, apiFunctions });
     console.error(`vesk build: ssg   → prerendered/  (${prerenderedRoutes.length} pages)`);

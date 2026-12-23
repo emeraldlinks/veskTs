@@ -396,7 +396,7 @@ export async function emitPhpTarget(
         buildConfig = JSON.parse(readFileSync(resolve(buildOutDir, 'config.json'), 'utf-8')) as Record<string, any>;
       } catch {}
       const assets = buildConfig.assets && typeof buildConfig.assets === 'object' ? buildConfig.assets as Record<string, any> : {};
-      const pageCssUrls = resolveCssUrls({ enabled: hasBuiltGlobalCss(buildOutDir) });
+      const pageCssUrls = resolveCssUrls({ enabled: hasBuiltGlobalCss(buildOutDir), outDir: buildOutDir });
       const renderOptions = {
         hydrate: true,
         cssUrls: pageCssUrls,
@@ -529,7 +529,7 @@ export async function emitPhpTarget(
         buildConfig = JSON.parse(readFileSync(resolve(buildOutDir, 'config.json'), 'utf-8')) as Record<string, any>;
       } catch {}
       const assets = buildConfig.assets && typeof buildConfig.assets === 'object' ? buildConfig.assets as Record<string, any> : {};
-      const pageCssUrls = resolveCssUrls({ enabled: hasBuiltGlobalCss(buildOutDir) });
+      const pageCssUrls = resolveCssUrls({ enabled: hasBuiltGlobalCss(buildOutDir), outDir: buildOutDir });
       const clientScriptUrl = (assets.client && assets.client.url) || '/_vesk/static/client.js';
       const clientScriptIntegrity = assets.client && assets.client.integrity;
       const headExtra = typeof buildConfig.headExtra === 'string' ? buildConfig.headExtra : '';
@@ -680,6 +680,14 @@ vesk_handle_request(__DIR__);
     '  Header always set X-Content-Type-Options "nosniff"',
     '  Header always set X-Frame-Options "SAMEORIGIN"',
     '  Header always set Referrer-Policy "strict-origin-when-cross-origin"',
+    '  # Content-hashed JS/CSS is immutable; unhashed assets must revalidate so a',
+    '  # deploy that changes them is picked up instead of served stale from cache.',
+    '  <FilesMatch "\\.(js|css)$">',
+    '    Header set Cache-Control "public, max-age=0, must-revalidate"',
+    '  </FilesMatch>',
+    '  <FilesMatch "\\.[0-9a-f]{10}\\.(js|css)$">',
+    '    Header set Cache-Control "public, max-age=31536000, immutable"',
+    '  </FilesMatch>',
     '</IfModule>',
     '',
   ].join('\n'));
