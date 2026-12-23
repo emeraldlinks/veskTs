@@ -31,6 +31,9 @@
     statements/page.vsk # /statements — every JS construct
     not-found.vsk       # custom 404
     error.vsk           # custom error boundary
+    loading.vsk         # route loading state
+    offline.vsk         # offline connectivity boundary
+    network.vsk         # network-aware boundary
     middleware.ts       # onion-model middleware
     api/posts/route.ts  # /api/posts
     api/hello/route.ts  # /api/hello

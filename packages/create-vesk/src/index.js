@@ -150,6 +150,137 @@ if (existsSync(targetDir)) {
 const pkgName = basename(projectName)
 const appDirPath = join(targetDir, 'app')
 
+function writeBoundaryPages() {
+	// ── app/not-found.vsk ──
+	writeFileSync(join(appDirPath, 'not-found.vsk'), [
+		`import { Link } from '@vesk/runtime/router';`,
+		``,
+		`interface NotFoundProps {`,
+		`\turl: string`,
+		`}`,
+		``,
+		`component NotFound404(props: NotFoundProps) {`,
+		`\t<main class="max-w-3xl mx-auto my-16 px-4 text-center">`,
+		`\t\t<h1 class="text-6xl font-bold text-gray-200 mb-4">404</h1>`,
+		`\t\t<h2 class="text-2xl font-semibold mb-2">Page Not Found</h2>`,
+		`\t\t<p class="text-gray-500 mb-8">Sorry, we couldn't find <code class="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono">{props.url}</code></p>`,
+		`\t\t<Link href="/" class="text-blue-600 no-underline hover:underline font-medium">← Go home</Link>`,
+		`\t</main>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	// ── app/error.vsk ──
+	writeFileSync(join(appDirPath, 'error.vsk'), [
+		`interface ErrorPageProps {`,
+		`\tstatusCode: number`,
+		`\terror: string | Error`,
+		`\tstack: string`,
+		`\turl: string`,
+		`\tretry?: () => void`,
+		`}`,
+		``,
+		`component ErrorPage(props: ErrorPageProps) {`,
+		`\t<div class="min-h-screen flex items-center justify-center bg-gray-50">`,
+		`\t\t<div class="max-w-2xl mx-auto p-8 bg-white rounded-xl shadow-sm border border-gray-200">`,
+		`\t\t\t<h1 class="text-4xl font-bold text-red-600 mb-4">Error {props.statusCode}</h1>`,
+		`\t\t\t<p class="text-lg text-gray-700 mb-6">{props.error instanceof Error ? props.error.message : props.error}</p>`,
+		`\t\t\t<pre class="bg-gray-100 p-4 rounded-lg text-sm font-mono overflow-x-auto max-h-64 overflow-y-auto">{props.stack}</pre>`,
+		`\t\t\t<p class="mt-6 text-gray-500 text-sm">{props.url}</p>`,
+		`\t\t\tif (props.retry) {`,
+		`\t\t\t\t<button onClick={() => props.retry?.()} class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg">Try again</button>`,
+		`\t\t\t}`,
+		`\t\t</div>`,
+		`\t</div>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	// ── app/loading.vsk ──
+	writeFileSync(join(appDirPath, 'loading.vsk'), [
+		`interface LoadingProps {`,
+		`\tparams: Record<string, string>`,
+		`}`,
+		``,
+		`component LoadingPage(props: LoadingProps) {`,
+		`\t<div class="flex items-center justify-center gap-3 py-24 text-gray-500" aria-live="polite">`,
+		`\t\t<span class="inline-block w-5 h-5 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></span>`,
+		`\t\t<span>Loading…</span>`,
+		`\t</div>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	// ── app/offline.vsk ──
+	writeFileSync(join(appDirPath, 'offline.vsk'), [
+		`import { Link } from '@vesk/runtime/router';`,
+		``,
+		`interface OfflineProps {`,
+		`\turl: string`,
+		`\tparams: Record<string, string>`,
+		`\tretry?: () => void`,
+		`\tonline: boolean`,
+		`\teffectiveType: string`,
+		`\tdownlink: number | null`,
+		`\trtt: number | null`,
+		`\tsaveData: boolean`,
+		`}`,
+		``,
+		`component OfflinePage(props: OfflineProps) {`,
+		`\t<main class="max-w-3xl mx-auto my-16 px-4 text-center">`,
+		`\t\t<h1 class="text-4xl font-bold mb-3">You're offline</h1>`,
+		`\t\t<p class="text-gray-600 mb-2">Couldn't reach the server while loading <code class="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono">{props.url}</code>.</p>`,
+		`\t\t<p class="text-gray-500 mb-8">Check your connection and try again.</p>`,
+		`\t\tif (props.retry) {`,
+		`\t\t\t<button onClick={() => props.retry?.()} class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg">Retry now</button>`,
+		`\t\t}`,
+		`\t\t<p class="mt-6"><Link href="/" class="text-blue-600 no-underline hover:underline font-medium">← Go home</Link></p>`,
+		`\t</main>`,
+		`}`,
+		'',
+	].join('\n'))
+
+	// ── app/network.vsk ──
+	writeFileSync(join(appDirPath, 'network.vsk'), [
+		`import { Link } from '@vesk/runtime/router';`,
+		``,
+		`interface NetworkProps {`,
+		`\turl: string`,
+		`\tparams: Record<string, string>`,
+		`\tretry?: () => void`,
+		`\tonline: boolean`,
+		`\teffectiveType: string`,
+		`\tdownlink: number | null`,
+		`\trtt: number | null`,
+		`\tsaveData: boolean`,
+		`}`,
+		``,
+		`component NetworkPage(props: NetworkProps) {`,
+		`\t<main class="max-w-3xl mx-auto my-16 px-4 text-center">`,
+		`\t\t<h1 class="text-4xl font-bold mb-3">{props.online ? 'Connection issue' : 'You are offline'}</h1>`,
+		`\t\t<p class="text-gray-600 mb-2">Couldn't load <code class="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono">{props.url}</code>.</p>`,
+		`\t\t<p class="text-sm text-gray-500 mb-8">`,
+		`\t\t\tStatus: {props.online ? 'online' : 'offline'} · Network: {props.effectiveType}`,
+		`\t\t\tif (props.downlink !== null) {`,
+		`\t\t\t\t<span> · downlink: {props.downlink} Mbps</span>`,
+		`\t\t\t}`,
+		`\t\t\tif (props.rtt !== null) {`,
+		`\t\t\t\t<span> · rtt: {props.rtt} ms</span>`,
+		`\t\t\t}`,
+		`\t\t\tif (props.saveData) {`,
+		`\t\t\t\t<span> · data saver on</span>`,
+		`\t\t\t}`,
+		`\t\t</p>`,
+		`\t\tif (props.retry) {`,
+		`\t\t\t<button onClick={() => props.retry?.()} class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg">Retry now</button>`,
+		`\t\t}`,
+		`\t\t<p class="mt-6"><Link href="/" class="text-blue-600 no-underline hover:underline font-medium">← Go home</Link></p>`,
+		`\t</main>`,
+		`}`,
+		'',
+	].join('\n'))
+}
+
 function scaffoldStarter() {
 const dirs = [
 	appDirPath,
@@ -164,6 +295,7 @@ const dirs = [
 	join(targetDir, 'public'),
 ]
 for (const d of dirs) mkdirSync(d, { recursive: true })
+writeBoundaryPages()
 
 // ── package.json ──
 // `vesk dev` / `vesk build` / `vesk start` run the pure-TypeScript pipeline.
@@ -527,47 +659,6 @@ writeFileSync(join(appDirPath, 'middleware.ts'), [
 	'',
 ].join('\n'))
 
-// ── app/not-found.vsk ──
-writeFileSync(join(appDirPath, 'not-found.vsk'), [
-	`import { Link } from '@vesk/runtime/router';`,
-	``,
-	`interface NotFoundProps {`,
-	`\turl: string`,
-	`}`,
-	``,
-	`component NotFound404(props: NotFoundProps) {`,
-	`\t<main class="max-w-3xl mx-auto my-16 px-4 text-center">`,
-	`\t\t<h1 class="text-6xl font-bold text-gray-200 mb-4">404</h1>`,
-	`\t\t<h2 class="text-2xl font-semibold mb-2">Page Not Found</h2>`,
-	`\t\t<p class="text-gray-500 mb-8">Sorry, we couldn't find <code class="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono">{props.url}</code></p>`,
-	`\t\t<Link href="/" class="text-blue-600 no-underline hover:underline font-medium">← Go home</Link>`,
-	`\t</main>`,
-	`}`,
-	'',
-].join('\n'))
-
-// ── app/error.vsk ──
-writeFileSync(join(appDirPath, 'error.vsk'), [
-	`interface ErrorPageProps {`,
-	`\tstatusCode: number`,
-	`\terror: string`,
-	`\tstack: string`,
-	`\turl: string`,
-	`}`,
-	``,
-	`component ErrorPage(props: ErrorPageProps) {`,
-	`\t<div class="min-h-screen flex items-center justify-center bg-gray-50">`,
-	`\t\t<div class="max-w-2xl mx-auto p-8 bg-white rounded-xl shadow-sm border border-gray-200">`,
-	`\t\t\t<h1 class="text-4xl font-bold text-red-600 mb-4">Error {props.statusCode}</h1>`,
-	`\t\t\t<p class="text-lg text-gray-700 mb-6">{props.error}</p>`,
-	`\t\t\t<pre class="bg-gray-100 p-4 rounded-lg text-sm font-mono overflow-x-auto max-h-64 overflow-y-auto">{props.stack}</pre>`,
-	`\t\t\t<p class="mt-6 text-gray-500 text-sm">{props.url}</p>`,
-	`\t\t</div>`,
-	`\t</div>`,
-	`}`,
-	'',
-].join('\n'))
-
 // ── app/api/posts/route.ts ──
 writeFileSync(join(appDirPath, 'api', 'posts', 'route.ts'), [
 	`import type { VeskRequest } from '@vesk/types';`,
@@ -739,6 +830,9 @@ writeFileSync(join(targetDir, 'README.md'), [
 	'  statements/page.vsk  # /statements — every JS construct',
 	'  not-found.vsk        # custom 404',
 	'  error.vsk            # custom error page',
+	'  loading.vsk          # route loading state',
+	'  offline.vsk          # offline connectivity boundary',
+	'  network.vsk          # network-aware boundary',
 	'  middleware.ts        # request middleware (onion model)',
 	'  api/posts/route.ts   # /api/posts',
 	'  api/hello/route.ts   # /api/hello',
@@ -930,6 +1024,7 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		join(targetDir, 'public'),
 	]
 	for (const d of dirs) mkdirSync(d, { recursive: true })
+	writeBoundaryPages()
 
 	writeFileSync(join(targetDir, 'package.json'), JSON.stringify({
 		name: pkgName,
@@ -1464,6 +1559,11 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		'```',
 		`app/page.vsk              home page; fetches /api/users`,
 		`app/layout.vsk            root layout`,
+		`app/not-found.vsk         custom 404 boundary`,
+		`app/error.vsk             custom error boundary`,
+		`app/loading.vsk           route loading state`,
+		`app/offline.vsk           offline connectivity boundary`,
+		`app/network.vsk           network-aware boundary`,
 		`app/api/users/route.ts    GET/POST users through SlintORM`,
 		`src/models.ts             annotated SlintORM models`,
 		`slintorm.config.js|ts     local Node SQLite config`,
@@ -1519,6 +1619,11 @@ function scaffoldSharedPhp({ phpTarget = true } = {}) {
 		'```',
 		`app/page.vsk              home page; fetches /api/users`,
 		`app/layout.vsk            root layout`,
+		`app/not-found.vsk         custom 404 boundary`,
+		`app/error.vsk             custom error boundary`,
+		`app/loading.vsk           route loading state`,
+		`app/offline.vsk           offline connectivity boundary`,
+		`app/network.vsk           network-aware boundary`,
 		`app/api/users/route.ts    GET/POST users through SlintORM`,
 		`src/models.ts             annotated SlintORM models`,
 		`slintorm.config.js        local Node SQLite config`,

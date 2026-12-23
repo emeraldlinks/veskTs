@@ -199,6 +199,33 @@ const completeAgents = readFileSync(join(completeApp, 'AGENTS.md'), 'utf8');
 const completeReadme = readFileSync(join(completeApp, 'README.md'), 'utf8');
 const completeHome = readFileSync(join(completeApp, 'app', 'page.vsk'), 'utf8');
 
+check('every template scaffolds the full typed boundary set', () => {
+  const boundaries: Array<[string, string, string]> = [
+    ['not-found.vsk', 'NotFoundProps', 'NotFound404'],
+    ['error.vsk', 'ErrorPageProps', 'ErrorPage'],
+    ['loading.vsk', 'LoadingProps', 'LoadingPage'],
+    ['offline.vsk', 'OfflineProps', 'OfflinePage'],
+    ['network.vsk', 'NetworkProps', 'NetworkPage'],
+  ];
+  for (const root of [project, shared, completeApp]) {
+    for (const [file, iface, component] of boundaries) {
+      const src = readFileSync(join(root, 'app', file), 'utf8');
+      assert.ok(src.includes(`interface ${iface}`), `${root} missing ${file} interface`);
+      assert.ok(src.includes(`component ${component}(props: ${iface})`), `${root} missing ${file} component`);
+      assert.ok(src.includes('class="'), `${root} ${file} should be styled`);
+    }
+    for (const file of ['not-found.vsk', 'offline.vsk', 'network.vsk']) {
+      const src = readFileSync(join(root, 'app', file), 'utf8');
+      assert.ok(src.includes("import { Link } from '@vesk/runtime/router'"), `${root} ${file} should use router Link`);
+    }
+  }
+  for (const agentsFile of [sharedAgents, completeAgents]) {
+    for (const file of ['not-found.vsk', 'error.vsk', 'loading.vsk', 'offline.vsk', 'network.vsk']) {
+      assert.ok(agentsFile.includes(file), `shared/complete AGENTS.md missing ${file}`);
+    }
+  }
+});
+
 check('shared-php template emits SlintORM and PHP scripts', () => {
   for (const snippet of [
     '"slintorm":',
