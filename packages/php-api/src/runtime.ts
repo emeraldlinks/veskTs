@@ -644,7 +644,7 @@ function fetch_request(mixed $input, mixed $init = null): FetchResponse {
     return new FetchResponse($status, (string)$text, $responseHeaders, $url);
 }
 
-function sleep_ms(mixed $ms): null {
+function sleep_ms(mixed $ms) {
     $value = (int)to_num($ms);
     if ($value > 0) usleep($value * 1000);
     return null;
