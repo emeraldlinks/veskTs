@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.16.1 — 2026-12-27
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime:** preserve direct text children when Link/NavLink claim SSR anchors
+
 ## 0.16.0 — 2026-12-27
 
 _No breaking changes._
