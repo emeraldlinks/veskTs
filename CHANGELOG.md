@@ -2,6 +2,15 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.15.8 — 2026-12-27
+
+_No breaking changes._
+
+### Fixes
+
+- **runtime,types:** guarantee parsedUrl on typed requests in both helper branches
+- **compiler:** inline top-level function/class declarations into middleware chains
+
 ## 0.15.7 — 2026-12-23
 
 _No breaking changes._
