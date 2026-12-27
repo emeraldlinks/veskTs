@@ -570,6 +570,79 @@ test('Link hydrate keeps SSR children on a claimed anchor', () => {
 	}
 });
 
+test('NavLink hydrate keeps direct text children beside SSR elements (marker walk)', () => {
+	// SSR shape: <a><svg/> Overview</a>. The claim must not strip the anchor's
+	// direct text node — the component preserves the SSR interior and never
+	// re-creates it, so stripping leaves an icon-only tab.
+	const span = document.createElement('span');
+	const marker = document.createComment('vsk:c:Link');
+	const a = document.createElement('a');
+	a.appendChild(document.createElement('svg'));
+	a.appendChild(document.createTextNode(' Overview'));
+	span.appendChild(marker);
+	span.appendChild(a);
+	const container = document.createElement('div');
+	container.appendChild(span);
+	const walker = createHydrateWalker(container, [marker]);
+	const frag = document.createDocumentFragment();
+	frag.appendChild(document.createElement('svg'));
+	frag.appendChild(document.createTextNode(' Overview'));
+	setIsHydrating(true);
+	try {
+		const out = NavLink({ href: '/dashboard', class: 'oui-view-tab', children: frag }, undefined, walker);
+		expect(walker.done()).toBe(true);
+		expect(out.nodeType).toBe(11);
+		expect(a.childNodes.length).toBe(2);
+		expect(a.textContent).toBe(' Overview');
+	} finally {
+		setIsHydrating(false);
+	}
+});
+
+test('NavLink hydrate keeps direct text children on the markerless structural walk', () => {
+	const container = document.createElement('div');
+	const a = document.createElement('a');
+	a.setAttribute('href', '/dashboard');
+	a.appendChild(document.createElement('svg'));
+	a.appendChild(document.createTextNode(' Overview'));
+	container.appendChild(a);
+	const walker = createHydrateWalker(container);
+	const frag = document.createDocumentFragment();
+	frag.appendChild(document.createElement('svg'));
+	frag.appendChild(document.createTextNode(' Overview'));
+	setIsHydrating(true);
+	try {
+		const out = NavLink({ href: '/dashboard', class: 'oui-view-tab', children: frag }, undefined, walker);
+		expect(out.nodeType).toBe(11);
+		expect(a.childNodes.length).toBe(2);
+		expect(a.textContent).toBe(' Overview');
+	} finally {
+		setIsHydrating(false);
+	}
+});
+
+test('Link hydrate keeps direct text children beside SSR elements', () => {
+	const container = document.createElement('div');
+	const a = document.createElement('a');
+	a.setAttribute('href', '/pricing');
+	a.appendChild(document.createElement('svg'));
+	a.appendChild(document.createTextNode(' Pricing'));
+	container.appendChild(a);
+	const walker = createHydrateWalker(container);
+	const frag = document.createDocumentFragment();
+	frag.appendChild(document.createElement('svg'));
+	frag.appendChild(document.createTextNode(' Pricing'));
+	setIsHydrating(true);
+	try {
+		const out = Link({ href: '/pricing', class: 'nav', children: frag }, undefined, walker);
+		expect(out.nodeType).toBe(11);
+		expect(a.childNodes.length).toBe(2);
+		expect(a.textContent).toBe(' Pricing');
+	} finally {
+		setIsHydrating(false);
+	}
+});
+
 test('Outlet returns a DOM node', () => {
 	const result = Outlet({});
 	expect(result).toBeTruthy();

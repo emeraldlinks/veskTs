@@ -482,7 +482,12 @@ export function Link(
 ): Node | string {
 	const href = props.href || '#';
 	if (hydrate && hydrate.nextElement) {
-		let a = hydrate.nextElement('a') as HTMLAnchorElement;
+		// Self-claiming components keep the SSR interior ("claim, don't replace"),
+		// so the anchor's direct text children must survive the claim. `nextElement`
+		// strips them (expecting the compiled child program to recreate the text)
+		// but this component never recreates interior nodes when the anchor has
+		// children, which silently dropped labels like `<Icon /> Overview`.
+		let a = (hydrate.claimOnly ? hydrate.claimOnly('a') : hydrate.nextElement('a')) as HTMLAnchorElement;
 		// The claimed SSR anchor is already attached in place; returning it lets
 		// compiled call sites re-insert it and duplicate the element. Keep it
 		// claimed and return an inert fragment. Only a genuinely fresh anchor
@@ -617,7 +622,9 @@ export function NavLink(
 	// unconsumed when the flag is stale (layout-chain hydration) and
 	// produces duplicate anchor text.
 	if (hydrate && hydrate.nextElement) {
-		let a = hydrate.nextElement('a') as HTMLAnchorElement;
+		// See Link: preserve direct text children on self-claimed anchors so
+		// mixed content (`<Icon /> Sales`) keeps its SSR label after hydration.
+		let a = (hydrate.claimOnly ? hydrate.claimOnly('a') : hydrate.nextElement('a')) as HTMLAnchorElement;
 		if (a && !a.parentNode && hydrate.root) {
 			const existing = hydrate.root.querySelector('a');
 			if (existing) a = existing as HTMLAnchorElement;
