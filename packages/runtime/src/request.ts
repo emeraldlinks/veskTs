@@ -758,6 +758,23 @@ export function installTypedRequestHelpers<T extends Request>(
 				configurable: true,
 			});
 		}
+		// The helpers on this request may have been installed by a DIFFERENT
+		// runtime copy (the marker symbol does not match, and the CLI server
+		// pre-installs helpers from its own bundled runtime). That copy may
+		// predate `parsedUrl`, so backfill it here too — otherwise routes typed
+		// as VeskRequest that read `request.parsedUrl` throw a TypeError that
+		// surfaces as a 500.
+		if (!(installed as { parsedUrl?: unknown }).parsedUrl) {
+			let foreignParsedUrl: URL | null = null;
+			Object.defineProperty(installed, 'parsedUrl', {
+				get: () => {
+					if (!foreignParsedUrl) foreignParsedUrl = new URL(request.url);
+					return foreignParsedUrl;
+				},
+				enumerable: true,
+				configurable: true,
+			});
+		}
 		Object.defineProperty(request, TYPED_REQUEST_STATE, {
 			value: { params: {}, query: {}, cookies: {} } as TypedRequestState,
 			configurable: false,
@@ -829,11 +846,26 @@ export function installTypedRequestHelpers<T extends Request>(
 	const originalText = request.text.bind(request);
 	const originalFormData = request.formData.bind(request);
 	const decoder = new TextDecoder();
+	let parsedUrlCache: URL | null = null;
 
 	Object.defineProperties(request, {
 		[TYPED_REQUEST_STATE]: { value: state, configurable: false },
 		query: {
 			get: () => state.query,
+			enumerable: true,
+			configurable: true,
+		},
+		parsedUrl: {
+			// VeskRequest declares `parsedUrl: URL`, and production API handlers
+			// are typed as VeskRequest while receiving a bare Request with these
+			// helpers installed. Without this getter, `request.parsedUrl` is
+			// undefined at runtime and route code that trusts the type contract
+			// throws a TypeError (surfacing as a 500). Lazy + cached, like the
+			// VeskRequest getter it mirrors.
+			get: () => {
+				if (!parsedUrlCache) parsedUrlCache = new URL(request.url);
+				return parsedUrlCache;
+			},
 			enumerable: true,
 			configurable: true,
 		},

@@ -1142,6 +1142,13 @@ export interface RequestWithTypedHelpers extends Request, TypedRequestHelpers {
   query: Record<string, string>;
   params: Record<string, string>;
   cookies: CookieStore;
+  /**
+   * Lazily parsed `request.url`. Production API handlers receive a bare
+   * platform Request (helpers installed, not a full VeskRequest), so this
+   * must exist on the typed surface too — routes typed as VeskRequest may
+   * read `parsedUrl`, and the installer guarantees it at runtime.
+   */
+  parsedUrl: URL;
 }
 
 export interface ServerRequest<L extends Record<string, unknown> = VeskLocals> extends Request, TypedRequestHelpers {

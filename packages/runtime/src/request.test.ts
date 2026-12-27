@@ -1611,6 +1611,37 @@ describe('installTypedRequestHelpers', () => {
 		expect(await typed.text()).toBe('{"ok":true}');
 	});
 
+	it('installs a lazy, cached parsedUrl matching request.url', () => {
+		const request = new Request('http://localhost/api/items/42?tab=all');
+		const typed = installTypedRequestHelpers(request, { id: '42' });
+		// Production API handlers receive this bare-Request surface while being
+		// typed as VeskRequest — parsedUrl must exist or route code that trusts
+		// the type contract throws (and surfaces as a 500).
+		expect(typed.parsedUrl instanceof URL).toBe(true);
+		expect(typed.parsedUrl.href).toBe('http://localhost/api/items/42?tab=all');
+		expect(typed.parsedUrl.searchParams.get('tab')).toBe('all');
+		expect(typed.parsedUrl.pathname).toBe('/api/items/42');
+		expect(typed.parsedUrl).toBe(typed.parsedUrl);
+	});
+
+	it('backfills parsedUrl when foreign helpers are present without it', () => {
+		// Simulates a request pre-processed by a DIFFERENT runtime copy (the CLI
+		// server pre-installs helpers from its own bundled runtime, so the marker
+		// symbol does not match and parsedUrl may be missing). The installer must
+		// still guarantee the full typed surface — routes typed as VeskRequest
+		// read request.parsedUrl and would throw (surfacing as a 500) without it.
+		const request = new Request('http://localhost/api/items/42?tab=all');
+		const foreign = request as unknown as Record<string, unknown>;
+		foreign.formDataAs = () => ({});
+		foreign.queryAs = () => ({});
+		foreign.paramsAs = () => ({});
+		const typed = installTypedRequestHelpers(request, { id: '42' });
+		expect(typed.parsedUrl instanceof URL).toBe(true);
+		expect(typed.parsedUrl.href).toBe('http://localhost/api/items/42?tab=all');
+		expect(typed.parsedUrl.searchParams.get('tab')).toBe('all');
+		expect(typed.parsedUrl).toBe(typed.parsedUrl);
+	});
+
 	it('is idempotent and does not replace native VeskRequest helpers', async () => {
 		const request = new Request('http://localhost/api/items/42');
 		const typed = installTypedRequestHelpers(request, { id: '42' });
