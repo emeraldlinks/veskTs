@@ -433,6 +433,55 @@ test('preserves bare package imports in middleware parts', () => {
 	expect(parts!.imports).toContain("import { VeskResponse } from '@vesk/runtime/server';");
 });
 
+test('inlines top-level function and class declarations, never the middleware fn itself', () => {
+	const parts = extractMiddlewareParts([
+		"import { join as joinPath } from 'node:path';",
+		'let cached: unknown = null;',
+		'const arrowHelper = (x: number) => x + 1;',
+		'function loadSession(): Promise<unknown> {',
+		'	return Promise.resolve(cached);',
+		'}',
+		'class RateLimiter {',
+		'	hit() { return true; }',
+		'}',
+		'export function helperFn() { return 1; }',
+		'export async function middleware(ctx, next) {',
+		'	const s = await loadSession();',
+		'	ctx.set(\'limiter\', new RateLimiter());',
+		'	ctx.set(\'arrow\', arrowHelper(1));',
+		'	ctx.set(\'helper\', helperFn());',
+		'	return next();',
+		'}',
+	].join('\n'));
+	expect(parts).not.toBeNull();
+	// function + class declarations survive into the inlined body
+	expect(parts!.body).toContain('function loadSession()');
+	expect(parts!.body).toContain('class RateLimiter');
+	// exported decls inline WITHOUT the `export` keyword (invalid inside a fn body)
+	expect(parts!.body).toContain('function helperFn');
+	expect(parts!.body).not.toContain('export function helperFn');
+	expect(parts!.body).toContain('const arrowHelper');
+	expect(parts!.body).toContain('let cached');
+	// the middleware fn itself must NOT be re-inlined as a nested declaration
+	expect(parts!.body).not.toContain('async function middleware');
+	expect(parts!.params).toContain('ctx');
+	expect(parts!.body).toContain('await loadSession()');
+});
+
+test('inlines function declarations when middleware is exported plain (no export keyword duplication)', () => {
+	const parts = extractMiddlewareParts([
+		'function boot() { return 1; }',
+		'export async function middleware(ctx, next) {',
+		'	ctx.set(\'boot\', boot());',
+		'	return next();',
+		'}',
+	].join('\n'));
+	expect(parts).not.toBeNull();
+	expect(parts!.body).toContain('function boot()');
+	const middlewareDecls = parts!.body.split('function middleware').length - 1;
+	expect(middlewareDecls).toBe(0);
+});
+
 test('returns null when no middleware export exists', () => {
 	const tmp = createFixture({
 		'app/middleware.ts': 'export const x = 1;',

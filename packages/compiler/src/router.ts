@@ -57,15 +57,19 @@ export function extractMiddlewareParts(src: string): { params: string; body: str
       ? src.slice(target.params[0].start, target.params[target.params.length - 1].end)
       : '';
     const body = src.slice(target.body.start + 1, target.body.end - 1);
-    // Prepend top-level const/let/var declarations from the middleware source
-    // so that references like `SESSION_COOKIE` resolve inside the inlined
-    // function body. Without this, top-level declarations are dropped and
-    // accessing them throws a ReferenceError that surfaces as a 500.
+    // Prepend top-level const/let/var/function/class declarations from the
+    // middleware source so that references like `SESSION_COOKIE` or a helper
+    // `function loadSession()` resolve inside the inlined function body.
+    // Without this, top-level declarations are dropped and accessing them
+    // throws a ReferenceError that surfaces as a 500. The middleware function
+    // itself is excluded — its body is extracted separately, and re-inlining
+    // it would duplicate the definition.
     const decls: string[] = [];
     for (const stmt of ast.body) {
-      if (stmt.type === 'VariableDeclaration') {
+      if (stmt === target || (stmt as any).declaration === target) continue;
+      if (stmt.type === 'VariableDeclaration' || stmt.type === 'FunctionDeclaration' || stmt.type === 'ClassDeclaration') {
         decls.push(src.slice((stmt as any).start, (stmt as any).end).trim());
-      } else if (stmt.type === 'ExportNamedDeclaration' && stmt.declaration?.type === 'VariableDeclaration') {
+      } else if (stmt.type === 'ExportNamedDeclaration' && ['VariableDeclaration', 'FunctionDeclaration', 'ClassDeclaration'].includes((stmt as any).declaration?.type)) {
         decls.push(src.slice((stmt.declaration as any).start, (stmt.declaration as any).end).trim());
       }
     }
