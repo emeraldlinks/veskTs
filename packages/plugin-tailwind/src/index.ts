@@ -37,9 +37,265 @@ function addCandidates(target: Set<string>, value: string): void {
   }
 }
 
+function isIdentChar(ch: string | undefined): boolean {
+  if (!ch) return false
+  return (
+    (ch >= 'a' && ch <= 'z') ||
+    (ch >= 'A' && ch <= 'Z') ||
+    (ch >= '0' && ch <= '9') ||
+    ch === '_' ||
+    ch === '$'
+  )
+}
+
+/**
+ * Characters that may appear inside a Tailwind class candidate. Values that
+ * contain anything else (sentence punctuation, template `${`, etc.) are prose
+ * or code, not a class list.
+ */
+function isCandidateChar(ch: string): boolean {
+  return (
+    (ch >= 'a' && ch <= 'z') ||
+    (ch >= 'A' && ch <= 'Z') ||
+    (ch >= '0' && ch <= '9') ||
+    ch === '_' || ch === '-' || ch === ':' || ch === '.' ||
+    ch === '/' || ch === '[' || ch === ']' || ch === '%' ||
+    ch === '#' || ch === '!' || ch === '(' || ch === ')' ||
+    ch === ',' || ch === '@' || ch === '&' || ch === '*' ||
+    ch === '+' || ch === '~' || ch === '>' || ch === "'" || ch === '"'
+  )
+}
+
+/**
+ * Heuristic gate for string literals outside `class` attributes: a real class
+ * list is whitespace-separated tokens of candidate characters, at least one of
+ * which carries a variant/utility marker (`-`, `:`, `.`, `/`, `[`, `%`, `#`, `(`)
+ * — e.g. `'text-xs font-medium px-2.5 py-1.5 rounded border '`. Prose strings
+ * (error messages, labels) fail the character test or carry no marker.
+ */
+function looksLikeClassList(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 400) return false
+  let marker = false
+  let i = 0
+  while (i < trimmed.length) {
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t' || trimmed[i] === '\n' || trimmed[i] === '\r' || trimmed[i] === '\v' || trimmed[i] === '\f')) i++
+    if (i >= trimmed.length) break
+    const start = i
+    while (i < trimmed.length) {
+      const c = trimmed[i]
+      if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\v' || c === '\f') break
+      if (!isCandidateChar(c)) return false
+      if (c === '-' || c === ':' || c === '.' || c === '/' || c === '[' || c === '%' || c === '#' || c === '(' || c === ')') marker = true
+      i++
+    }
+    const length = i - start
+    if (length <= 1) return false
+    const last = trimmed[i - 1]
+    if (last === '.' || last === ',' || last === ';') return false
+  }
+  return marker
+}
+
+function addLiteralCandidates(target: Set<string>, value: string, broad: boolean): void {
+  if (broad || looksLikeClassList(value)) addCandidates(target, value)
+}
+
+/**
+ * Index just past the quoted literal opening at `start`. Understands escapes,
+ * line-terminated single/double quotes and `${ ... }` expressions inside
+ * template literals (which may themselves contain nested literals).
+ */
+function skipStringLiteral(content: string, start: number): number {
+  const quote = content[start]
+  let i = start + 1
+  while (i < content.length) {
+    const c = content[i]
+    if (c === '\\' && i + 1 < content.length) {
+      i += 2
+      continue
+    }
+    if (c === quote) return i + 1
+    if (quote !== '`' && (c === '\n' || c === '\r')) return i
+    if (quote === '`' && c === '$' && content[i + 1] === '{') {
+      let depth = 1
+      i += 2
+      while (i < content.length && depth > 0) {
+        const e = content[i]
+        if (e === '\\') {
+          i += 2
+          continue
+        }
+        if (e === '"' || e === "'" || e === '`') {
+          i = skipStringLiteral(content, i)
+          continue
+        }
+        if (e === '{') depth++
+        else if (e === '}') depth--
+        i++
+      }
+      continue
+    }
+    i++
+  }
+  return i
+}
+
+function findMatchingBrace(content: string, open: number): number {
+  let depth = 0
+  let i = open
+  while (i < content.length) {
+    const c = content[i]
+    if (c === '"' || c === "'" || c === '`') {
+      i = skipStringLiteral(content, i)
+      continue
+    }
+    if (c === '/' && content[i + 1] === '/') {
+      i += 2
+      while (i < content.length && content[i] !== '\n') i++
+      continue
+    }
+    if (c === '/' && content[i + 1] === '*') {
+      i += 2
+      while (i < content.length && !(content[i] === '*' && content[i + 1] === '/')) i++
+      i += 2
+      continue
+    }
+    if (c === '{') depth++
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return i
+    }
+    i++
+  }
+  return content.length - 1
+}
+
+/** Adds candidates from a quoted literal, returning the index after it. */
+function collectLiteralAt(content: string, start: number, target: Set<string>, broad: boolean): number {
+  const quote = content[start]
+  let i = start + 1
+  let chunk = ''
+  const flush = (): void => {
+    if (chunk) {
+      addLiteralCandidates(target, chunk, broad)
+      chunk = ''
+    }
+  }
+  while (i < content.length) {
+    const c = content[i]
+    if (c === '\\' && i + 1 < content.length) {
+      chunk += content[i + 1]
+      i += 2
+      continue
+    }
+    if (c === quote) {
+      flush()
+      return i + 1
+    }
+    if (quote !== '`' && (c === '\n' || c === '\r')) {
+      flush()
+      return i
+    }
+    if (quote === '`' && c === '$' && content[i + 1] === '{') {
+      flush()
+      const end = skipStringLiteral(content, i)
+      collectLiteralsInRange(content, i + 2, Math.max(i + 2, end - 1), target, broad)
+      i = end
+      continue
+    }
+    chunk += c
+    i++
+  }
+  flush()
+  return i
+}
+
+function collectLiteralsInRange(content: string, start: number, end: number, target: Set<string>, broad: boolean): void {
+  let i = start
+  while (i < end) {
+    const c = content[i]
+    if (c === '/' && content[i + 1] === '/') {
+      i += 2
+      while (i < end && content[i] !== '\n') i++
+      continue
+    }
+    if (c === '/' && content[i + 1] === '*') {
+      i += 2
+      while (i < end && !(content[i] === '*' && content[i + 1] === '/')) i++
+      i += 2
+      continue
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      const next = collectLiteralAt(content, i, target, broad)
+      i = next > i ? next : i + 1
+      continue
+    }
+    i++
+  }
+}
+
+/**
+ * Character-level fallback for files the TS/JSX tokenizer cannot scan (e.g.
+ * statement-mode `.vsk` files where a bare markup block follows `if (...) {`).
+ * `class`/`class={...}` values are taken verbatim; every other string literal
+ * goes through `looksLikeClassList` so helper constants like
+ * `const base = 'text-xs px-2.5 py-1.5 rounded border '` still yield candidates.
+ */
+function collectLexicalCandidates(content: string, target: Set<string>): void {
+  let i = 0
+  const n = content.length
+  while (i < n) {
+    const c = content[i]
+    if (c === '/' && content[i + 1] === '/') {
+      i += 2
+      while (i < n && content[i] !== '\n') i++
+      continue
+    }
+    if (c === '/' && content[i + 1] === '*') {
+      i += 2
+      while (i < n && !(content[i] === '*' && content[i + 1] === '/')) i++
+      i += 2
+      continue
+    }
+    if (c === 'c' && !isIdentChar(content[i - 1])) {
+      let nameEnd = -1
+      if (content.startsWith('class', i) && !isIdentChar(content[i + 5])) nameEnd = i + 5
+      else if (content.startsWith('className', i) && !isIdentChar(content[i + 9])) nameEnd = i + 9
+      if (nameEnd > 0) {
+        let k = nameEnd
+        while (k < n && (content[k] === ' ' || content[k] === '\t' || content[k] === '\n' || content[k] === '\r')) k++
+        if (content[k] === '=') {
+          k++
+          while (k < n && (content[k] === ' ' || content[k] === '\t' || content[k] === '\n' || content[k] === '\r')) k++
+          if (content[k] === '"' || content[k] === "'" || content[k] === '`') {
+            i = collectLiteralAt(content, k, target, true)
+            continue
+          }
+          if (content[k] === '{') {
+            const close = findMatchingBrace(content, k)
+            collectLiteralsInRange(content, k + 1, close, target, true)
+            i = close + 1
+            continue
+          }
+        }
+      }
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      const next = collectLiteralAt(content, i, target, false)
+      i = next > i ? next : i + 1
+      continue
+    }
+    i++
+  }
+}
+
 function collectSourceCandidates(content: string, target: Set<string>): void {
   const tokens = tokenizeCode(content)
-  if (!tokens) return
+  if (!tokens) {
+    collectLexicalCandidates(content, target)
+    return
+  }
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
     if (token.label !== 'jsxName' || !token.value.startsWith('class')) continue
@@ -62,6 +318,13 @@ function collectSourceCandidates(content: string, target: Set<string>): void {
       j++
     }
   }
+  // String literals outside class attributes: class lists composed in helper
+  // functions / constants (e.g. `const base = 'text-xs px-2.5 ...'`).
+  for (const token of tokens) {
+    if (token.label === 'string' || token.label === 'template') {
+      addLiteralCandidates(target, token.value, false)
+    }
+  }
 }
 
 const SCAN_EXTENSIONS = new Set(['.vsk', '.js', '.ts', '.jsx', '.tsx'])
@@ -75,7 +338,7 @@ function walkFiles(dir: string): string[] {
   const out: string[] = []
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
-    if (name === 'node_modules' || name === 'dist' || name === '.vesk' || name === '.vercel' || name === '.git') continue
+    if (name === 'node_modules' || name === 'dist' || name === '.vesk' || name === '.vercel' || name === '.git' || name.startsWith('.vesk-') || name.startsWith('dist-')) continue
     let st
     try {
       st = statSync(p)
@@ -147,7 +410,10 @@ function isSpaceChar(c: string | undefined): boolean {
 }
 
 function isWordChar(c: string | undefined): boolean {
-  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_')
+  // At-rule names include hyphens and dots (e.g. `@utility tab-4`, escaped
+  // decimal utility names) — stopping at `-`/`.` truncated the name and made
+  // `isTailwindBlockStart` reject the block.
+  return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '-' || c === '.')
 }
 
 function wordAfter(text: string, start: number): { word: string; end: number } {

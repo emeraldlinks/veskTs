@@ -110,6 +110,15 @@ describe('extractTailwindDirectives', () => {
     expect(r.userCSS).toContain('main { padding: 1rem }');
   });
 
+  it('extracts @utility blocks whose name has hyphens or dots', () => {
+    const css = `@utility tab-4 { tab-size: 4; }\n@utility scrollbar-hidden { scrollbar-width: none }\nmain { padding: 1rem }`;
+    const r = extractTailwindDirectives(css);
+    expect(r.directives).toContain('tab-size: 4');
+    expect(r.directives).toContain('scrollbar-width: none');
+    expect(r.userCSS).toContain('main { padding: 1rem }');
+    expect(r.userCSS).notToContain('tab-size: 4');
+  });
+
   it('handles a one-line block', () => {
     const css = `@theme { --x: 1 } .keep { a: b }`;
     const r = extractTailwindDirectives(css);
@@ -135,6 +144,55 @@ describe('scanCandidates', () => {
       if (!found.includes('w-[248px]')) throw new Error('Expected w-[248px] in candidates');
       if (!found.includes('-translate-x-full')) throw new Error('Expected -translate-x-full in candidates');
       if (!found.includes('translate-x-0')) throw new Error('Expected translate-x-0 in candidates');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('finds decimal-scale utilities in class attributes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-tailwind-decimals-'));
+    try {
+      writeFileSync(join(dir, 'page.vsk'), `<div class="px-2.5 py-1.5 gap-1.5"></div>`);
+      const found = scanCandidates(dir);
+      if (!found.includes('px-2.5')) throw new Error('Expected px-2.5 in candidates');
+      if (!found.includes('py-1.5')) throw new Error('Expected py-1.5 in candidates');
+      if (!found.includes('gap-1.5')) throw new Error('Expected gap-1.5 in candidates');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('finds class lists held in JS string constants', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-tailwind-const-'));
+    try {
+      writeFileSync(
+        join(dir, 'helper.ts'),
+        `const base = 'text-xs font-medium px-2.5 py-1.5 rounded border '\nconst plain = 'hidden'\nexport const pick = (on: boolean): string => on ? base + 'opacity-60' : base\n`,
+      );
+      const found = scanCandidates(dir);
+      if (!found.includes('px-2.5')) throw new Error('Expected px-2.5 in candidates');
+      if (!found.includes('py-1.5')) throw new Error('Expected py-1.5 in candidates');
+      if (!found.includes('rounded')) throw new Error('Expected rounded in candidates');
+      if (!found.includes('opacity-60')) throw new Error('Expected opacity-60 in candidates');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('falls back to lexical scanning for statement-mode .vsk files the tokenizer rejects', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vesk-tailwind-lexical-'));
+    try {
+      // Statement-mode markup inside a `for`/`if` chain is not tokenizable by
+      // `tokenizeCode` (returns null) — scanning must still pick up classes.
+      writeFileSync(
+        join(dir, 'page.vsk'),
+        `component X() {\n  const base = 'text-xs font-medium px-2.5 py-1.5 rounded border '\n  if (loading) {\n    <div>\n      for (let i = 0; i < 4; i++) {\n        <div class="adm-skeleton"></div>\n      }\n    </div>\n  } else if (rows.length === 0) {\n    <p class="adm-muted">none</p>\n  }\n  <button class={base}>ok</button>\n}\n`,
+      );
+      const found = scanCandidates(dir);
+      if (!found.includes('adm-skeleton')) throw new Error('Expected adm-skeleton in candidates');
+      if (!found.includes('adm-muted')) throw new Error('Expected adm-muted in candidates');
+      if (!found.includes('px-2.5')) throw new Error('Expected px-2.5 in candidates');
+      if (!found.includes('py-1.5')) throw new Error('Expected py-1.5 in candidates');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
