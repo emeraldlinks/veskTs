@@ -1,4 +1,5 @@
 import { destroy_block } from '@vesk/runtime/src/ripple-blocks';
+import { active_block, with_block } from '@vesk/runtime/src/ripple-runtime';
 import type { Block } from '@vesk/runtime/src/ripple-runtime';
 import type { ClaimByKeyOptions } from '@vesk/runtime/src/hydrate';
 
@@ -32,6 +33,14 @@ export function reconcile<T>(
 	claim?: KeyedClaimFn,
 ): (newItems: T[]) => void {
 	const parent = anchor.parentNode as HTMLElement;
+	// Item effects must not be parented to the map's update effect: rerunning
+	// that effect destroys its non-branch children, which would silently kill
+	// every existing item's bindings on the first list mutation. Create items
+	// under the block that was active when the map was set up (the persistent
+	// owner); removed items are torn down through `entry.effs`.
+	const ownerBlock = active_block;
+	const create = (item: T, index: number, effs: Block[], root: Element | null) =>
+		ownerBlock === null ? createItem(item, index, effs, root) : with_block(ownerBlock, () => createItem(item, index, effs, root));
 	const map = new Map<string, MapEntry<T>>();
 	const initialKeys = new Set<string>();
 
@@ -45,7 +54,7 @@ export function reconcile<T>(
 		const effs: Block[] = [];
 		const c = claim ? claim(key) : null;
 		parent.insertBefore(marker, c ? c.el : endAnchor);
-		const update = createItem(item, i, effs, c ? c.el : null);
+		const update = create(item, i, effs, c ? c.el : null);
 		parent.insertBefore(end, c ? c.el.nextSibling : endAnchor);
 		map.set(key, { marker, end, item, effs, update: typeof update === 'function' ? update : undefined });
 	}
@@ -88,7 +97,7 @@ export function reconcile<T>(
 				const effs: Block[] = [];
 				parent.insertBefore(marker, ref);
 				const tail = endAnchor.previousSibling;
-				const update = createItem(newItems[i], i, effs, null);
+				const update = create(newItems[i], i, effs, null);
 				parent.insertBefore(end, endAnchor);
 				let n = tail ? tail.nextSibling : parent.firstChild;
 				const added: Node[] = [];

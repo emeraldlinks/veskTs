@@ -3761,6 +3761,39 @@ describe('Client Codegen — <Head> sweep markers and link selectors', () => {
 	});
 });
 
+describe('Client Codegen — keyed item bodies are reactive', () => {
+	const source = `
+		component App() {
+			const &[rows] = track([])
+			<div>
+				for (const row of rows; key row.id) {
+					<div>
+						if (row.open) { <span>{row.label}</span> }
+						for (const m of row.msgs; key m.id) {
+							<p>{m.text}</p>
+						}
+					</div>
+				}
+			</div>
+		}
+	`;
+
+	bothModes('nested keyed map over an item property gets an update effect', source, (code) => {
+		expect(code).toMatch(/effect\(\(\) => \{\s*const __nv = row\.msgs/);
+	});
+
+	bothModes('conditional on an item property is wrapped in a region effect', source, (code) => {
+		expect(code).toContain('region_effect');
+		expect(code).toContain('!!(row.open)');
+	});
+
+	it('[normal] keyed item variable is not rewritten to get()/set()', () => {
+		const code = compileClient(source, null, { forceClient: true });
+		expect(code).not.toContain('get(row)');
+		expect(code).not.toContain('set(row,');
+	});
+});
+
 console.log(`\n${'='.repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed > 0) process.exit(1);

@@ -136,7 +136,7 @@ function trackedRefTarget(expr: string, tracked: Map<string, TrackedInfo>): stri
 
 export interface TrackedInfo {
   cellName: string;
-  kind: 'virtual' | 'cell';
+  kind: 'virtual' | 'cell' | 'item';
 }
 
 export function semicolonizeStatement(code: string): string {
@@ -209,7 +209,7 @@ export function transformTracked(irNode: Expression | RuntimeStatement | Dynamic
     AssignmentExpression(node: any, context: any) {
       if (node.left.type === 'Identifier') {
         const info = context.state.get(node.left.name);
-        if (info) {
+        if (info && info.kind !== 'item') {
           const right = context.visit(node.right);
           const setCall = { type: 'Identifier', name: 'set' } as const;
           if (node.operator === '=') {
@@ -238,7 +238,7 @@ export function transformTracked(irNode: Expression | RuntimeStatement | Dynamic
     UpdateExpression(node: any, context: any) {
       if (node.argument.type === 'Identifier') {
         const info = context.state.get(node.argument.name);
-        if (info) {
+        if (info && info.kind !== 'item') {
           const delta = node.operator === '++' ? 1 : -1;
           const setCall = { type: 'Identifier', name: 'set' } as const;
           const getCall = { type: 'Identifier', name: 'get' } as const;
@@ -1332,7 +1332,7 @@ function isReactiveExpression(node: any, tracked: Map<string, TrackedInfo>): boo
           return;
       }
       const info = context.state.get(n.name);
-      if (n.name === 'props' || (info && info.kind === 'virtual')) reactive = true;
+      if (n.name === 'props' || (info && (info.kind === 'virtual' || info.kind === 'item'))) reactive = true;
     },
   });
   return reactive;
@@ -2571,7 +2571,18 @@ function emitMap(ctx: Ctx, node: MapRegion, tracked: Map<string, TrackedInfo>, e
   const breakVar = hasBreak ? ctx.n() : null;
   if (breakVar) ctx.push(`let ${breakVar} = false;`);
   const indexParam = node.indexVariable ? ', __i' : '';
+  // Keyed lists support in-place item updates. The item parameter is wrapped in a
+  // reactive cell and reassigned to a Proxy whose get-trap reads through the cell,
+  // so every effect/handler binding inside the item tracks the cell. renderItem
+  // returns an update fn (reconcile calls it when the item object is replaced) that
+  // simply sets the cell — the effects re-run against the new item and reuse the
+  // existing DOM (no teardown, no focus/scroll loss).
+  const keyedCell = keyed ? ctx.n() : '';
   ctx.push(`const ${renderItem} = ${ctx.isAsyncScope ? 'async ' : ''}(${itemVar}${indexParam}, __e, __r${hyd ? ', __cl' : ''}${hydKeyed ? ', __root' : ''}) => {`);
+  if (keyed) {
+    ctx.push(indent(`const ${keyedCell} = track(${itemVar});`));
+    ctx.push(indent(`${itemVar} = ${itemVar} !== null && typeof ${itemVar} === "object" ? new Proxy(${itemVar}, { get: (__vskT, __vskP) => get(${keyedCell})[__vskP] }) : ${itemVar};`));
+  }
   ctx.push(indent(`__r = __r || ${endAnchor};`));
   if (breakVar) ctx.push(indent(`if (${breakVar}) return;`));
   if (node.indexVariable) ctx.push(indent(`const ${node.indexVariable} = __i;`));
@@ -2589,8 +2600,19 @@ function emitMap(ctx: Ctx, node: MapRegion, tracked: Map<string, TrackedInfo>, e
   if (hydKeyed) ctx.rootClaim = true;
   const savedMapBreak = ctx.breakFlag;
   ctx.breakFlag = breakVar;
+  // Keyed item variables are reactive: the Proxy wrapping each item reads
+  // through a cell that reconcile's update fn sets in place. Mark the item
+  // variable (kind 'item': reactive for dependency analysis, never rewritten
+  // to get()/set()) so conditionals, nested maps and text bindings on
+  // `item.foo` regenerate their effects instead of freezing at creation.
+  let itemTracked = tracked;
+  if (keyed) {
+    itemTracked = new Map(tracked);
+    itemTracked.set(itemVar, { cellName: '', kind: 'item' });
+    if (node.indexVariable) itemTracked.set(node.indexVariable, { cellName: '', kind: 'item' });
+  }
   for (const n of node.bodyTemplate) {
-    const v = emitNode(ctx, n, tracked, '__e', hyd ? undefined : '__it', '__components', 0, budget || undefined);
+    const v = emitNode(ctx, n, itemTracked, '__e', hyd ? undefined : '__it', '__components', 0, budget || undefined);
     if (v) {
       if (hyd) {
         ctx.push(indent(`if (__cl) __cl.push(${v}); else __p.insertBefore(${v}, __r);`));
@@ -2607,6 +2629,7 @@ function emitMap(ctx: Ctx, node: MapRegion, tracked: Map<string, TrackedInfo>, e
   ctx.breakFlag = savedMapBreak;
   if (hydKeyed) ctx.rootClaim = false;
   if (!hyd) ctx.push(indent(`if (__it.childNodes.length > 0) __p.insertBefore(__it, __r);`));
+  if (keyed) ctx.push(indent(`return (__vskN) => { set(${keyedCell}, __vskN); };`));
   ctx.push(`};`);
 
   let emptyRenderName: string | null = null;
