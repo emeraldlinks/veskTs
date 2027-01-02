@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.16.3 — 2027-01-02
+
+_No breaking changes._
+
+### Fixes
+
+- **testing:** add repository field for npm provenance verification
+
+### CI
+
+- npm trusted publishing via GitHub OIDC
+
 ## 0.16.2 — 2026-12-28
 
 _No breaking changes._
