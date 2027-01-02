@@ -117,6 +117,11 @@ jobs:
       github.event_name == 'push' && github.ref == 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    # id-token: write is the OIDC credential npm trusted publishing exchanges
+    # for a short-lived publish token — no long-lived NPM_TOKEN secret involved.
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,6 +131,11 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm >= 11.5.1 (OIDC publish) and >= 11.21.0
+      # (OIDC dist-tag ops for canary/beta); Node 22 ships npm 10.
+      - name: Upgrade npm for OIDC trusted publishing
+        run: npm install -g npm@11
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -172,10 +182,12 @@ jobs:
       - name: Verify release plan
         run: npx tsx packages/cli/src/release-plan.test.ts
 
+      # Auth is npm trusted publishing: npm detects the GitHub OIDC environment
+      # (ACTIONS_ID_TOKEN_REQUEST_URL/TOKEN, granted by id-token: write above)
+      # and exchanges it for a short-lived publish token automatically.
       - name: Publish
         if: steps.changed.outputs.changed != 'no'
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           CHANNEL: ${{ steps.channel.outputs.channel }}
         run: |
           BASE="${{ steps.base.outputs.ref }}"
