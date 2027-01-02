@@ -2,6 +2,14 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.16.5 — 2027-01-02
+
+_No breaking changes._
+
+### Fixes
+
+- **adapter:** make dist importable from plain Node ESM
+
 ## 0.16.4 — 2027-01-02
 
 _No breaking changes._
