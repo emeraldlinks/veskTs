@@ -2,6 +2,12 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.16.7 — 2027-01-02
+
+_No breaking changes._
+
+_No user-visible changes._
+
 ## 0.16.6 — 2027-01-02
 
 _No breaking changes._
