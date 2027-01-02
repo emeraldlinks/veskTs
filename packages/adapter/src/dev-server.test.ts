@@ -247,7 +247,7 @@ try {
     const fallback = (devSrc.match(/renderDefaultErrorPage\(/g) || []).length;
     assert(fallback === 1, `renderSsrErrorPage fallback renders the branded 500 page (got ${fallback})`);
     assert(devSrc.includes('@vesk/adapter/src/default-pages'), 'dev-server.ts imports the branded page builder');
-    assert(devSrc.includes("from './ssr-error'"), 'dev-server.ts imports resolve/render from ./ssr-error');
+    assert(devSrc.includes("from './ssr-error.js'"), 'dev-server.ts imports resolve/render from ./ssr-error');
   }
 } finally {
   __internals.runNpm = origRunNpm;

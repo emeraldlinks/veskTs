@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { resolveWithin } from '@vesk/adapter/src/paths';
 import { tokenizeCode, type CodeToken } from '@vesk/compiler/src/tokens';
-import { isWhitespace } from './text-utils';
+import { isWhitespace } from './text-utils.js';
 
 /**
  * Dev-side plugin ("module") manager for Vesk.

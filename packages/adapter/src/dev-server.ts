@@ -12,11 +12,11 @@ import { isEnvWatchFile, loadEnvFiles } from '@vesk/adapter/src/env-files';
 import { cacheControlFor } from '@vesk/adapter/src/asset-hash';
 import { mimeFor } from '@vesk/adapter/src/platform-output';
 import { reportServerError, registerErrorHooks } from '@vesk/adapter/src/error-report';
-import { buildErrorPayload, createHmrServer } from './hmr';
-import * as hmrApi from './hmr';
-import type { HmrErrorPayload } from './hmr';
-import { createDevApiRouter } from './dev-api';
-import { resolveRuntimeErrorPayload, renderDevErrorPage } from './ssr-error';
+import { buildErrorPayload, createHmrServer } from './hmr.js';
+import * as hmrApi from './hmr.js';
+import type { HmrErrorPayload } from './hmr.js';
+import { createDevApiRouter } from './dev-api.js';
+import { resolveRuntimeErrorPayload, renderDevErrorPage } from './ssr-error.js';
 import { renderDefaultNotFoundPage, renderDefaultErrorPage } from '@vesk/adapter/src/default-pages';
 import { buildTreeShakenRuntime, runtimeExportNames } from '@vesk/adapter/src/client-bundle';
 import { resolveWithin, installMdReadHook } from '@vesk/adapter/src/paths';
@@ -31,7 +31,7 @@ import {
   toNodeHeaders,
 } from '@vesk/adapter/src/server-core';
 import type { RouteNode, DevServerOptions, Manifest, VeskPlugin } from '@vesk/adapter/src/types';
-import { getPluginRecords } from './plugins';
+import { getPluginRecords } from './plugins.js';
 // @vesk/agentic — optional AI plugin; gated by active state if installed
 import { createAgentRouter } from '@vesk/agentic/src/dev-api';
 import { CheckpointManager } from '@vesk/agentic/src/checkpoints';

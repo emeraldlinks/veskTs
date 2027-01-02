@@ -5,7 +5,7 @@ import { ensureCleanDir, writePlatformStatic, writePrerenderedStatic, listStatic
 import { tcpDriverPackages } from '@vesk/adapter/src/server-only';
 import type { SsgRouteResult } from '@vesk/adapter/src/types';
 import type { Platform } from '@vesk/adapter/src/platform';
-import { escapeRegExpText } from './text-utils';
+import { escapeRegExpText } from './text-utils.js';
 
 function hasPathSegment(path: string, segment: string): boolean {
   let start = 0;

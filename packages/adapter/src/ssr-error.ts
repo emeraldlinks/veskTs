@@ -31,11 +31,11 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { buildCodeframe } from './error-codeframe';
-import { buildErrorPayload, type HmrErrorPayload } from './hmr';
+import { buildCodeframe } from './error-codeframe.js';
+import { buildErrorPayload, type HmrErrorPayload } from './hmr.js';
 import { parse } from '@vesk/compiler/src/parser';
 import { tokenizeCode } from '@vesk/compiler/src/tokens';
-import { escapeHtml } from './text-utils';
+import { escapeHtml } from './text-utils.js';
 
 export interface RuntimeErrorContext {
   /** Absolute path of the app dir (`.../app`). Used to resolve sources for codeframes. */

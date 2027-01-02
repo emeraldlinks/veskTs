@@ -68,8 +68,8 @@ it('prod server uses canonical client IP helper', () => {
 });
 
 it('platform handler generates route matching from the shared implementation', () => {
-  assert(platform.includes("from './route-match'"), 'expected a route-match import');
-  assert(platform.includes("from './ssr-data'"), 'expected an ssr-data import');
+  assert(platform.includes("from './route-match.js'"), 'expected a route-match import');
+  assert(platform.includes("from './ssr-data.js'"), 'expected an ssr-data import');
   assert(platform.includes('matchPath.toString()'), 'expected generated source to reuse matchPath');
   assert(platform.includes('buildSsrDataScript.toString()'), 'expected generated source to reuse SSR serialization');
   assert(!platform.includes('function __matchPath('), 'inline matchPath must be removed');

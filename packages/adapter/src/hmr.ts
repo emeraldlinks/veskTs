@@ -4,7 +4,7 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClient } from '@vesk/compiler/src/client-codegen';
-import { buildHmrEvalSnippet } from './client-bundle';
+import { buildHmrEvalSnippet } from './client-bundle.js';
 import { resolveComponentName, randomToken } from '@vesk/compiler/src/server-codegen';
 import { resolveErrorFile, persistedStoreSsrCode } from '@vesk/adapter/src/ssr-function';
 import { resolveCssUrls, hasBuiltGlobalCss } from '@vesk/adapter/src/css';
@@ -12,7 +12,7 @@ import { renderDefaultErrorFragment } from '@vesk/adapter/src/default-pages';
 import { isAllowedWsUpgrade } from '@vesk/adapter/src/paths';
 import { parseCompilerError, buildCodeframe, type Codeframe } from '@vesk/adapter/src/error-codeframe';
 import { suggestFor } from '@vesk/adapter/src/error-tips';
-import { extractComponentAssignments, extractSourceDir, escapeSource } from './hmr-utils';
+import { extractComponentAssignments, extractSourceDir, escapeSource } from './hmr-utils.js';
 import type { RouteNode, AncestorLayout } from '@vesk/adapter/src/types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

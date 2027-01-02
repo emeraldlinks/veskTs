@@ -6,9 +6,9 @@ import type { RouteNode, ApiRouteNode } from '@vesk/adapter/src/types';
 // when the dist is copied into a registry-style node_modules layout — see
 // platform-handler.test.ts. All runtime imports in this file are relative, so
 // the pack stays standalone.
-import { renderDefaultNotFoundPage, renderDefaultErrorPage } from './default-pages';
-import { matchPath } from './route-match';
-import { buildSsrDataScript, escapeForScript } from './ssr-data';
+import { renderDefaultNotFoundPage, renderDefaultErrorPage } from './default-pages.js';
+import { matchPath } from './route-match.js';
+import { buildSsrDataScript, escapeForScript } from './ssr-data.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

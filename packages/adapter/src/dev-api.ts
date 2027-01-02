@@ -35,11 +35,11 @@ import {
   searchPlugins,
   introspectPlugin,
   findPluginIcon,
-} from './plugins';
-import { readConfig, writeConfigSource, applyConfigToggle, findConfigFile, addPluginToConfig, removePluginFromConfig } from './dev-config';
-import type { DevHmrState } from './dev-server';
-import { resolveWithin } from './paths';
-import type { PluginRouterChangeEvent } from './dev-server';
+} from './plugins.js';
+import { readConfig, writeConfigSource, applyConfigToggle, findConfigFile, addPluginToConfig, removePluginFromConfig } from './dev-config.js';
+import type { DevHmrState } from './dev-server.js';
+import { resolveWithin } from './paths.js';
+import type { PluginRouterChangeEvent } from './dev-server.js';
 
 export interface DiagnosticFinding {
   severity: 'error' | 'warning' | 'info';
