@@ -80,7 +80,7 @@ async function chooseTemplate() {
 	const width = Math.max(48, stdout.columns || 80)
 	const menuLines = () => {
 		const out = [
-			`  ${bold('Choose a template')} ${dim('· ↑/↓ move · enter confirm · 1-3 jump · ctrl+c quit')}`,
+			`  ${bold('Choose a template')} ${dim('· ↑/↓/tab move · enter confirm · 1-3 jump · ctrl+c quit')}`,
 			'',
 		]
 		for (let i = 0; i < TEMPLATES.length; i++) {
@@ -106,24 +106,35 @@ async function chooseTemplate() {
 	redraw()
 
 	emitKeypressEvents(stdin)
+	// Raw mode is what makes ↑/↓/tab arrive as keypress events at all: in the
+	// terminal's default canonical mode the line discipline buffers escape
+	// sequences (and swallows tab) until Enter. It is also what lets the
+	// ctrl+c case below fire instead of killing the process with SIGINT.
+	stdin.setRawMode(true)
 	const picked = await new Promise((resolve) => {
+		const done = (value) => {
+			stdin.off('keypress', onKey)
+			// Restore the terminal and release stdin: emitKeypressEvents leaves
+			// a data listener attached, and a resumed stdin keeps the event loop
+			// (and therefore the process) alive after scaffolding finishes.
+			stdin.setRawMode(false)
+			stdin.pause()
+			resolve(value)
+		}
 		const onKey = (str, key) => {
 			const name = key && key.name
-			if (name === 'up') {
+			if (name === 'up' || (name === 'tab' && key && key.shift)) {
 				selected = (selected - 1 + TEMPLATES.length) % TEMPLATES.length
 				redraw()
-			} else if (name === 'down') {
+			} else if (name === 'down' || name === 'tab') {
 				selected = (selected + 1) % TEMPLATES.length
 				redraw()
 			} else if (name === 'return' || name === 'enter') {
-				stdin.off('keypress', onKey)
-				resolve(TEMPLATES[selected].name)
+				done(TEMPLATES[selected].name)
 			} else if (str >= '1' && str <= String(TEMPLATES.length)) {
-				stdin.off('keypress', onKey)
-				resolve(TEMPLATES[Number(str) - 1].name)
+				done(TEMPLATES[Number(str) - 1].name)
 			} else if (name === 'c' && key && key.ctrl) {
-				stdin.off('keypress', onKey)
-				resolve(null)
+				done(null)
 			}
 		}
 		stdin.on('keypress', onKey)
