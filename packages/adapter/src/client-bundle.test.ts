@@ -184,6 +184,54 @@ component ErrorPage(props: ErrorProps) {
   await assert(!isLocalOrAbsoluteImport('react'), 'bare package specifier is aliased');
   await assert(!isLocalOrAbsoluteImport('@vesk/runtime'), 'scoped bare specifier is aliased');
 
+  console.log('\n=== Native-library chunk degradation (vesk-native web preview) ===');
+  {
+    const { scanRoutes } = await import('@vesk/compiler/src/router');
+    const dir2 = mkdtempSync(join(tmpdir(), 'vesk-cb-degrade-'));
+    const appDir2 = join(dir2, 'app');
+    mkdirSync(join(appDir2, 'lib'), { recursive: true });
+    writeFileSync(join(appDir2, 'page.vsk'), `component Home {
+	<h1>Home</h1>
+}
+`);
+    // A VALUE import (not component-only — the compiler resolves component
+    // imports through the registry and drops them): values survive compilation
+    // and reach esbuild, exactly like test-app's @vesk/* library usage.
+    writeFileSync(join(appDir2, 'lib', 'page.vsk'), `import { PlotType } from '@vesk/ycharts'
+
+component LibPage {
+	<h1>type: {String(PlotType.Line)}</h1>
+}
+`);
+    const tree2 = scanRoutes(appDir2);
+    // Non-strict (vesk dev, vesk-native `dev --web`): an unresolvable
+    // native-only @vesk/* import degrades to a readable throwing stub instead
+    // of killing the whole bundle — the chunk still builds.
+    const degraded = await generateClientBundle(tree2, appDir2, new Map(), {
+      importRuntime: false,
+      codeSplit: true,
+    });
+    const libChunk = degraded.chunks.find((c) => c.name.includes('page-lib'));
+    await assert(Boolean(libChunk), 'non-strict: native-library chunk still builds (no throw)');
+    await assert(
+      Boolean(libChunk) && libChunk.code.includes('__veskPreviewMissing'),
+      'non-strict: native-library bindings get readable throwing stubs',
+    );
+    // Strict (vesk build default): the same failure must fail loudly.
+    let strictThrew = false;
+    try {
+      await generateClientBundle(tree2, appDir2, new Map(), {
+        importRuntime: false,
+        codeSplit: true,
+        strict: true,
+      });
+    } catch (e) {
+      strictThrew = String((e as Error).message).includes('chunk bundle failed');
+    }
+    await assert(strictThrew, 'strict: unresolvable chunk import fails the build loudly');
+    rmSync(dir2, { recursive: true });
+  }
+
   rmSync(dir, { recursive: true });
 
   console.log(`\n${passed} passed, ${failed} failed`);
