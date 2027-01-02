@@ -2,6 +2,18 @@
 
 All notable changes to Vesk. Versions follow [semver](https://semver.org/); `latest` only moves on a stable release, and `canary` tracks `main`.
 
+## 0.16.4 — 2027-01-02
+
+_No breaking changes._
+
+### Fixes
+
+- **create-vesk:** raw-mode keys + clean exit in the template picker
+
+### CI
+
+- drop vestigial NODE_AUTH_TOKEN from the stable release step
+
 ## 0.16.3 — 2027-01-02
 
 _No breaking changes._
