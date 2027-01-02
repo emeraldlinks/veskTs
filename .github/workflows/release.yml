@@ -205,7 +205,6 @@ jobs:
         if: steps.channel.outputs.channel == 'stable' && steps.changed.outputs.changed != 'no'
         env:
           GH_TOKEN: ${{ github.token }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION="$(node -e "console.log(require('./packages/types/package.json').version)")"
           git config user.name  "github-actions[bot]"
